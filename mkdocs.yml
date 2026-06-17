@@ -1,0 +1,48 @@
+site_name: TYDEX Polarization Toolkit
+site_description: Documentation for TYDEX Polarization Toolkit API and Physics Engine
+repo_url: https://github.com/Tydex/polarization-toolkit # placeholder
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - toc.integrate
+  palette:
+    scheme: slate
+    primary: blue
+    accent: light blue
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [.]
+          options:
+            docstring_style: numpy
+            show_root_heading: true
+            show_source: true
+            show_if_no_docstring: true
+
+nav:
+  - Home: index.md
+  - User Manual: USER_MANUAL.md
+  - Tutorials: TUTORIALS.md
+  - FAQ: FAQ.md
+  - API Reference: api.md
+  - Physics Engine Reference: physics.md
+  - Developer Guide:
+      - Architecture: ARCHITECTURE.md
+      - Contributing: CONTRIBUTING.md
+      - Development: DEVELOPMENT.md
+      - Packaging: PACKAGING.md
+      - Testing: TESTING.md
+      - E2E Guide (Playwright): GUIDE_E2E.md
+      - UI Notes: UI_NOTES.md
+  - Obsolete/Migration Notes:
+      - Physics Metrics: PHYSICS_METRICS.md
+      - Physics Metrics RU: PHYSICS_METRICS_RU.md
+      - Planner Update Guide: PLANNER_UPDATE_GUIDE.md
+      - Readme Migration: README_MIGRATION.md

@@ -1,0 +1,67 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+env/
+ENV/
+dist/
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Project specific
+backend/physics/__pycache__/
+/.agents/context_journal.md
+*.log
+.coverage
+htmlcov/
+.benchmarks/
+.pytest_cache/
+_trash/
+.codegraph/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# LaTeX Auxiliary Files
+*.aux
+*.bbl
+*.blg
+*.brf
+*.bcf
+*.fls
+*.fdb_latexmk
+*.idx
+*.ilg
+*.ind
+*.lof
+*.lot
+*.out
+*.toc
+*.run.xml
+*.synctex.gz
+*.pdf
+
+# Playwright
+playwright-report/
+test-results/

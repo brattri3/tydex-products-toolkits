@@ -1,0 +1,8 @@
+{
+  "name": "Polarization Analysis Platform",
+  "description": "Платформа для поляризационного анализа и оптической оптимизации.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

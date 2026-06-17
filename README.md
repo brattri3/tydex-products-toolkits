@@ -1,11 +1,53 @@
-<div align="center">
+# Tydex Products Toolkits
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Единая B2B-платформа и набор программных инструментов для моделирования сложных оптических систем. Платформа объединяет расчеты матриц Джонса, калибровку прецизионных аттенюаторов и средства визуализации в единую гибридную инфраструктуру.
 
-  <h1>Built with AI Studio</h2>
+## ✨ Модули Платформы (Modules)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Polarization Analyzer** — Расчёт и оптимизация поляризационных систем (матрицы Джонса, параметры Стокса, ахроматический и монохроматический режимы).
+- **Attenuator Studio** — Управление и симуляция прецизионными аттенюаторами, решение прямых и инверсных задач генерации списков калибровки.
+- **Dielectric Coating Analyzer** (в разработке) — Инструмент лазерной инженерии для анализа диэлектрических зеркал (Френель, GDD, фаза).
+- **Hybrid Licensing System** — Инновационное криптографическое (RSA) моделирование системы B2B продаж для разграничения Trial / Pro версий.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## 🚀 Технологический стек
 
-</div>
+- **Frontend**: React + TypeScript + Vite + Tailwind CSS + Recharts (визуализация).
+- **Backend**: FastAPI (Python) + NumPy/SciPy (векторизованные расчеты) + Pydantic.
+- **Security & Optimization**: Оффлайн-RSA ключи, подготовка к JIT (Numba) компиляции и интеграция `orjson`.
+
+## 🛠 Обращение с проектом
+
+### Пользовательская документация
+- [docs/USER_MANUAL.md](docs/USER_MANUAL.md) — Исчерпывающее руководство по интерфейсу и режимам работы (Сфера Пуанкаре, метрики, входные параметры).
+- [docs/ATTENUATOR_STUDIO.md](docs/ATTENUATOR_STUDIO.md) — Документация модуля прецизионного аттенюатора: алгоритмы калибровки, решение инверсных задач и описание UI.
+- [docs/TUTORIALS.md](docs/TUTORIALS.md) — Обучающие материалы и практические сценарии (use-cases) использования оптимизатора.
+- [docs/FAQ.md](docs/FAQ.md) — Часто задаваемые вопросы, пояснения по физике и расшифровка терминов графиков.
+
+### Документация для разработчиков
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Обзор архитектуры, схема взаимодействия слоев и единицы измерения в физическом движке.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Пошаговое руководство по настройке окружения (Python venv, Node.js), локальному запуску и упаковке.
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Правила коммитов, добавления новых материалов и стандарты кода проекта.
+- `AGENTS.md` — Философия и стандарты многоагентной архитектуры проекта.
+
+### Быстрый старт локально
+```bash
+npm install
+# В отдельном терминале или с помощью pre-install hook для python:
+# pip install -e "." (требует venv)
+
+# Запускаем сразу frontend (Vite) + backend (Uvicorn с reload)
+npm run dev
+```
+
+## 📁 Структура проекта
+
+- `backend/` — Серверная часть на FastAPI.
+  - `physics/` — Математическое ядро (Jones, Stokes, Optimizer).
+  - `main.py` — Точка входа API.
+- `src/` — Клиентская часть на React.
+- `docs/` и `reviews/` — Историческая и обзорная документация системы.
+
+## 🔐 Конфигурация и API
+
+Создайте файл `.env` на основе `.env.example` (если требуется специфическая конфигурация).
+API backend будет доступно (после запуска) по адресу `http://localhost:8000/docs` (интерактивный Swagger).

@@ -1,0 +1,518 @@
+  Файл: UIComponents/Visualization.wl                                         
+  Описание: Содержит функции для визуализации данных поляриметрии,            
+  такие как сфера Пуанкаре и эллипсы поляризации.                             
+  Зависимости: PolarimetryAnalysis`PhysicsCore`StokesCalculus` (для geoArc и ellipticityFromStokes)   
+BeginPackage["PolarimetryAnalysis`UIComponents`Visualization`",
+    {
+    "PolarimetryAnalysis`PhysicsCore`StokesCalculus`",
+    "PolarimetryAnalysis`Core`Utils`"
+    }
+]
+
+ Публичные символы (интерфейс пакета) 
+PoincareSpherePlot::usage = "PoincareSpherePlot[data_Association] создает 3D-график сферы Пуанкаре на основе переданных данных.";
+PolarizationEllipsePlot::usage = "PolarizationEllipsePlot[data_Association] создает 2D-график эллипсов поляризации.";
+PolarizationEllipsePlotPolar::usage = "PolarizationEllipsePlot[data_Association] создает 2D-график эллипсов поляризации в полярных координатах.";
+PolarizationPlanePlot::usage = "PolarizationEllipsePlot[data_Association] создает 2D-график поляризационной плоскости.";
+
+CreateSpectrumAnalyzerPanel::usage = "CreateSpectrumAnalyzerPanel[symbol, opts] создает панель для интерактивного анализа спектров.
+- symbol: Символ состояния (appState).
+- opts: Опции:
+  - \"DataPath\" -> Путь к списку точек эксперимента (ExperimentPoints).
+  - \"MetadataPath\" -> Путь к метаданным.
+  - \"RangePath\" -> Путь к ассоциации с lambdaMin/lambdaMax.";
+
+CreateInteractiveFitPanel::usage = "CreateInteractiveFitPanel[symbol, opts] создает интерактивную панель для визуализации, фильтрации и фитирования данных I(alpha).
+- symbol: Символ состояния (appState).
+- opts: Опции:
+  - \"DataPath\" -> Путь к обработанным данным (ProcessedData).
+  - \"FitResultsPath\" -> Путь к результатам фитирования.";
+  
+Begin["`Private`"]
+
+ Вспомогательные функции и переменные (внутренняя реализация) 
+(* Создает точки для окружности допуска вокруг целевого вектора на сфере *)
+toleranceCircle[targetVec_, angularToleranceRad_] := Module[
+    {axis, perp1, perp2},
+    (* Выбираем произвольный перпендикулярный вектор для построения базиса *)
+    axis = If[Abs[targetVec[[3]]] < 0.99, {0, 0, 1}, {1, 0, 0}];
+    perp1 = Normalize[Cross[targetVec, axis]];
+    perp2 = Normalize[Cross[targetVec, perp1]];
+    Table[
+        targetVec*Cos[angularToleranceRad] + Sin[angularToleranceRad]*(perp1*Cos[phi] + perp2*Sin[phi]),
+        {phi, 0, 2 Pi, 2 Pi/100}
+    ]
+];
+
+(* Рисует один эллипс поляризации *)
+drawPolarizationEllipse[psi_, chi_, scale_:1, color_:Blue] := Module[
+    {a = scale*Cos[chi], b = scale*Abs[Sin[chi]], t}, (* Используем Abs для малой полуоси *)
+    {
+     color, Thickness[0.005],
+     Line@Table[RotationMatrix[psi] . {a Cos[t], b Sin[t]}, {t, 0, 2 Pi, Pi/100}],
+     {Black, Thickness[0.002],
+      Line[{{0,0}, RotationMatrix[psi] . {a,0}}], (* Большая ось *)
+      Line[{{0,0}, RotationMatrix[psi] . {0,b}}]  (* Малая ось *)
+     }
+    }
+];
+Re\[CapitalGamma][\[Psi]_,\[Chi]_]:=(Cos[2 \[Chi]] Sin[2 \[Psi]])/(1+Cos[2 \[Chi]] Cos[2 \[Psi]]);
+Im\[CapitalGamma][\[Psi]_,\[Chi]_]:=Sin[2 \[Chi]]/(1+Cos[2 \[Chi]] Cos[2 \[Psi]]);
+createEllipticityCircles[\[Chi]List_]:=Table[Module[{centerY,radius,label,deg},deg=Round[\[Chi]*180/Pi];
+centerY=1/Sin[2*\[Chi]];
+radius=Abs[Cot[2*\[Chi]]];
+label="\[Chi] = "<>ToString[deg]<>"°";
+{Opacity[0.4],Blue,Circle[{0,centerY},radius],Text[Style[label,10,Blue],{0,centerY+radius+0.2}]}],{\[Chi],\[Chi]List}];
+
+(*Функция для создания окружностей равного азимута*)
+createAzimuthCircles[\[Psi]List_]:=Table[Module[{centerX,radius,label,deg},deg=Round[\[Psi]*180/Pi];
+centerX=-Cot[2*\[Psi]];
+radius=Abs[Csc[2*\[Psi]]];
+label="\[Psi] = "<>ToString[deg]<>"°";
+{Opacity[0.4],Red,Dashed,Circle[{centerX,0},radius],Text[Style[label,10,Red],{centerX,radius+0.2}]}],{\[Psi],\[Psi]List}];
+
+(*Создаем кривые*)
+ellipticityCircles=createEllipticityCircles[{\[Pi]/12,\[Pi]/6,-\[Pi]/12,-\[Pi]/6}];
+azimuthCircles=createAzimuthCircles[{\[Pi]/12,\[Pi]/6,\[Pi]/4,\[Pi]/3,5\[Pi]/12}];
+
+(*Особые элементы*)
+specialElements={
+{Black,Opacity[0.4],PointSize[0.01],Point[{0,0}]},(*H*)
+{Darker@Red,Opacity[0.4],PointSize[0.02],Point[{0,1}]},(*R*)
+{Darker@Green,Opacity[0.4],PointSize[0.02],Point[{0,-1}]},(*L*)
+{Blue,Line[{{-3,0},{3,0}}]},(*Ось X*)
+{Red,Dashed,Line[{{0,-3},{0,3}}]}  (*Ось Y*)};
+
+(*Подписи*)
+labels={
+Text[Style["H",10,Bold],{0,0},{1.5,1.5}],
+Text[Style["R",10,Bold],{0,1},{1.5,1.5}],
+Text[Style["L",10,Bold],{0,-1},{1.5,-1.5}],
+Text[Style["\[Chi] = 0",10,Blue,Opacity[0.4]],{2.5,0.2}],
+Text[Style["\[Psi] = 0",10,Red,Opacity[0.4]],{0.2,2.8}]};
+
+ Основные функции-отрисовщики 
+PoincareSpherePlot[data_Association] := Legended[ (* Оборачиваем все в Legended для добавления легенды *)
+    Graphics3D[
+        {
+         (* Сэмплированные достижимые точки (если есть) - ИСПРАВЛЕНО *)
+         If[KeyExistsQ[data, "ReachablePoints"],
+            {Darker@Green, Opacity[0.5], PointSize[0.003], Point[data["ReachablePoints"]]},
+            {}
+         ],
+
+         (* Основные элементы сферы - оси ИСПРАВЛЕНЫ *)
+         {GrayLevel[0.85], Opacity[0.15], Sphere[]},
+         {Gray, Dashed,
+          Line[{{-1.1,0,0},{1.1,0,0}}], (* Ось S1 *)
+          Line[{{0,-1.1,0},{0,1.1,0}}], (* Ось S2 *)
+          Line[{{0,0,-1.1},{0,0,1.1}}]}, (* Ось S3 *)
+         Text[Style["S1", 12, Italic], {1.2,0,0}],
+         Text[Style["S2", 12, Italic], {0,1.2,0}],
+         Text[Style["S3", 12, Italic], {0,0,1.2}],
+
+         (* Начальная и целевая точки *)
+         {Blue, PointSize[0.025], Point[data["InitialPoint"]]},
+         {Purple, PointSize[0.025], Point[data["TargetPoint"]]},
+
+         (* Окружность допуска *)
+         {Red, Thick, Line[toleranceCircle[data["TargetPoint"], data["ToleranceRad"]]]},
+
+         (* Результат и трек (если решение найдено) *)
+         If[KeyExistsQ[data, "ResultPoint"],
+            {
+             {Darker@Orange, PointSize[0.03], Point[data["ResultPoint"]]},
+             {Black, Thickness[0.003], Line[data["Track"]]}
+            },
+            {}
+         ]
+        },
+        Boxed -> True, (* Включаем Boxed для BoundingBox *)
+        Axes -> False,
+        ImageSize -> 300,
+        ViewPoint -> {1.3, -2.4, 2.0},
+        PlotRange -> 1.3, (* Задаем область отображения *)
+        FaceGrids -> {{{0,0,-1}, {{0,1,0},{1,0,0}}}}, (* Добавляем "экваториальную" сетку *)
+        BoxStyle -> Directive[Dashed, Gray] (* Стиль для BoundingBox *)
+    ],
+    (* --- Легенда --- *)
+    Placed[SwatchLegend[
+        {Blue, Purple, Darker@Orange, Red, Darker@Green, Black},
+        {"Начальная (S0)", "Целевая (T)", "Результат (R)", "Допуск", "Достижимые", "Трек"},
+        LegendLayout -> "Column"
+    ], {After, Top}]
+];
+
+PolarizationEllipsePlot[data_Association] := Legended[ 
+Graphics[
+    {
+     (* Начальный эллипс *)
+     drawPolarizationEllipse[data[["InitialEllipse", 1]], data[["InitialEllipse", 2]], 1, Blue],
+    (* Целевой эллипс *)
+     drawPolarizationEllipse[data[["TargetEllipse", 1]], data[["TargetEllipse", 2]], 1, Purple],
+     (* Результирующий эллипс (если есть) *)
+     If[KeyExistsQ[data, "ResultEllipse"],
+        {
+         drawPolarizationEllipse[data[["ResultEllipse", 1]], data[["ResultEllipse", 2]], 1, Darker@Orange]
+        },
+        {}
+     ]
+    },
+    Frame -> True, FrameLabel -> {"X", "Y"},
+    ImageSize -> 300,
+    PlotRange -> 1.4
+],
+Placed[SwatchLegend[
+        {Blue, Purple, Darker@Orange},
+        {"Начальная (S0)", "Целевая (T)", "Результат (R)"},
+        LegendLayout -> "Column"
+    ], {After, Top}]
+];
+
+PolarizationEllipsePlotPolar[data_Association] := 
+  Module[{grid, angles, radii},
+    (* Углы для градусной сетки *)
+    angles = Range[0, 2\[Pi], \[Pi]/6];
+    radii = Range[0.2, 1.4, 0.2];
+    
+    (* Создаем полярную сетку *)
+    grid = {
+      (* Радиальные линии *)
+      LightGray, Dashed,
+      Table[Line[{{0, 0}, 1.4 {Cos[\[Theta]], Sin[\[Theta]]}}], {\[Theta], angles}],
+      (* Концентрические окружности *)
+      Table[Circle[{0, 0}, r], {r, radii}],
+      (* Градусные метки *)
+      Black,
+      Table[
+        Text[
+          Style[ToString[Round[\[Theta] * 180/\[Pi]]] <> "°", 12],
+          1.5 {Cos[\[Theta]], Sin[\[Theta]]}
+        ],
+        {\[Theta], angles}
+      ]
+    };
+    
+    Legended[
+      Graphics[{
+        (* Полярная сетка *)
+        grid,
+        (* Начальный эллипс *)
+        drawPolarizationEllipse[
+          data[["InitialEllipse", 1]], 
+          data[["InitialEllipse", 2]], 
+          1, 
+          Blue
+        ],
+        (* Целевой эллипс *)
+        drawPolarizationEllipse[
+          data[["TargetEllipse", 1]], 
+          data[["TargetEllipse", 2]], 
+          1, 
+          Purple
+        ],
+        (* Результирующий эллипс *)
+        If[KeyExistsQ[data, "ResultEllipse"],
+          drawPolarizationEllipse[
+            data[["ResultEllipse", 1]], 
+            data[["ResultEllipse", 2]], 
+            1, 
+            Darker@Orange
+          ],
+          {}
+        ]
+      },
+      ImageSize -> 300,
+      PlotRange -> 1.6,
+      AspectRatio -> 1
+      ],
+      Placed[
+        SwatchLegend[
+          {Blue, Purple, Darker@Orange},
+          {"Начальная (S0)", "Целевая (T)", "Результат (R)"},
+          LegendLayout -> "Column"
+        ], 
+        {After, Top}
+      ]
+    ]
+  ];
+  
+
+PolarizationPlanePlot[data_Association] := 
+Legended[
+  Graphics[
+    {
+      ellipticityCircles,
+      azimuthCircles,
+      specialElements,
+      labels,
+      {
+        Darker@Green,
+        Opacity[0.3],
+        PointSize[0.007],
+        Point[{Re\[CapitalGamma][Sequence@@#],Im\[CapitalGamma][Sequence@@#]}]&/@ellipticityFromStokes/@data["ReachablePoints"]
+      },
+      {Blue, PointSize[0.025], Point[{Re\[CapitalGamma][Sequence@@#],Im\[CapitalGamma][Sequence@@#]}]&[ellipticityFromStokes@data["InitialPoint"]]},
+      {Purple, PointSize[0.005], Point[{Re\[CapitalGamma][Sequence@@#],Im\[CapitalGamma][Sequence@@#]}]&[ellipticityFromStokes@data["TargetPoint"]]},
+      (* Окружность допуска *)
+      {Red, Thick, Line[{Re\[CapitalGamma][Sequence@@ellipticityFromStokes@#],Im\[CapitalGamma][Sequence@@ellipticityFromStokes@#]}&/@toleranceCircle[data["TargetPoint"], data["ToleranceRad"]]]},
+      If[
+        KeyExistsQ[data, "ResultPoint"],
+        {
+         {Darker@Orange, PointSize[0.03], Point[{Re\[CapitalGamma][Sequence@@#],Im\[CapitalGamma][Sequence@@#]}]&[ellipticityFromStokes@data["ResultPoint"]]},
+         {Black, Thickness[0.003], Line[{Re\[CapitalGamma][Sequence@@#],Im\[CapitalGamma][Sequence@@#]}&/@ellipticityFromStokes/@data["Track"]]}
+        },
+        {}
+      ]
+    },
+    Axes->False,
+    FrameLabel->{"Re \[CapitalGamma]","Im \[CapitalGamma]"},
+    PlotRange->{{-3, 3}, {-3, 3}},
+    AspectRatio->1,
+    GridLines->None,
+    Frame->True,
+    ImageSize -> 300
+  ],
+Placed[
+SwatchLegend[
+        {Blue, Purple, Darker@Orange, Red, Darker@Green, Black},
+        {"Начальная (S0)", "Целевая (T)", "Результат (R)", "Допуск", "Достижимые", "Трек"},
+        LegendLayout -> "Column"
+    ], {After, Top}]
+];
+ Графики
+ Компонент CreateSpectrumAnalyzerPanel: Панель для интерактивного анализа спектров 
+SetAttributes[CreateSpectrumAnalyzerPanel, HoldFirst];
+
+Options[CreateSpectrumAnalyzerPanel] = {
+    "DataPath" -> {},
+    "MetadataPath" -> {},
+    "RangePlot" -> 2302;;2681
+};
+
+CreateSpectrumAnalyzerPanel[symbol_Symbol, opts : OptionsPattern[]] := DynamicModule[
+    {
+        dataPath = OptionValue["DataPath"],
+        metadataPath = OptionValue["MetadataPath"],
+        rangePath = OptionValue["RangePlot"],
+        slidersPath,
+        expPoints,
+        spectralCoord,
+        maxIntensity,
+        sliderNPath,
+        sliderMinPath,
+        sliderMaxPath,
+        wMin,
+        wMax,
+        spectralRange
+    },
+Dynamic@If[
+    !KeyPathExistsQ[symbol,dataPath],  
+    Pane[Style["Сначала загрузите данные на вкладке 2.1",Gray,16],{450,400},Alignment->Center],
+        slidersPath = Join[OptionValue["MetadataPath"], {"SliderVariables"}];
+    expPoints = symbol[[Sequence @@ dataPath]];
+    spectralCoord = QuantityMagnitude[symbol[[Sequence @@ metadataPath, "SpectralCoordinate"]]][[rangePath]];
+    maxIntensity = Max[symbol[[Sequence @@ dataPath, All, "Intensities"]]];
+    sliderNPath = Join[slidersPath, {"sliderN"}];
+    sliderMinPath = Join[slidersPath, {"sliderMin"}];
+    sliderMaxPath = Join[slidersPath, {"sliderMax"}];
+    spectralRange = {First[spectralCoord], Last[spectralCoord]};
+    
+    (* Инициализация значений *)
+    wMin = spectralCoord[[symbol[[Sequence@@sliderMinPath]]]];
+    wMax = spectralCoord[[symbol[[Sequence@@sliderMaxPath]]]];
+    
+    (* Проверка опций *)
+    If[dataPath === {} || metadataPath === {} || rangePath === {},
+        Return[Pane[Style["Ошибка: не заданы обязательные опции для CreateSpectrumAnalyzerPanel", Red], {400, 50}]]
+    ];
+    Grid[{
+        {
+            Row[{
+                "Угол: ",
+                Slider[Dynamic[symbol[[Sequence@@sliderNPath]]], {1, Length[expPoints], 1}, ImageSize -> 400],
+                Dynamic[" " <> ToString[expPoints[[symbol[[Sequence @@ slidersPath, "sliderN"]], "Angle"]]] <> "°"]
+            }]
+        },
+        {
+            Dynamic[
+                ListPlot[
+                    Transpose[{
+                        spectralCoord,
+                        expPoints[[symbol[[Sequence @@ sliderNPath]], "Intensities"]][[rangePath]]
+                    }],
+                    PlotRange -> {{spectralRange[[1]], spectralRange[[2]]}, {-0.01, maxIntensity * 1.2}},
+                    PlotLabel -> "Угол: " <> ToString[expPoints[[symbol[[Sequence @@ slidersPath, "sliderN"]], "Angle"]]] <> "°",
+                    Frame -> True, 
+                    GridLines -> Automatic, 
+                    ImageSize -> 450,
+                    FrameLabel -> {"Длина волны, мкм", "Интенсивность"},
+                    BaseStyle -> {FontFamily -> "Times"},
+                    Epilog -> {                             
+                        {Darker@Green, Dashed,Thickness[0.003], InfiniteLine[{{wMin, 0}, {wMin, 1}}], 
+                         Text[Style[NumberForm[wMin, {4, 2}], 12, Bold], {wMin, 1.15*maxIntensity}, {1.1, 1.1}, Background -> LightYellow]},
+                        {Darker@Red,  Dashed,Thickness[0.003], InfiniteLine[{{wMax, 0}, {wMax, 1}}], 
+                         Text[Style[NumberForm[wMax, {4, 2}], 12, Bold], {wMax, 1.15*maxIntensity}, {-1.1, 3.1}, Background -> LightYellow]}
+                    },
+                    Background->White
+                ]
+            ]
+        },
+        {
+            Row[{
+                "Диапазон: ",
+                IntervalSlider[
+                    Dynamic[
+                        {wMin, wMax},
+                        (* Обновляем и значения и индексы *)
+                        ({wMin, wMax} = #;
+                         symbol[[Sequence@@sliderMinPath]] = First@Nearest[spectralCoord -> Range[Length[spectralCoord]], wMin];
+                         symbol[[Sequence@@sliderMaxPath]] = First@Nearest[spectralCoord -> Range[Length[spectralCoord]], wMax])&
+                    ],
+                    spectralRange,
+                    ImageSize -> 400,
+                    Appearance -> {"ThumbAppearance" -> {Style["[", 18], None,Style["]", 18]}}
+                ],
+                Spacer[10],
+                Dynamic[
+                    Style[
+                        Row[{
+                            NumberForm[wMin, {4, 2}], " \[Dash] ", NumberForm[wMax, {4, 2}], " мкм",
+                            " (\[CapitalDelta] = ", NumberForm[wMax - wMin, {4, 2}], ")"
+                        }],
+                        12
+                    ]
+                ]
+            }]
+        }
+    }, Alignment -> Left, Spacings -> 1]
+    ]
+    
+];
+
+ Компонент CreateInteractiveFitPanel: Интерактивная панель для фитирования I(alpha) 
+SetAttributes[CreateInteractiveFitPanel, HoldFirst];
+Options[CreateInteractiveFitPanel] = {
+    "DataPath" -> {},
+    "FitResultsPath" -> {}
+};
+
+CreateInteractiveFitPanel[symbol_Symbol, opts : OptionsPattern[]] := With[
+    {
+        dataPath = OptionValue["DataPath"],
+        fitResultsPath = OptionValue["FitResultsPath"]
+    },
+    
+    DynamicModule[
+        {
+            (* --- Локальное состояние UI --- *)
+            hoverIndex = Null,
+            interactionMode = True,
+            
+            (* --- Кэшированные данные для производительности --- *)
+            (* NearestFunction создается один раз для быстрого поиска *)
+            pointCoords = {#["Angle"], #["MeanIntensity"]} & /@ symbol[[Sequence @@ dataPath, "Points"]],
+            nearestFunc,
+            wavelengthRange=symbol[[Sequence@@dataPath,"WavelengthRange"]]
+        },
+        
+        (* Инициализируем NearestFunction один раз *)
+        nearestFunc = Nearest[pointCoords -> "Index"];
+        
+        Column[{
+            (* --- 1. График с EventHandler --- *)
+            EventHandler[
+                (* 
+                   Dynamic теперь оборачивает только Show, а не весь EventHandler.
+                   Это более правильная и стабильная структура.
+                *)
+                Dynamic[
+                    Show[
+                        (* Слой 2: Точки данных *)
+                        ListPlot[
+                            (* 
+                               ПРАВИЛЬНЫЙ СПОСОБ СТИЛИЗАЦИИ:
+                               Создаем список {Style[точка1, стили1], Style[точка2, стили2], ...}
+                            *)
+                            Table[
+                                With[{pt = symbol[[Sequence @@ dataPath, "Points", i]]},
+                                    Style[
+                                        {pt["Angle"], pt["MeanIntensity"]},
+                                        If[pt["Enabled"], Darker@Blue, RGBColor[0.8, 0.8, 0.8]],
+                                        PointSize[0.015]
+                                    ]
+                                ],
+                                {i, Length[pointCoords]}
+                            ],
+                            PlotInteractivity->False, Background->White,PlotLabel->Style[StringJoin["\[Lambda]=",ToString@NumberForm[Mean[wavelengthRange],{3,1}]," мкм."],16,Bold]
+                        ],
+                        (* Слой 1: Кривая фита (рисуется первой, чтобы быть на заднем плане) *)
+                        Module[{fitResults = Quiet@Check[symbol[[Sequence @@ fitResultsPath]], Null]},
+                            If[AssociationQ[fitResults] && TrueQ[fitResults["Success"]],
+                                Plot[fitResults["FittedModel"][theta* Degree], {theta, 0, 360}, PlotStyle -> {Red, Dashed, Thick}],
+                                Graphics[] (* Пустой слой, если фита нет *)
+                            ]
+                        ],
+                        
+                        
+                        
+                        (* Слой 3: Подсветка наведенной точки (рисуется поверх всего) *)
+                        If[hoverIndex =!= Null,
+                            ListPlot[
+                                {{pointCoords[[hoverIndex]]}},
+                                PlotStyle -> {Orange, PointSize[0.025]}
+                            ],
+                            Graphics[] (* Пустой слой, если нет наведения *)
+                        ],
+                        
+                        Frame -> True, GridLines -> Automatic, ImageSize -> 500,
+                        FrameLabel -> {"Угол анализатора, °", "Интенсивность"},
+                        BaseStyle -> {FontFamily -> "Times"},
+                        PlotLegends -> LineLegend[{Red}, {"Фит"}]
+                    ]
+                ],
+                {
+                    (* --- Логика событий мыши --- *)
+                    "MouseMoved" :> (
+                        Module[{pos = MousePosition["Graphics"], nearestIdx},
+                            If[pos =!= None && Length[pointCoords] > 0,
+                                nearestIdx = First[nearestFunc[pos], Null];
+                                (* 
+                                   Проверяем дистанцию, чтобы не подсвечивать точки,
+                                   когда курсор далеко от них.
+                                *)
+                                If[nearestIdx =!= Null && Norm[pos - pointCoords[[nearestIdx]]] < 10,
+                                    hoverIndex = nearestIdx,
+                                    hoverIndex = Null
+                                ],
+                                hoverIndex = Null
+                            ]
+                        ]
+                    ),
+                    "MouseDown" :> (
+                        If[interactionMode && hoverIndex =!= Null,
+                            (* Переключаем состояние точки в appState *)
+                            symbol[[Sequence @@ dataPath, "Points", hoverIndex, "Enabled"]] = !symbol[[Sequence @@ dataPath, "Points", hoverIndex, "Enabled"]];
+                        ]
+                    )
+                }
+            ],
+            
+            (* --- 2. Панель управления (без изменений) --- *)
+            Pane[
+                Grid[{
+                    {
+                        Style["Управление точками:", Bold],
+                        Labeled[Checkbox[Dynamic[interactionMode]],"Редактирование"],
+                        Button["Вкл. все", symbol[[Sequence @@ dataPath, "Points", All, "Enabled"]] = True, ImageSize -> Tiny],
+                        Button["Выкл. все", symbol[[Sequence @@ dataPath, "Points", All, "Enabled"]] = False, ImageSize -> Tiny]
+                    }
+                }, Spacings -> {2, 1}],
+                Alignment -> Center, ImageSize -> 500
+            ]
+        }, Alignment -> Center]
+    ]
+];
+Конец
+End[]
+EndPackage[]
