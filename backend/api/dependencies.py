@@ -11,7 +11,7 @@ config = AppConfig.load_from_file()
 engine = PolarizationEngine(config)
 
 # Get base_dir for data files
-base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 spectroscopy_service = SpectroscopyService()
 attenuator_service = AttenuatorService(base_dir=base_dir)

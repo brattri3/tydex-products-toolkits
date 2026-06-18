@@ -14,7 +14,16 @@ class AttenuatorService:
             folder_path = os.path.join(self.base_dir, "data", "calibrations")
             
         if not os.path.exists(folder_path):
-            return {"angles": [], "transmissions": [], "tp": 1.0, "ts": 0.0}
+            return {
+                "angles": [],
+                "transmissions": [],
+                "tp": 1.0,
+                "ts": 0.0,
+                "alpha0": 0.0,
+                "freqs": [],
+                "spectra": {},
+                "dr_spectrum": []
+            }
             
         calibrator = THzAttenuatorCalibrator(folder_path)
         calibrator.parse_and_process()
