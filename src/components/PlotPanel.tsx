@@ -6,7 +6,7 @@ import {
   Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
   Area, ComposedChart, ReferenceLine, ReferenceArea
 } from 'recharts';
-import { AppState, CalculationResult } from '../types';
+import { AppState, CalculationResult, ReachabilityResponse } from '../types';
 import { Tooltip as UITooltip } from './Tooltip';
 import { apiRequest } from '../lib/api';
 import { ReachabilityResponseModel } from '../models/ApiResponse';
@@ -197,7 +197,7 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
        const isMono = state.optMode === 'mono';
        const reqWlStart = isThz ? (isMono ? c / state.wlStart : c / state.wlEnd) : state.wlStart;
 
-       apiRequest<any>('/api/reachability', {
+       apiRequest<ReachabilityResponse>('/api/reachability', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: {

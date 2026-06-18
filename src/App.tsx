@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import clsx from 'clsx';
@@ -163,8 +163,8 @@ function App() {
       addLog('', 'info', 'log_init_engine');
       
       Promise.all([
-        apiRequest<any>('/api/materials', { method: 'GET' }, { retries: 3 }),
-        apiRequest<any>('/api/config', { method: 'GET' }, { retries: 3 })
+        apiRequest<Record<string, any>>('/api/materials', { method: 'GET' }, { retries: 3 }),
+        apiRequest<Record<string, any>>('/api/config', { method: 'GET' }, { retries: 3 })
       ]).then(([materialsData, configData]) => {
          setAppState(prev => {
            const nextState = { ...prev };
@@ -286,7 +286,7 @@ function App() {
         plot_wl_points: appState.plotWlPoints
       };
 
-      const rawData = await apiRequest<any>('/api/calculate', {
+      const rawData = await apiRequest<CalculationResult>('/api/calculate', {
         method: 'POST',
         headers: API_HEADERS,
         body: request
@@ -417,7 +417,7 @@ function App() {
         plot_wl_points: currentState.plotWlPoints
       };
 
-      const rawData = await apiRequest<any>('/api/calculate', {
+      const rawData = await apiRequest<CalculationResult>('/api/calculate', {
         method: 'POST',
         headers: API_HEADERS,
         body: request,

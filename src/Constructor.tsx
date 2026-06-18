@@ -175,7 +175,7 @@ export default function Constructor() {
         plot_wl_points: appState.plotWlPoints
       };
 
-      const rawData = await apiRequest<any>('/api/calculate', {
+      const rawData = await apiRequest<CalculationResult>('/api/calculate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: request

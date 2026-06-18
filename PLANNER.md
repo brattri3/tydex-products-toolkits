@@ -87,12 +87,13 @@
 **P3: UI & Tech Debt**
 - [ ] [См. подробности в аудите Архитектуры](../project_meta/reviews/2026-06-17-architecture-security-audit.md)
 - [ ] [См. подробности в аудите Производительности](../project_meta/reviews/2026-06-17-performance-qa-audit.md)
-- [ ] Рефакторинг Backend: Разбиение монолитного `backend/main.py` с использованием FastAPI `APIRouter`.
+- [x] Рефакторинг Backend: Разбиение монолитного `backend/main.py` с использованием FastAPI `APIRouter`.
 - [ ] Рефакторинг Backend: Замена стандартного JSON сериализатора на `orjson` для ускорения выгрузок графиков.
 - [ ] Рефакторинг Frontend: Внедрение `MainLayout.tsx`, `React.lazy()` и `Suspense` для Code Splitting.
 - [ ] Интегрировать `numba` (`@njit(fastmath=True)`) в математические модули для ускорения Монте-Карло.
 - [ ] Перейти с ASCII JSON/TXT на Parquet или HDF5 для хранения калибровочных спектров (ускорение загрузки).
 - [ ] Ревизия тултипов логгера.
+- [x] **Версионирование API** (Эпик 5): Поддержка `/api/v1/...` для всех эндпоинтов.
 
 ---
 

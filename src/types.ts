@@ -45,6 +45,21 @@ export interface TdsData {
   transmission?: number[];
 }
 
+export interface TdsRequest {
+  time_ps: number[];
+  e45_amplitude: number[];
+  e315_amplitude: number[];
+  window_size?: number | null;
+}
+
+export interface FtirRequest {
+  frequency_cm1: number[];
+  i_0: number[];
+  i_45: number[];
+  i_90: number[];
+  i_135: number[];
+}
+
 export interface AppState {
   inputAzimuth: number;
   inputEllipticity: number;
@@ -138,12 +153,7 @@ export interface CalculationRequest {
   plot_wl_start?: number;
   plot_wl_end?: number;
   plot_wl_points?: number;
-}
-
-export interface ApiError {
-  error: string;
-  code?: string;
-  details?: Record<string, any>;
+  thicknesses?: number[];
 }
 
 export interface SpectralData {

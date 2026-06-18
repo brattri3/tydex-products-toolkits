@@ -7,9 +7,14 @@
 2. **[CONTEXT RAG]**: Выполните инструмент `view_file` для файлов:
    - `/.agents/[selected_agent].md` (загрузка персонажа)
    - `/.agents/context_journal.md` (понимание текущего оперативного состояния)
+   - `/docs/MANIFESTO.md` и соответствующие архитектурные ADR в `/docs/architecture/` (для соблюдения стандартов документации)
 3. **[PERSONA ADOPTION]**: Во внутренней логике (мыслях) или явным сообщением задекларируйте активную роль.
 4. **[EXECUTION]**: Действуйте строго в рамках выбранной роли, используя инструменты. Не выходите за рамки компетенции роли.
-5. **[STATE UPDATE]**: Обновите `CHANGELOG.md` (с тегом агента), `PLANNER.md` (статус задач) и `/.agents/context_journal.md` (кэш проблем).
+5. **[STATE UPDATE]**: Обновите:
+   - `CHANGELOG.md` (с тегом агента)
+   - `PLANNER.md` (статус задач)
+   - `/.agents/context_journal.md` (кэш проблем)
+   - Необходимую документацию в папке `/docs` (Architecture Decision Records, API, логи), если ваши изменения повлияли на дизайн или логику.
 
 ## 2. Доступные агенты
 - **Senior Architect**: `/.agents/architect.md` (Структура, API, Интеграция)

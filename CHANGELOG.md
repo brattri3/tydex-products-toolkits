@@ -1,4 +1,19 @@
 # Журнал изменений (Changelog / History)
+ 
+### 2026-06-18 (Update 69)
+- **[Senior Architect]**: Реализован Шаг 5 рефакторинга: Версионирование API. Все эндпоинты бэкенда переведены на префикс `/api/v1/` через группирующий роутер. В `apiRequest` на фронтенде добавлена прозрачная поддержка версионирования. Подготовлен `ADR_005_API_Versioning.md`.
+ 
+### 2026-06-18 (Update 68)
+- **[Senior Architect]**: Завершен Шаг 4 рефакторинга: Синхронизация типов. Внедрены типизированные запросы (TdsRequest, FtirRequest, CalculationRequest) в `types.ts` и `apiRequest`, обеспечена строгая проверка payload на фронтенде; в бэкенд на базе FastAPI добавлен глобальный перехватчик `HTTPException` и прочих ошибок через `backend/api/exceptions.py`, а фронтендовский `api.ts` теперь корректно использует класс `ApiError`. Создан `ADR_004_Type_Safety_And_Error_Handling.md`.
+
+### 2026-06-18 (Update 67)
+- **[Senior Architect]**: Завершен Шаг 2 рефакторинга. Выполнено внедрение сервисного слоя (`backend/api/services/`). Физическая логика была инкапсулирована в `SpectroscopyService` и `AttenuatorService`, роутеры стали "тонкими" и занимаются только маршалингом Pydantic-моделей. Подготовлен `ADR_002_Business_Logic_Abstraction.md`.
+
+### 2026-06-18 (Update 66)
+- **[Senior Architect]**: Завершен Шаг 1 рефакторинга. Выполнена декомпозиция API-монолита (`backend/main.py`). Эндпоинты разделены на домены (`core`, `polarization`, `spectroscopy`, `attenuator`) внутри директории `/backend/api/routers/`. Внедрен механизм Dependency Injection через `backend/api/dependencies.py`. Сформирован документ `ADR_001_API_Monolith_Decomposition.md`.
+
+### 2026-06-18 (Update 65)
+- **[Documentation Expert]**: Инициализирован манифест проектной документации (`/docs/MANIFESTO.md`), устанавливающий концепт Docs-as-Code и использование Architecture Decision Records (ADR) в `/docs/architecture/`. Системные инструкции в `AGENTS.md` и `general.md` расширены правилом обязательного обновления и сверки с документацией (SSOT) для всех агентов перед началом архитектурных изменений. Проект подготовлен к Шагу 1 Рефакторинга.
 
 ### 2026-06-18 (Update 64)
 - **[DevOps Specialist]**: Проведен аудит артефактов файловой системы, выявлены мусорные файлы.
