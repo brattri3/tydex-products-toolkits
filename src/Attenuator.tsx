@@ -1,13 +1,14 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, ReferenceArea, ReferenceLine } from 'recharts';
 import { clsx } from 'clsx';
 import { motion } from 'motion/react';
 import { apiRequest } from './lib/api';
 import { AttenuatorCalibrateRequest, AttenuatorCalibrateResponse, AttenuatorApplyResponse } from './types';
-import { AttenuatorSettingsPanel } from './components/AttenuatorSettingsPanel';
-import { AttenuatorInputPanel } from './components/AttenuatorInputPanel';
-import { DeploymentEstimator } from './components/DeploymentEstimator';
-import { Header } from './components/Header';
+import MainLayout from './components/MainLayout';
+
+const AttenuatorSettingsPanel = lazy(() => import('./components/AttenuatorSettingsPanel').then(m => ({ default: m.AttenuatorSettingsPanel })));
+const AttenuatorInputPanel = lazy(() => import('./components/AttenuatorInputPanel').then(m => ({ default: m.AttenuatorInputPanel })));
+const DeploymentEstimator = lazy(() => import('./components/DeploymentEstimator').then(m => ({ default: m.DeploymentEstimator })));
 
 export default function Attenuator() {
   const [calibratedDs, setCalibratedDs] = useState<AttenuatorCalibrateResponse | null>(null);
@@ -19,7 +20,7 @@ export default function Attenuator() {
   const [showSettings, setShowSettings] = useState(false);
   
   // Mobile tabs
-  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis'>('inputs');
+  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis' | 'logs'>('inputs');
 
   const [freqTarget, setFreqTarget] = useState(1.0);
   const [freqBandwidth, setFreqBandwidth] = useState(0.2);
@@ -65,7 +66,7 @@ export default function Attenuator() {
           serial = localStorage.getItem('tydex_license_key') || undefined;
       }
 
-      const data = await apiRequest<AttenuatorCalibrateResponse>('/api/attenuator/calibrate', {
+      const data = await apiRequest<AttenuatorCalibrateResponse>('/api/v1/attenuator/calibrate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: { 
@@ -94,8 +95,6 @@ export default function Attenuator() {
           const s0 = fullyPol.intensity;
           const chi = fullyPol.ellipticity * Math.PI / 180;
           const psi = fullyPol.azimuth * Math.PI / 180;
-          // Here chi and psi are already given. Wait, elipticity was asked to be a parameter.
-          // Usually ellipticity is parameter epsilon (-1 to 1) or angle chi. Let's assume chi is angle in degrees.
           S_in = [
             s0,
             s0 * Math.cos(2*chi) * Math.cos(2*psi),
@@ -112,7 +111,7 @@ export default function Attenuator() {
     try {
       const S_in = getStokesInput();
 
-      const data = await apiRequest<AttenuatorApplyResponse>('/api/attenuator/apply', {
+      const data = await apiRequest<AttenuatorApplyResponse>('/api/v1/attenuator/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: {
@@ -143,7 +142,7 @@ export default function Attenuator() {
     try {
       const S_in = getStokesInput();
 
-      const data = await apiRequest<AttenuatorApplyResponse>('/api/attenuator/direct', {
+      const data = await apiRequest<AttenuatorApplyResponse>('/api/v1/attenuator/direct', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: {
@@ -245,76 +244,65 @@ export default function Attenuator() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">
-      <Header 
-        onOpenSettings={() => setShowSettings(true)}
-        isApp={true}
-      />
-      
-      <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
-        
-        {/* Mobile Tab Switcher */}
-        <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
-          <button 
-            onClick={() => setActiveTab('inputs')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'inputs' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
-          >
-            INPUTS
-          </button>
-          <button 
-            onClick={() => setActiveTab('analysis')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'analysis' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
-          >
-            ANALYSIS
-          </button>
-        </div>
-
+    <MainLayout
+      activeTab={activeTab as any}
+      onTabChange={setActiveTab as any}
+      onOpenSettings={() => setShowSettings(true)}
+      title="Tunable THz Attenuator"
+      isAttenuator={true}
+    >
+      <motion.div 
+        layout
+        className={clsx(
+          "flex-1 flex flex-col lg:flex-row gap-4 md:gap-6",
+          activeTab !== 'analysis' && "hidden lg:flex"
+        )}
+      >
         {/* Left column - Settings / Input Panel */}
         <div className={clsx(
           "w-full lg:w-80 xl:w-96 flex-shrink-0 transition-all",
           activeTab !== 'inputs' && "hidden lg:block"
         )}>
-           <AttenuatorInputPanel 
-             freqTarget={freqTarget}
-             setFreqTarget={setFreqTarget}
-             freqBandwidth={freqBandwidth}
-             setFreqBandwidth={setFreqBandwidth}
-             inputPolMode={inputPolMode}
-             setInputPolMode={setInputPolMode}
-             unpolIntensity={unpolIntensity}
-             setUnpolIntensity={setUnpolIntensity}
-             stokes={stokes}
-             setStokes={setStokes}
-             fullyPol={fullyPol}
-             setFullyPol={setFullyPol}
-             targetMetricMode={targetMetricMode}
-             setTargetMetricMode={setTargetMetricMode}
-             targetMetricValue={targetMetricValue}
-             setTargetMetricValue={setTargetMetricValue}
-             referenceMode={referenceMode}
-             setReferenceMode={setReferenceMode}
-             detectorType={detectorType}
-             setDetectorType={setDetectorType}
-             targetOutputAzimuth={targetOutputAzimuth}
-             setTargetOutputAzimuth={setTargetOutputAzimuth}
-             alpha1={alpha1}
-             setAlpha1={setAlpha1}
-             alpha2={alpha2}
-             setAlpha2={setAlpha2}
-             onCalculateOptimizer={handleApplyOptimizer}
-             onCalculateDirect={handleApplyDirect}
-             disabledOptimizer={!calibratedDs}
-           />
+           <Suspense fallback={<div className="h-96 w-full animate-pulse bg-dusty-800 dark:bg-midnight-800 rounded-xl" />}>
+             <AttenuatorInputPanel 
+               freqTarget={freqTarget}
+               setFreqTarget={setFreqTarget}
+               freqBandwidth={freqBandwidth}
+               setFreqBandwidth={setFreqBandwidth}
+               inputPolMode={inputPolMode}
+               setInputPolMode={setInputPolMode}
+               unpolIntensity={unpolIntensity}
+               setUnpolIntensity={setUnpolIntensity}
+               stokes={stokes}
+               setStokes={setStokes}
+               fullyPol={fullyPol}
+               setFullyPol={setFullyPol}
+               targetMetricMode={targetMetricMode}
+               setTargetMetricMode={setTargetMetricMode}
+               targetMetricValue={targetMetricValue}
+               setTargetMetricValue={setTargetMetricValue}
+               referenceMode={referenceMode}
+               setReferenceMode={setReferenceMode}
+               detectorType={detectorType}
+               setDetectorType={setDetectorType}
+               targetOutputAzimuth={targetOutputAzimuth}
+               setTargetOutputAzimuth={setTargetOutputAzimuth}
+               alpha1={alpha1}
+               setAlpha1={setAlpha1}
+               alpha2={alpha2}
+               setAlpha2={setAlpha2}
+               onCalculateOptimizer={handleApplyOptimizer}
+               onCalculateDirect={handleApplyDirect}
+               disabledOptimizer={!calibratedDs}
+             />
+           </Suspense>
         </div>
 
         {/* Right column - Content */}
-        <motion.div 
-          layout
-          className={clsx(
-            "flex-1 flex flex-col gap-4 md:gap-6 min-w-0 min-h-0 container-query",
-            activeTab === 'inputs' && "hidden lg:flex"
-          )}
-        >
+        <div className={clsx(
+          "flex-1 flex flex-col gap-4 md:gap-6 min-w-0 min-h-0 container-query",
+          activeTab === 'inputs' && "hidden lg:flex"
+        )}>
           {error && (
             <div className="bg-red-500/10 text-red-500 dark:text-red-400 p-4 rounded-xl border border-red-500/20 text-sm font-medium">
               {error}
@@ -322,7 +310,7 @@ export default function Attenuator() {
           )}
 
           {/* SPRECTRAL CHART */}
-          <div className="bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[800px]">
+          <div className="bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[500px]">
              <div className="flex justify-between items-center mb-6">
                <h2 className="text-lg font-bold text-dusty-100 dark:text-midnight-100">Spectral Attenuation Map</h2>
                {loadingCal && <span className="text-xs font-mono text-teal animate-pulse uppercase">Recalibrating...</span>}
@@ -437,22 +425,26 @@ export default function Attenuator() {
                 </div>
               )}
 
-              <DeploymentEstimator calibratedDs={calibratedDs} />
+              <Suspense fallback={null}>
+                <DeploymentEstimator calibratedDs={calibratedDs} />
+              </Suspense>
             </div>
           </div>
-        </motion.div>
-      </main>
+        </div>
+      </motion.div>
 
       {/* Settings Modal */}
       {showSettings && (
-        <AttenuatorSettingsPanel
-          noiseMethod={noiseMethod}
-          onChange={(updates) => {
-            if (updates.noiseMethod !== undefined) setNoiseMethod(updates.noiseMethod);
-          }}
-          onClose={() => setShowSettings(false)}
-        />
+        <Suspense fallback={null}>
+          <AttenuatorSettingsPanel
+            noiseMethod={noiseMethod}
+            onChange={(updates) => {
+              if (updates.noiseMethod !== undefined) setNoiseMethod(updates.noiseMethod);
+            }}
+            onClose={() => setShowSettings(false)}
+          />
+        </Suspense>
       )}
-    </div>
+    </MainLayout>
   );
 }

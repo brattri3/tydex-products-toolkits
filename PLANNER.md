@@ -89,7 +89,7 @@
 - [ ] [См. подробности в аудите Производительности](../project_meta/reviews/2026-06-17-performance-qa-audit.md)
 - [x] Рефакторинг Backend: Разбиение монолитного `backend/main.py` с использованием FastAPI `APIRouter`.
 - [ ] Рефакторинг Backend: Замена стандартного JSON сериализатора на `orjson` для ускорения выгрузок графиков.
-- [ ] Рефакторинг Frontend: Внедрение `MainLayout.tsx`, `React.lazy()` и `Suspense` для Code Splitting.
+- [x] Рефакторинг Frontend: Внедрение `MainLayout.tsx`, `React.lazy()` и `Suspense` для Code Splitting.
 - [ ] Интегрировать `numba` (`@njit(fastmath=True)`) в математические модули для ускорения Монте-Карло.
 - [ ] Перейти с ASCII JSON/TXT на Parquet или HDF5 для хранения калибровочных спектров (ускорение загрузки).
 - [ ] Ревизия тултипов логгера.

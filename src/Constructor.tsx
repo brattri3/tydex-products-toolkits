@@ -1,33 +1,33 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Settings, Play, ArrowLeft, Plus, Minus, Moon, Sun } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { Play, Plus, Minus } from 'lucide-react';
 import clsx from 'clsx';
 import { AppState, CalculationResult } from './types';
 import { apiRequest } from './lib/api';
 import { CalculationResultModel } from './models/ApiResponse';
-import { PlotPanel } from './components/PlotPanel';
-import { SettingsPanel } from './components/SettingsPanel';
+import MainLayout from './components/MainLayout';
+
+const PlotPanel = lazy(() => import('./components/PlotPanel').then(m => ({ default: m.PlotPanel })));
+const SettingsPanel = lazy(() => import('./components/SettingsPanel').then(m => ({ default: m.SettingsPanel })));
 
 // A local default state for the constructor
 const DEFAULT_CONSTRUCTOR_STATE: AppState = {
   inputAzimuth: 0,
   inputEllipticity: 0,
-  targetAzimuth: 0, // Ignored in direct problem but required by AppState
-  targetEllipticity: 0, // Ignored
+  targetAzimuth: 0, 
+  targetEllipticity: 0, 
   targetAzimuthDev: 1.0, 
   targetEllipticityDev: 0.05,
   optMode: 'achromatic',
   wlStart: 187.0,
   wlEnd: 196.0,
   priority: 'auto',
-  angles: [0], // 1 plate default
+  angles: [0], 
   
   autoRecalculate: false,
-  enableBootstrap: false, // Direct fast calculation
+  enableBootstrap: false, 
   enablePoincare: false,
   reachabilityPts: 2000,
-  thicknessesString: '1000.0', // Not strictly used for constructor arrays if we manage state separately, but kept for type compatibility
+  thicknessesString: '1000.0', 
   materialName: 'Quartz',
   bootstrapIters: 200,
   angleError: 0.5,
@@ -67,7 +67,6 @@ const DEFAULT_CONSTRUCTOR_STATE: AppState = {
 };
 
 export default function Constructor() {
-  const { t, i18n } = useTranslation();
   
   // Custom states for constructor
   const [appState, setAppState] = useState<AppState>(DEFAULT_CONSTRUCTOR_STATE);
@@ -76,6 +75,7 @@ export default function Constructor() {
   const [status, setStatus] = useState<'idle' | 'calc'>('idle');
   const [showSettings, setShowSettings] = useState(false);
   const [resetZoomTrigger, setResetZoomTrigger] = useState(0);
+  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis' | 'logs'>('inputs');
 
   const recalcTimerRef = useRef<any>(null);
 
@@ -85,31 +85,6 @@ export default function Constructor() {
       handleCalculate();
     }, 150);
   }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity]);
-
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window !== 'undefined') {
-      return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    }
-    return 'light';
-  });
-
-  const toggleTheme = React.useCallback(() => {
-    setTheme(prev => {
-      const newTheme = prev === 'light' ? 'dark' : 'light';
-      if (newTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-        localStorage.theme = 'dark';
-      } else {
-        document.documentElement.classList.remove('dark');
-        localStorage.theme = 'light';
-      }
-      return newTheme;
-    });
-  }, []);
-
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-  };
 
   const handleStateChange = (updates: Partial<AppState>) => {
     setAppState(prev => ({ ...prev, ...updates }));
@@ -175,7 +150,7 @@ export default function Constructor() {
         plot_wl_points: appState.plotWlPoints
       };
 
-      const rawData = await apiRequest<CalculationResult>('/api/calculate', {
+      const rawData = await apiRequest<CalculationResult>('/api/v1/calculate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: request
@@ -186,66 +161,25 @@ export default function Constructor() {
       setCalcResult(data);
     } catch (err) {
       console.error(err);
-      // Fallback logging if needed
     } finally {
       setStatus('idle');
     }
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">
-      {/* Header */}
-      <header className="bg-dusty-800 dark:bg-midnight-800 border-b border-dusty-600 dark:border-midnight-600 px-4 lg:px-6 py-3 lg:py-4 flex items-center justify-between transition-colors duration-300">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="p-2 bg-dusty-700 dark:bg-midnight-700 hover:bg-dusty-600 dark:hover:bg-midnight-600 rounded-lg text-dusty-100 dark:text-midnight-100 transition-colors" title="Back to Main App">
-            <ArrowLeft size={18} />
-          </Link>
-          <div className="flex flex-col">
-            <div className="font-bold text-lg lg:text-xl text-teal tracking-tight">{t('app_brand') || 'TYDEX'} Constructor</div>
-            <div className="text-dusty-400 dark:text-midnight-400 font-medium text-xs">Direct polarization converter constructor</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 lg:gap-4">
-           {/* Theme Switcher */}
-           <button
-             onClick={toggleTheme}
-             className="p-1.5 bg-dusty-700 dark:bg-midnight-700 text-teal hover:text-teal/80 rounded-lg border border-transparent dark:border-midnight-600/50 transition-colors flex items-center justify-center"
-             title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-           >
-             {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
-           </button>
-           
-           {/* Language Switcher */}
-           <div className="flex items-center gap-1 bg-dusty-700 dark:bg-midnight-700 p-1 rounded-lg border border-transparent dark:border-midnight-600/50">
-             <button 
-               onClick={() => changeLanguage('ru')}
-               className={`px-3 py-1 rounded text-sm font-medium transition-colors ${i18n.language === 'ru' ? 'bg-dusty-800 dark:bg-midnight-600 shadow-sm text-dusty-100 dark:text-midnight-100' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100'}`}
-             >
-               RU
-             </button>
-             <button 
-               onClick={() => changeLanguage('en')}
-               className={`px-3 py-1 rounded text-sm font-medium transition-colors ${i18n.language === 'en' ? 'bg-dusty-800 dark:bg-midnight-600 shadow-sm text-dusty-100 dark:text-midnight-100' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100'}`}
-             >
-               EN
-             </button>
-           </div>
-           
-           {/* Settings Button */}
-           <button 
-             onClick={() => setShowSettings(true)}
-             className="p-2 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal hover:bg-dusty-700 dark:hover:bg-midnight-700 rounded-lg transition-colors"
-             title={t('btn_settings')}
-           >
-             <Settings size={20} />
-           </button>
-        </div>
-      </header>
-      
-      <main className="flex-1 flex flex-col xl:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
-        
+    <MainLayout
+      activeTab={activeTab as any}
+      onTabChange={setActiveTab as any}
+      onOpenSettings={() => setShowSettings(true)}
+      title="Converter Constructor"
+      isConstructor={true}
+    >
+      <div className="flex flex-col xl:flex-row gap-4 md:gap-6 flex-1 min-h-0">
         {/* Left column - Inputs for the constructor */}
-        <div className="w-full xl:w-96 flex-shrink-0 flex flex-col gap-4">
+        <div className={clsx(
+          "w-full xl:w-96 flex-shrink-0 flex flex-col gap-4 transition-all",
+          activeTab !== 'inputs' && "hidden xl:flex"
+        )}>
           <div className="bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm p-4 flex flex-col gap-4">
             <h2 className="text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wide border-b border-dusty-600 dark:border-midnight-600 pb-2">
               Input Polarization
@@ -363,24 +297,31 @@ export default function Constructor() {
         </div>
 
         {/* Right column - Plot area */}
-        <div className="flex-1 flex flex-col min-h-0 bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm overflow-hidden">
-          <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />
+        <div className={clsx(
+          "flex-1 flex flex-col min-h-0 bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm overflow-hidden",
+          activeTab === 'inputs' && "hidden xl:flex"
+        )}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center font-mono text-teal animate-pulse">Loading Plot Engine...</div>}>
+            <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />
+          </Suspense>
         </div>
-      </main>
+      </div>
 
       {/* Settings Modal (Reused) */}
       {showSettings && (
-        <SettingsPanel 
-          state={appState}
-          onChange={handleStateChange}
-          onClose={() => setShowSettings(false)}
-          onApply={() => {
-            setResetZoomTrigger(v => v + 1);
-            setShowSettings(false);
-          }}
-          onReset={() => setAppState(DEFAULT_CONSTRUCTOR_STATE)}
-        />
+        <Suspense fallback={null}>
+          <SettingsPanel 
+            state={appState}
+            onChange={handleStateChange}
+            onClose={() => setShowSettings(false)}
+            onApply={() => {
+              setResetZoomTrigger(v => v + 1);
+              setShowSettings(false);
+            }}
+            onReset={() => setAppState(DEFAULT_CONSTRUCTOR_STATE)}
+          />
+        </Suspense>
       )}
-    </div>
+    </MainLayout>
   );
 }
