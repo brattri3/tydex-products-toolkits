@@ -55,7 +55,9 @@ describe('InputPanel', () => {
     expAzimuthUnfold: false,
     wlMin: 50,
     wlMax: 300,
-    displayUnit: 'um'
+    displayUnit: 'um',
+    azimuthUnit: 'deg',
+    ellipticityUnit: 'raw'
   };
 
   const setup = (props = {}) => {

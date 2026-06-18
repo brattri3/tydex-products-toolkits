@@ -4,20 +4,6 @@ export interface ApiRequestOptions {
   retryDelay?: number;
 }
 
-export class ApiError extends Error {
-  public status: number;
-  public code?: string;
-  public details?: Record<string, any>;
-
-  constructor(message: string, status: number, code?: string, details?: Record<string, any>) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
-
 export async function apiRequest<T>(
   url: string,
   options: Omit<RequestInit, 'body'> & { body?: any },
@@ -40,11 +26,7 @@ export async function apiRequest<T>(
         options.signal.addEventListener('abort', onAbort);
       }
       
-      const fullUrl = url.startsWith('/api') && !url.startsWith('/api/v1') 
-        ? url.replace('/api', '/api/v1') 
-        : url;
-        
-      const response = await fetch(fullUrl, {
+      const response = await fetch(url, {
         ...options,
         body: options.body ? JSON.stringify(options.body) : undefined,
         signal: controller.signal
@@ -65,13 +47,9 @@ export async function apiRequest<T>(
             return { error: text || `HTTP ${response.status}` };
           }
         });
-        
-        throw new ApiError(
-          errorData.error || errorData.detail || `HTTP ${response.status}`,
-          response.status,
-          errorData.code,
-          errorData.details
-        );
+        const err = new Error(errorData.error || errorData.detail || `HTTP ${response.status}`);
+        (err as any).status = response.status;
+        throw err;
       }
       
       const result = await response.json().catch(() => {

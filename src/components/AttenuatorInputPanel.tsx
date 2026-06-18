@@ -1,6 +1,8 @@
 import React from 'react';
 import { Play, Settings2 } from 'lucide-react';
-import { FormSection, NumberInput, RadioGroup } from './SettingsControls';
+import { FormSection, RadioGroup } from './SettingsControls';
+import { AppInput } from './ui/AppInput';
+import { AppButton } from './ui/AppButton';
 
 export interface AttenuatorInputPanelProps {
   freqTarget: number;
@@ -75,30 +77,32 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   }
 
   return (
-    <div className="bg-dusty-800 dark:bg-midnight-800 border-x lg:border border-dusty-600 dark:border-midnight-600 lg:rounded-xl shadow-sm flex flex-col h-full overflow-hidden">
+    <div className="bg-dusty-800 dark:bg-midnight-800 border-x lg:border border-dusty-600 dark:border-midnight-600 lg:rounded-xl shadow-sm flex flex-col h-full overflow-hidden transition-colors duration-300">
       <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-6">
         
         {/* BLOCK 1: НАСТРОЙКА ЭКСПЕРИМЕНТА */}
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 mb-2 pb-2 border-b border-dusty-700/50 dark:border-midnight-600/50">
              <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-               <Settings2 size={13} />
+                <Settings2 size={13} />
              </div>
              <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">1. Experiment Setup</h3>
           </div>
           
           <div className="grid grid-cols-2 gap-3">
-            <NumberInput 
+            <AppInput 
               label="Cent. Freq. (THz)" 
               value={freqTarget} 
               onChange={setFreqTarget} 
               step={0.05} min={0.1} max={5.0} 
+              precision={2}
             />
-            <NumberInput 
+            <AppInput 
               label="Bandwidth (THz)" 
               value={freqBandwidth} 
               onChange={setFreqBandwidth} 
               step={0.05} min={0.05} max={1.0} 
+              precision={2}
             />
           </div>
 
@@ -116,35 +120,36 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
           </FormSection>
 
           {inputPolMode === 'unpolarized' && (
-            <NumberInput 
+            <AppInput 
               label="Intensity (W/m²)" 
               value={unpolIntensity} 
               onChange={setUnpolIntensity} 
               step={0.1} min={0} 
+              precision={1}
             />
           )}
 
           {inputPolMode === 'partially_polarized' && (
             <div className="grid grid-cols-1 gap-3">
-              <NumberInput 
+              <AppInput 
                 label="Intensity (S0)" 
                 value={stokes.s0} 
                 onChange={(v: number) => setStokes({...stokes, s0: v})} 
                 step={0.1} 
               />
-              <NumberInput 
+              <AppInput 
                 label="Linear Horiz/Vert (S1)" 
                 value={stokes.s1} 
                 onChange={(v: number) => setStokes({...stokes, s1: v})} 
                 step={0.1} 
               />
-              <NumberInput 
+              <AppInput 
                 label="Linear ±45° (S2)" 
                 value={stokes.s2} 
                 onChange={(v: number) => setStokes({...stokes, s2: v})} 
                 step={0.1} 
               />
-              <NumberInput 
+              <AppInput 
                 label="Circular Right/Left (S3)" 
                 value={stokes.s3} 
                 onChange={(v: number) => setStokes({...stokes, s3: v})} 
@@ -155,24 +160,26 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
           {inputPolMode === 'fully_polarized' && (
             <div className="grid grid-cols-1 gap-3">
-              <NumberInput 
+              <AppInput 
                 label="Intensity" 
                 value={fullyPol.intensity} 
                 onChange={(v: number) => setFullyPol({...fullyPol, intensity: v})} 
                 step={0.1} min={0} 
               />
               <div className="grid grid-cols-2 gap-3">
-                <NumberInput 
+                <AppInput 
                   label="Azimuth (°)" 
                   value={fullyPol.azimuth} 
                   onChange={(v: number) => setFullyPol({...fullyPol, azimuth: v})} 
                   step={1} 
+                  precision={1}
                 />
-                <NumberInput 
+                <AppInput 
                   label="Ellipticity (°)" 
                   value={fullyPol.ellipticity} 
                   onChange={(v: number) => setFullyPol({...fullyPol, ellipticity: v})} 
                   step={1} 
+                  precision={1}
                 />
               </div>
             </div>
@@ -183,7 +190,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 mb-2 pb-2 border-b border-dusty-700/50 dark:border-midnight-600/50 mt-4">
              <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-               <Settings2 size={13} />
+                <Settings2 size={13} />
              </div>
              <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">2. Rotator Optimizer</h3>
           </div>
@@ -192,13 +199,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
              <div className="flex w-full bg-dusty-900 dark:bg-midnight-900 p-1 rounded-lg border border-dusty-700 dark:border-midnight-600">
                <button 
                  onClick={() => setTargetMetricMode('transmission')}
-                 className={`flex-1 text-[11px] py-1.5 font-bold uppercase rounded transition-colors ${targetMetricMode === 'transmission' ? 'bg-dusty-700 text-white shadow-sm' : 'text-dusty-400 hover:text-dusty-200'}`}
+                 className={`flex-1 text-[11px] py-1.5 font-bold uppercase rounded transition-colors ${targetMetricMode === 'transmission' ? 'bg-dusty-700 dark:bg-midnight-600 text-white shadow-sm' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-200 dark:hover:text-midnight-200'}`}
                >
                  Transmission %
                </button>
                <button 
                  onClick={() => setTargetMetricMode('attenuation')}
-                 className={`flex-1 text-[11px] py-1.5 font-bold uppercase rounded transition-colors ${targetMetricMode === 'attenuation' ? 'bg-dusty-700 text-white shadow-sm' : 'text-dusty-400 hover:text-dusty-200'}`}
+                 className={`flex-1 text-[11px] py-1.5 font-bold uppercase rounded transition-colors ${targetMetricMode === 'attenuation' ? 'bg-dusty-700 dark:bg-midnight-600 text-white shadow-sm' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-200 dark:hover:text-midnight-200'}`}
                >
                  Attenuation dB
                </button>
@@ -206,19 +213,14 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
           </FormSection>
 
           <div className="flex flex-col gap-1">
-            <div className="flex justify-between items-end">
-              <label className="text-xs font-bold text-dusty-300 dark:text-midnight-200">
-                {targetMetricMode === 'transmission' ? 'Goal Transmission (%)' : 'Goal Attenuation (dB)'}
-              </label>
-              <span className="text-[10px] text-dusty-500 font-mono">equiv. {secondaryDisplay}</span>
-            </div>
-            <input 
-              type="number"
-              value={targetMetricValue}
-              onChange={(e) => setTargetMetricValue(parseFloat(e.target.value) || 0)}
-              step={targetMetricMode === 'transmission' ? 1 : 0.5}
-              className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-700 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 text-sm rounded-lg p-2 focus:outline-none focus:border-teal font-mono placeholder-dusty-600"
-            />
+             <AppInput 
+               label={targetMetricMode === 'transmission' ? 'Goal Transmission (%)' : 'Goal Attenuation (dB)'}
+               value={targetMetricValue}
+               onChange={setTargetMetricValue}
+               step={targetMetricMode === 'transmission' ? 1 : 0.5}
+               precision={targetMetricMode === 'transmission' ? 1 : 2}
+               helperText={`equiv. ${secondaryDisplay}`}
+             />
           </div>
 
           <FormSection title="Reference Level">
@@ -245,58 +247,63 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
             />
           </FormSection>
 
-          <NumberInput 
+          <AppInput 
             label="Target Output Azimuth (°)" 
             value={targetOutputAzimuth} 
             onChange={setTargetOutputAzimuth} 
             step={5} min={-90} max={90} 
-            helpText="Orientation of linearly polarized output."
+            precision={1}
+            helperText="Orientation of linearly polarized output."
           />
 
-          <button
+          <AppButton
             onClick={onCalculateOptimizer}
             disabled={disabledOptimizer}
-            className="w-full bg-teal text-white hover:bg-teal-hover py-3 px-4 rounded-lg font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
+            variant="primary"
+            className="w-full py-3"
+            icon={<Play size={16} fill="currentColor" />}
           >
-            <Play size={16} fill="currentColor" /> SOLVE INVERSE PROBLEM
-          </button>
+            SOLVE INVERSE PROBLEM
+          </AppButton>
         </div>
 
         {/* BLOCK 3: ПРЯМОЕ УПРАВЛЕНИЕ */}
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 mb-2 pb-2 border-b border-dusty-700/50 dark:border-midnight-600/50 mt-4">
-             <div className="w-5 h-5 flex items-center justify-center bg-dusty-600/30 rounded text-dusty-300">
-               <Settings2 size={13} />
+             <div className="w-5 h-5 flex items-center justify-center bg-dusty-600/30 rounded text-dusty-300 dark:text-midnight-400">
+                <Settings2 size={13} />
              </div>
              <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">3. Direct Rotator Control</h3>
           </div>
           
           <div className="grid grid-cols-2 gap-3">
-            <NumberInput 
+            <AppInput 
               label="Rotator 1 Angle (°)" 
               value={alpha1} 
               onChange={setAlpha1} 
               step={1} 
+              precision={1}
             />
-            <NumberInput 
+            <AppInput 
               label="Rotator 2 Angle (°)" 
               value={alpha2} 
               onChange={setAlpha2} 
               step={1} 
+              precision={1}
             />
           </div>
 
-          <button
+          <AppButton
             onClick={onCalculateDirect}
             disabled={disabledOptimizer}
-            className="w-full bg-dusty-700 text-white hover:bg-dusty-600 dark:bg-midnight-600 dark:hover:bg-midnight-500 py-3 px-4 rounded-lg text-sm font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center mt-2"
+            variant="outline"
+            className="w-full py-3 mt-2"
           >
             RECALCULATE OUTPUT
-          </button>
+          </AppButton>
         </div>
 
       </div>
     </div>
   );
 };
-

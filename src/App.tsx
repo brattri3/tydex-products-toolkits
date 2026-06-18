@@ -1,22 +1,78 @@
-import { useEffect, useCallback, useRef, useState, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import clsx from 'clsx';
-import { MainLayout } from './components/MainLayout';
-import { AppState, CalculationRequest, CalculationResult, AppMetrics, LogLevel, LogEntry } from './types';
+import { InputPanel } from './components/InputPanel';
+import { PlotPanel } from './components/PlotPanel';
+import { SettingsPanel } from './components/SettingsPanel';
+import { MetricsPanel } from './components/MetricsPanel';
+import { LogPanel } from './components/LogPanel';
+import { HelpModal } from './components/HelpModal';
+import { WelcomeModal } from './components/WelcomeModal';
+import { Header } from './components/Header';
+import { AppState, AppMetrics, LogEntry, LogLevel, CalculationRequest, CalculationResult } from './types';
 import { apiRequest } from './lib/api';
 import { CalculationResultModel } from './models/ApiResponse';
 import { downloadCSV, generateSpectralDataCSV } from './utils/export';
-import { useAppStore } from './store/appStore';
 
-// Heavy components - Code Splitting
-const InputPanel = lazy(() => import('./components/InputPanel').then(m => ({ default: m.InputPanel })));
-const PlotPanel = lazy(() => import('./components/PlotPanel').then(m => ({ default: m.PlotPanel })));
-const SettingsPanel = lazy(() => import('./components/SettingsPanel').then(m => ({ default: m.SettingsPanel })));
-const MetricsPanel = lazy(() => import('./components/MetricsPanel').then(m => ({ default: m.MetricsPanel })));
-const LogPanel = lazy(() => import('./components/LogPanel').then(m => ({ default: m.LogPanel })));
-const HelpModal = lazy(() => import('./components/HelpModal').then(m => ({ default: m.HelpModal })));
-const WelcomeModal = lazy(() => import('./components/WelcomeModal').then(m => ({ default: m.WelcomeModal })));
+const DEFAULT_STATE: AppState = {
+
+  inputAzimuth: 0,
+  inputEllipticity: 0,
+  targetAzimuth: 45,
+  targetEllipticity: 0.5,
+  targetAzimuthDev: 1.0,
+  targetEllipticityDev: 0.05,
+  optMode: 'achromatic',
+  wlStart: 187.0,
+  wlEnd: 196.0,
+  priority: 'auto',
+  angles: [120, 92, 172],
+  
+  autoRecalculate: false,
+  enableBootstrap: true,
+  enablePoincare: false,
+  reachabilityPts: 2000,
+  thicknessesString: '1229.0, 1229.0, 1229.0',
+  materialName: 'Quartz',
+  bootstrapIters: 200,
+  angleError: 0.5,
+  sparsePts: 50,
+  bwThresh: 0.05,
+  optPoints: 15,
+  weightEll: 1.0,
+  weightAz: 1.0,
+  weightPur: 1.0,
+  useFlatness: false,
+  useRobustness: false,
+  flatnessWeight: 0.5,
+  robustnessWeight: 0.5,
+  plotWlStart: 80.0,
+  plotWlEnd: 300.0,
+  plotWlPoints: 250,
+  
+  showExperimentalOverlay: false,
+  experimentalData: null,
+  experimentalWindowSize: 500,
+  useExperimentalGating: true,
+  expSourceType: 'tds',
+  expAzimuthOffset: 0,
+  expAzimuthFlip: false,
+  expAzimuthUnfold: false,
+  
+  e45File: null,
+  e315File: null,
+  i0File: null,
+  i45File: null,
+  i90File: null,
+  i135File: null,
+  
+  wlMin: 50.0,
+  wlMax: 600.0,
+  displayUnit: 'um',
+  azimuthUnit: 'deg',
+  ellipticityUnit: 'raw'
+};
 
 const METRIC_THRESHOLDS = {
   rms_ell: [0.005, 0.05] as [number, number],
@@ -33,31 +89,16 @@ const API_HEADERS = {
   'Content-Type': 'application/json'
 };
 
-// Loading fallback component
-const ComponentLoader = () => (
-  <div className="flex items-center justify-center p-8 w-full h-full min-h-[100px]">
-    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-teal"></div>
-  </div>
-);
-
 function App() {
   const { t, i18n } = useTranslation();
-  
-  // Zustand State
-  const { 
-    appState, setAppState, 
-    metrics, setMetrics, 
-    calcResult, setCalcResult, 
-    status, setStatus, 
-    logs, addLog,
-    resetZoomTrigger, setResetZoomTrigger,
-    resetState
-  } = useAppStore();
-
+  const [appState, setAppState] = useState<AppState>(DEFAULT_STATE);
   const [showSettings, setShowSettings] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [metrics, setMetrics] = useState<AppMetrics | null>(null);
   const [activeTab, setActiveTab] = useState<'inputs' | 'analysis' | 'logs'>('inputs');
   
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [status, setStatus] = useState('status_initializing');
   const abortControllerRef = useRef<AbortController | null>(null);
   const lastLoggedAngles = useRef<string>('');
   const previousSettingsRef = useRef<AppState | null>(null);
@@ -83,14 +124,49 @@ function App() {
     });
   }, []);
 
+  const addLog = useCallback((message: string, level: LogLevel = 'info', key?: string, params?: any, stateSnapshot?: Partial<AppState>, resultSnapshot?: CalculationResult) => {
+    setLogs(prev => {
+      if (prev.length > 0) {
+        const last = prev[0];
+        const sameKey = key && last.key === key;
+        const sameMsg = !key && message && last.message === message;
+        if (sameKey || sameMsg) {
+          if (JSON.stringify(params) === JSON.stringify(last.params)) {
+            const updatedLast = {
+              ...last,
+              count: (last.count || 1) + 1,
+              timestamp: new Date().toLocaleTimeString(),
+              stateSnapshot: stateSnapshot || last.stateSnapshot,
+              resultSnapshot: resultSnapshot || last.resultSnapshot
+            };
+            return [updatedLast, ...prev.slice(1)];
+          }
+        }
+      }
+
+      const newLog: LogEntry = {
+        id: Math.random().toString(36).substring(7),
+        timestamp: new Date().toLocaleTimeString(),
+        level,
+        message,
+        key,
+        params,
+        count: 1,
+        stateSnapshot,
+        resultSnapshot
+      };
+      return [newLog, ...prev].slice(0, 50); // Keep last 50 logs
+    });
+  }, []);
+
   // Initial Configuration Fetch and Demo Logs
   useEffect(() => {
     if (!initLogDone) {
       addLog('', 'info', 'log_init_engine');
       
       Promise.all([
-        apiRequest<Record<string, any>>('/api/materials', { method: 'GET' }, { retries: 3 }),
-        apiRequest<Record<string, any>>('/api/config', { method: 'GET' }, { retries: 3 })
+        apiRequest<any>('/api/materials', { method: 'GET' }, { retries: 3 }),
+        apiRequest<any>('/api/config', { method: 'GET' }, { retries: 3 })
       ]).then(([materialsData, configData]) => {
          setAppState(prev => {
            const nextState = { ...prev };
@@ -123,7 +199,7 @@ function App() {
            }
            
            addLog('', 'info', 'log_solver_ready');
-           handleRecalculate(false, nextState as AppState);
+           handleRecalculate(false, nextState);
            return nextState;
          });
       }).catch(err => {
@@ -142,7 +218,7 @@ function App() {
   };
 
   const handleStateChange = (updates: Partial<AppState>) => {
-    setAppState(updates);
+    setAppState(prev => ({ ...prev, ...updates }));
   };
 
   const handleCalculate = async () => {
@@ -212,7 +288,7 @@ function App() {
         plot_wl_points: appState.plotWlPoints
       };
 
-      const rawData = await apiRequest<CalculationResult>('/api/calculate', {
+      const rawData = await apiRequest<any>('/api/calculate', {
         method: 'POST',
         headers: API_HEADERS,
         body: request
@@ -221,7 +297,7 @@ function App() {
       const data: CalculationResult = new CalculationResultModel(rawData);
       data.isRecalc = false;
 
-      setAppState({ angles: data.angles });
+      setAppState(prev => ({ ...prev, angles: data.angles }));
       const result: AppMetrics = {
         rms_ell: data.metrics.rms_ell,
         rms_az: data.metrics.rms_az,
@@ -282,6 +358,9 @@ function App() {
     }
   };
 
+  const [calcResult, setCalcResult] = useState<CalculationResult | null>(null);
+  const [resetZoomTrigger, setResetZoomTrigger] = useState(0);
+
   const handleRecalculate = async (isAuto = false, stateOverride?: AppState, silent = false) => {
     const currentState = stateOverride || appState;
     if (!isAuto) {
@@ -340,7 +419,7 @@ function App() {
         plot_wl_points: currentState.plotWlPoints
       };
 
-      const rawData = await apiRequest<CalculationResult>('/api/calculate', {
+      const rawData = await apiRequest<any>('/api/calculate', {
         method: 'POST',
         headers: API_HEADERS,
         body: request,
@@ -395,12 +474,6 @@ function App() {
       const waitTime = appState.enableBootstrap ? 300 : 50; 
       const timeoutId = setTimeout(() => {
         handleRecalculate(true);
-        
-        // Only log if angles changed significantly (or just changed at all but debounced)
-        const anglesStr = JSON.stringify(appState.angles);
-        if (anglesStr !== lastLoggedAngles.current) {
-          // We don't log EVERY change to avoid flooding
-        }
       }, waitTime);
       return () => clearTimeout(timeoutId);
     }
@@ -411,7 +484,7 @@ function App() {
       const state = log.stateSnapshot;
       const csvContent = generateSpectralDataCSV(log.resultSnapshot.plots, log.resultSnapshot.uncertainty, t, i18n.language, state);
       
-      const anglesStr = log.resultSnapshot.angles.map((a: number) => a.toFixed(2)).join('_');
+      const anglesStr = log.resultSnapshot.angles.map(a => a.toFixed(2)).join('_');
       // Format time as hh-mm-ss
       const d = new Date();
       const year = d.getFullYear();
@@ -424,129 +497,144 @@ function App() {
       const thicks = (state?.thicknessesString || 'Unknown').replace(/,\s*/g, '_').replace(/\s+/g, '_');
       
       const filename = `Tpt_spectra_${anglesStr}_${timeStr}_${mat}_${thicks}.csv`;
-      downloadCSV(filename, csvContent);
+      downloadCSV(filename, filename);
     } else if (action === 'load_vars' && log.stateSnapshot) {
-      const newState = { ...appState, ...log.stateSnapshot };
-      if (log.resultSnapshot?.angles) {
-        newState.angles = log.resultSnapshot.angles;
-      }
-      
-      setAppState(newState);
-      // We defer recalculation slightly to ensure state is flushed.
-      Promise.resolve().then(() => handleRecalculate(false, newState as AppState, true));
+      setAppState(prev => {
+        const newState = { ...prev, ...log.stateSnapshot };
+        if (log.resultSnapshot?.angles) {
+          newState.angles = log.resultSnapshot.angles;
+        }
+        
+        Promise.resolve().then(() => handleRecalculate(false, newState as AppState, true));
+        
+        return newState as AppState;
+      });
     }
-  }, [addLog, handleRecalculate, appState, setAppState, t, i18n.language]);
+  }, [addLog, handleRecalculate]);
 
   return (
-    <MainLayout 
-      status={status} 
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      onOpenSettings={() => {
-        previousSettingsRef.current = appState;
-        setShowSettings(true);
-      }}
-      onOpenHelp={() => setShowHelp(true)}
-    >
-      <div className={clsx(
-        "w-full lg:w-96 flex-shrink-0 transition-all",
-        activeTab !== 'inputs' && "hidden lg:block"
-      )}>
-        <Suspense fallback={<ComponentLoader />}>
+    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300 overflow-x-hidden">
+      {status === 'status_initializing' && (
+        <div className="fixed inset-0 z-[100] bg-dusty-900/80 dark:bg-midnight-900/80 backdrop-blur-sm flex flex-col items-center justify-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-teal mb-4"></div>
+          <p className="text-dusty-300 dark:text-midnight-300 font-medium animate-pulse">{t('status_initializing') || 'Initializing Engine...'}</p>
+        </div>
+      )}
+      <Header 
+        onOpenSettings={() => {
+          previousSettingsRef.current = appState;
+          setShowSettings(true);
+        }}
+        onOpenHelp={() => setShowHelp(true)}
+        isApp={true}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        changeLanguage={changeLanguage}
+      />
+      
+      <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
+        
+        {/* Mobile Tab Switcher */}
+        <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
+          <button 
+            onClick={() => setActiveTab('inputs')}
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'inputs' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+          >
+            {t('lbl_input_state')}
+          </button>
+          <button 
+            onClick={() => setActiveTab('analysis')}
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'analysis' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+          >
+            {t('lbl_view_spectra')}
+          </button>
+          <button 
+            onClick={() => setActiveTab('logs')}
+            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'logs' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+          >
+            {t('tab_logs') || 'LOGS'}
+          </button>
+        </div>
+
+        {/* Left column - Settings / Input Panel */}
+        <div className={clsx(
+          "w-full lg:w-96 flex-shrink-0 transition-all",
+          activeTab !== 'inputs' && "hidden lg:block"
+        )}>
           <InputPanel 
             state={appState} 
             onChange={handleStateChange} 
             onCalculate={handleCalculate}
             onRecalculate={handleRecalculate}
+            status={status}
           />
-        </Suspense>
-      </div>
+        </div>
 
-      {/* Right column - Content */}
-      <motion.div 
-        layout
-        className={clsx(
-          "flex-1 flex flex-col gap-4 md:gap-6 min-h-0",
-          activeTab === 'inputs' && "hidden lg:flex"
-        )}
-      >
-        {/* Metrics Area - Moved UP on mobile */}
-        <div className={clsx(
-          "order-1 lg:order-2",
-          activeTab === 'logs' && "hidden lg:block"
-        )}>
-          <Suspense fallback={<ComponentLoader />}>
+        {/* Right column - Content */}
+        <div 
+          className={clsx(
+            "flex-1 flex flex-col gap-4 md:gap-6 min-h-0",
+            activeTab === 'inputs' && "hidden lg:flex"
+          )}
+        >
+          {/* Metrics Area */}
+          <div className={clsx(
+            "order-1 lg:order-2",
+            activeTab === 'logs' && "hidden lg:block"
+          )}>
             <MetricsPanel metrics={metrics} thresholds={METRIC_THRESHOLDS} />
-          </Suspense>
-        </div>
+          </div>
 
-        {/* Plot Area - Moved DOWN on mobile */}
-        <div className={clsx(
-          "flex flex-col order-2 lg:order-1",
-          activeTab === 'logs' && "hidden lg:flex"
-        )}>
-          <Suspense fallback={<ComponentLoader />}>
+          {/* Plot Area */}
+          <div className={clsx(
+            "flex flex-col order-2 lg:order-1",
+            activeTab === 'logs' && "hidden lg:flex"
+          )}>
             <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />
-          </Suspense>
-        </div>
-        
-        {/* Log Console */}
-        <div className={clsx(
-          "order-3 transition-all shrink-0",
-          activeTab === 'logs' ? "flex-1 min-h-[400px] lg:h-72" : "h-48 lg:h-72",
-          activeTab !== 'logs' && "hidden lg:block"
-        )}>
-          <Suspense fallback={<ComponentLoader />}>
+          </div>
+          
+          {/* Log Console */}
+          <div className={clsx(
+            "order-3 transition-all shrink-0",
+            activeTab === 'logs' ? "flex-1 min-h-[400px] lg:h-72" : "h-48 lg:h-72",
+            activeTab !== 'logs' && "hidden lg:block"
+          )}>
             <LogPanel logs={logs} status={status} onAction={handleLogAction} />
-          </Suspense>
+          </div>
         </div>
-      </motion.div>
+      </main>
 
-      {/* Modals */}
-      <Suspense fallback={null}>
-        <WelcomeModal theme={theme} toggleTheme={toggleTheme} changeLanguage={changeLanguage} onOpenSettings={() => setShowSettings(true)} />
-      </Suspense>
+      {/* Welcome Modal */}
+      <WelcomeModal theme={theme} toggleTheme={toggleTheme} changeLanguage={changeLanguage} onOpenSettings={() => setShowSettings(true)} />
 
+      {/* Settings Modal */}
       {showSettings && (
-        <Suspense fallback={null}>
-          <SettingsPanel 
-            state={appState}
-            onChange={handleStateChange}
-            onClose={() => setShowSettings(false)}
-            onApply={() => {
-              console.log("Saving settings to backend...", appState);
-              addLog('', 'success', 'status_success');
-              
-              if (previousSettingsRef.current) {
-                const prev = previousSettingsRef.current;
-                if (prev.plotWlStart !== appState.plotWlStart ||
-                    prev.plotWlEnd !== appState.plotWlEnd ||
-                    prev.plotWlPoints !== appState.plotWlPoints) {
-                  addLog('', 'info', 'log_plot_range_updated', {
-                    start: appState.plotWlStart,
-                    end: appState.plotWlEnd,
-                    points: appState.plotWlPoints
-                  });
-                  setResetZoomTrigger(v => v + 1);
-                }
+        <SettingsPanel 
+          state={appState}
+          onChange={handleStateChange}
+          onClose={() => setShowSettings(false)}
+          onApply={() => {
+            if (previousSettingsRef.current) {
+              const prev = previousSettingsRef.current;
+              if (prev.plotWlStart !== appState.plotWlStart ||
+                  prev.plotWlEnd !== appState.plotWlEnd ||
+                  prev.plotWlPoints !== appState.plotWlPoints) {
+                setResetZoomTrigger(v => v + 1);
               }
-              
-              setShowSettings(false);
-            }}
-            onReset={() => {
-              resetState();
-              addLog('', 'warning', 'log_factory_reset');
-            }}
-          />
-        </Suspense>
+            }
+            setShowSettings(false);
+          }}
+          onReset={() => {
+            setAppState(DEFAULT_STATE);
+          }}
+        />
       )}
 
+      {/* Help Modal */}
       {showHelp && (
-        <Suspense fallback={null}>
-          <HelpModal onClose={() => setShowHelp(false)} />
-        </Suspense>
+        <HelpModal onClose={() => setShowHelp(false)} />
       )}
-    </MainLayout>
+    </div>
   );
 }
 

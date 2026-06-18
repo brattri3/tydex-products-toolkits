@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Check, Loader2 } from 'lucide-react';
-import { AppState, TdsData, FileData, FtirFileData, TdsRequest, FtirRequest } from '../types';
+import { AppState, TdsData, FileData, FtirFileData } from '../types';
 import { apiRequest } from '../lib/api';
 
 interface TdsDataUploadProps {
@@ -105,17 +105,15 @@ export const TdsDataUpload = ({ state, onChange }: TdsDataUploadProps) => {
          throw new Error("E45 and E315 files must have the same number of data points.");
       }
 
-      const payload: TdsRequest = {
-        time_ps: e45File.time_ps,
-        e45_amplitude: e45File.amplitude,
-        e315_amplitude: e315File.amplitude,
-        window_size: state.useExperimentalGating ? state.experimentalWindowSize : null
-      };
-
       const response = await apiRequest<TdsData>(`/api/tds/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: payload
+        body: {
+          time_ps: e45File.time_ps,
+          e45_amplitude: e45File.amplitude,
+          e315_amplitude: e315File.amplitude,
+          window_size: state.useExperimentalGating ? state.experimentalWindowSize : null
+        }
       });
       onChange({ experimentalData: response });
     } catch (err: any) {
@@ -137,18 +135,16 @@ export const TdsDataUpload = ({ state, onChange }: TdsDataUploadProps) => {
          throw new Error("FT-IR files must have the same number of data points.");
       }
 
-      const payload: FtirRequest = {
-        frequency_cm1: i0File.frequency,
-        i_0: i0File.intensity,
-        i_45: i45File.intensity,
-        i_90: i90File.intensity,
-        i_135: i135File.intensity
-      };
-
       const response = await apiRequest<TdsData>(`/api/ftir/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: payload
+        body: {
+          frequency_cm1: i0File.frequency,
+          i_0: i0File.intensity,
+          i_45: i45File.intensity,
+          i_90: i90File.intensity,
+          i_135: i135File.intensity
+        }
       });
       onChange({ experimentalData: response });
     } catch (err: any) {

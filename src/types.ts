@@ -1,5 +1,8 @@
 export type LogLevel = 'info' | 'success' | 'warning' | 'error';
 
+export type AngleUnit = 'deg' | 'rad';
+export type EllipticityUnit = 'raw' | 'deg';
+
 export interface LogEntry {
   id: string;
   timestamp: string;
@@ -43,21 +46,6 @@ export interface TdsData {
   azimuth_deg: number[];
   ellipticity_deg: number[];
   transmission?: number[];
-}
-
-export interface TdsRequest {
-  time_ps: number[];
-  e45_amplitude: number[];
-  e315_amplitude: number[];
-  window_size?: number | null;
-}
-
-export interface FtirRequest {
-  frequency_cm1: number[];
-  i_0: number[];
-  i_45: number[];
-  i_90: number[];
-  i_135: number[];
 }
 
 export interface AppState {
@@ -121,6 +109,18 @@ export interface AppState {
   wlMin: number;
   wlMax: number;
   displayUnit: 'um' | 'thz';
+
+  // Units
+  azimuthUnit: AngleUnit;
+  ellipticityUnit: EllipticityUnit;
+
+  // Validity flags for inputs
+  isInputAzimuthValid?: boolean;
+  isInputEllipticityValid?: boolean;
+  isTargetAzimuthValid?: boolean;
+  isTargetAzimuthDevValid?: boolean;
+  isTargetEllipticityValid?: boolean;
+  isTargetEllipticityDevValid?: boolean;
 }
 
 // --- API CONTRACT TYPES ---
@@ -153,7 +153,12 @@ export interface CalculationRequest {
   plot_wl_start?: number;
   plot_wl_end?: number;
   plot_wl_points?: number;
-  thicknesses?: number[];
+}
+
+export interface ApiError {
+  error: string;
+  code?: string;
+  details?: Record<string, any>;
 }
 
 export interface SpectralData {
@@ -248,7 +253,3 @@ export interface AttenuatorApplyResponse {
   actual_intensity: number;
   goal_intensity: number;
 }
-
-// Constants moved to a dynamic fetch, no longer hardcoded
-// export const WL_MIN = 49.57;
-// export const WL_MAX = 31228.38;

@@ -332,7 +332,7 @@ export const PolarizationEllipses = React.memo<PolarizationEllipsesProps>(
       <div className="w-full h-full relative" style={{ minHeight: "300px" }}>
         <Plot
           data={dataLayout.traces as any}
-          onHover={(e) => {
+          onHover={(e: any) => {
             if (e.points && e.points[0]) {
               const pt = e.points[0];
               const customData = pt.customdata as any;

@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-dusty-900 text-dusty-100 dark:bg-midnight-900 dark:text-midnight-100;
+    caret-color: currentcolor;
+  }
+  
+  /* Make text selection clear */
+  ::selection {
+    @apply bg-teal-light text-teal dark:bg-teal-dark dark:text-teal;
+  }
+
+  /* Custom Dual Range Slider / Brush */
+  .dual-range-slider {
+    @apply appearance-none bg-transparent pointer-events-none absolute w-full z-20 outline-none m-0 p-0;
+  }
+  .dual-range-slider::-webkit-slider-thumb {
+    @apply appearance-none pointer-events-auto h-[24px] w-[16px] bg-slate-500/60 hover:bg-slate-600/70 active:bg-slate-700/80 backdrop-blur-sm cursor-ew-resize shadow-sm relative z-30 flex items-center justify-center;
+    border-radius: 4px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 24'%3E%3Cpath d='M6 6v12M10 6v12' stroke='white' stroke-width='2' stroke-linecap='round' stroke-opacity='0.8'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .dual-range-slider::-moz-range-thumb {
+    @apply appearance-none pointer-events-auto h-[24px] w-[16px] bg-slate-500/60 hover:bg-slate-600/70 active:bg-slate-700/80 cursor-ew-resize shadow-sm relative z-30 flex items-center justify-center border-none;
+    border-radius: 4px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 24'%3E%3Cpath d='M6 6v12M10 6v12' stroke='white' stroke-width='2' stroke-linecap='round' stroke-opacity='0.8'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+}

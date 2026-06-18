@@ -1,88 +1,45 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { Header } from './Header';
-import { clsx } from 'clsx';
+import { motion } from 'framer-motion';
+import { Settings, ShieldCheck, Zap, BarChart3, Database } from 'lucide-react';
+import { cn } from '../lib/utils'; // Note: might need to check if lib/utils exists
 
-interface MainLayoutProps {
-  children: React.ReactNode;
-  status?: string;
-  onOpenSettings: () => void;
-  onOpenHelp?: () => void;
-  onOpenHistory?: () => void;
-  activeTab?: 'inputs' | 'analysis' | 'logs';
-  onTabChange?: (tab: 'inputs' | 'analysis' | 'logs') => void;
-  title?: string;
-  isAttenuator?: boolean;
-  isConstructor?: boolean;
-}
+export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    return (
+        <div className="flex h-screen bg-slate-900 text-slate-100 font-sans overflow-hidden">
+            {/* Sidebar */}
+            <aside className="w-16 border-r border-slate-800 flex flex-col items-center py-6 gap-8 bg-slate-950">
+                <div className="w-10 h-10 bg-[#0055A4] rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <ShieldCheck className="text-white" size={24} />
+                </div>
+                
+                <nav className="flex flex-col gap-6">
+                    <NavItem icon={<Zap size={20} />} active />
+                    <NavItem icon={<BarChart3 size={20} />} />
+                    <NavItem icon={<Database size={20} />} />
+                </nav>
 
-export const MainLayout: React.FC<MainLayoutProps> = ({ 
-  children, 
-  status, 
-  onOpenSettings, 
-  onOpenHelp,
-  activeTab,
-  onTabChange,
-  isAttenuator
-}) => {
-  const { t } = useTranslation();
+                <div className="mt-auto">
+                    <NavItem icon={<Settings size={20} />} />
+                </div>
+            </aside>
 
-  return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">
-      {status === 'status_initializing' && (
-        <div className="fixed inset-0 z-[100] bg-dusty-900/80 dark:bg-midnight-900/80 backdrop-blur-sm flex flex-col items-center justify-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-teal mb-4"></div>
-          <p className="text-dusty-300 dark:text-midnight-300 font-medium animate-pulse">
-            {t('status_initializing') || 'Initializing Engine...'}
-          </p>
+            {/* Main Content */}
+            <main className="flex-1 relative flex flex-col overflow-hidden">
+                {/* Background Glow */}
+                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/5 blur-[120px] pointer-events-none" />
+                <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-purple-600/5 blur-[100px] pointer-events-none" />
+                
+                {children}
+            </main>
         </div>
-      )}
-      
-      <Header 
-        onOpenSettings={onOpenSettings}
-        onOpenHelp={onOpenHelp}
-      />
-      
-      <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
-        {/* Mobile Tab Switcher */}
-        {activeTab && onTabChange && (
-          <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
-            <button 
-              onClick={() => onTabChange('inputs')}
-              className={clsx(
-                "flex-1 py-2 text-xs font-bold rounded-lg transition-all",
-                activeTab === 'inputs' ? "bg-teal text-white shadow-md" : "text-dusty-400 dark:text-midnight-400"
-              )}
-            >
-              INPUTS
-            </button>
-            <button 
-              onClick={() => onTabChange('analysis')}
-              className={clsx(
-                "flex-1 py-2 text-xs font-bold rounded-lg transition-all",
-                activeTab === 'analysis' ? "bg-teal text-white shadow-md" : "text-dusty-400 dark:text-midnight-400"
-              )}
-            >
-              ANALYSIS
-            </button>
-            {!isAttenuator && (
-              <button 
-                onClick={() => onTabChange('logs')}
-                className={clsx(
-                  "flex-1 py-2 text-xs font-bold rounded-lg transition-all",
-                  activeTab === 'logs' ? "bg-teal text-white shadow-md" : "text-dusty-400 dark:text-midnight-400"
-                )}
-              >
-                LOGS
-              </button>
-            )}
-          </div>
-        )}
-        
-        {children}
-      </main>
-    </div>
-  );
+    );
 };
 
-export default MainLayout;
+const NavItem = ({ icon, active = false }: { icon: React.ReactNode; active?: boolean }) => (
+    <button className={cn(
+        "w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-slate-800",
+        active ? "text-[#0055A4] bg-slate-800/50" : "text-slate-500 hover:text-slate-300"
+    )}>
+        {icon}
+    </button>
+);

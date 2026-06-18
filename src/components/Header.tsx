@@ -3,25 +3,36 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { Settings, HelpCircle, Sun, Moon } from 'lucide-react';
 
-interface HeaderProps {
+export interface HeaderProps {
   onOpenSettings?: () => void;
   onOpenHelp?: () => void;
   isApp?: boolean;
+  theme?: 'light' | 'dark';
+  toggleTheme?: () => void;
+  changeLanguage?: (lng: string) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenHelp }) => {
+export const Header: React.FC<HeaderProps> = ({ 
+  onOpenSettings, 
+  onOpenHelp, 
+  theme: propTheme, 
+  toggleTheme: propToggleTheme, 
+  changeLanguage: propChangeLanguage 
+}) => {
   const { t, i18n } = useTranslation();
   const location = useLocation();
 
-  const [theme, setTheme] = React.useState<'light' | 'dark'>(() => {
+  const [localTheme, setLocalTheme] = React.useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
     }
     return 'light';
   });
 
-  const toggleTheme = () => {
-    setTheme(prev => {
+  const theme = propTheme || localTheme;
+
+  const toggleTheme = propToggleTheme || (() => {
+    setLocalTheme(prev => {
       const newTheme = prev === 'light' ? 'dark' : 'light';
       if (newTheme === 'dark') {
         document.documentElement.classList.add('dark');
@@ -32,11 +43,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenHelp }) =>
       }
       return newTheme;
     });
-  };
+  });
 
-  const changeLanguage = (lng: string) => {
+  const changeLanguage = propChangeLanguage || ((lng: string) => {
     i18n.changeLanguage(lng);
-  };
+  });
 
   return (
     <header className="bg-dusty-800 dark:bg-midnight-800 border-b border-dusty-600 dark:border-midnight-600 px-4 lg:px-6 py-3 lg:py-4 flex items-center justify-between transition-colors duration-300">

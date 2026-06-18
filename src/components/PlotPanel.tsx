@@ -6,7 +6,7 @@ import {
   Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
   Area, ComposedChart, ReferenceLine, ReferenceArea
 } from 'recharts';
-import { AppState, CalculationResult, ReachabilityResponse } from '../types';
+import { AppState, CalculationResult } from '../types';
 import { Tooltip as UITooltip } from './Tooltip';
 import { apiRequest } from '../lib/api';
 import { ReachabilityResponseModel } from '../models/ApiResponse';
@@ -197,7 +197,7 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
        const isMono = state.optMode === 'mono';
        const reqWlStart = isThz ? (isMono ? c / state.wlStart : c / state.wlEnd) : state.wlStart;
 
-       apiRequest<ReachabilityResponse>('/api/reachability', {
+       apiRequest<any>('/api/reachability', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: {
@@ -249,10 +249,8 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
       if (xDomain === null) {
         setXDomain([min, max]);
       } else {
-        // If we switched units, the old xDomain might completely mismatch
-        // So we just take the current xDomain and map it, OR completely reset.
-        // It's safer to just check if it's remotely within bounds
-        setXDomain([min, max]); // Simply reset domain when result or unit changes
+        // Simple reset domain when result or unit changes
+        setXDomain([min, max]);
       }
     }
   }, [result, state.displayUnit]);
@@ -597,19 +595,11 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
               const getWrappedIntervals = (w1: number, w2: number): [number, number][] => {
                 const width = dMax - dMin;
                 if (w1 < dMin) {
-                  return [
-                    [w1 + width, dMax],
-                    [dMin, w2]
-                  ];
+                   return [[w1 + width, dMax], [dMin, w2]];
                 } else if (w2 > dMax) {
-                  return [
-                    [w1, dMax],
-                    [dMin, w2 - width]
-                  ];
+                   return [[w1, dMax], [dMin, w2 - width]];
                 } else {
-                  return [
-                    [w1, w2]
-                  ];
+                   return [[w1, w2]];
                 }
               };
               
@@ -976,4 +966,3 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
     </div>
   );
 });
-
