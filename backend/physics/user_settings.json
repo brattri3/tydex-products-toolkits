@@ -1,0 +1,85 @@
+{
+    "language": "en",
+    "thicknesses_um": [
+        1229.0,
+        1229.0,
+        1229.0
+    ],
+    "default_opt_wl_start": 160.0,
+    "default_opt_wl_end": 170.0,
+    "default_opt_wl_points": 15,
+    "default_plot_wl_start": 80.0,
+    "default_plot_wl_end": 300.0,
+    "default_plot_wl_points": 250,
+    "bandwidth_threshold": 0.05,
+    "target_az_dev": 0.5,
+    "target_ell_dev": 0.05,
+    "show_bootstrap_on_run": true,
+    "angle_precision_decimals": 3,
+    "bootstrap": {
+        "n_iterations": 200,
+        "angle_error_deg": 0.5,
+        "n_sparse_wavelengths": 50
+    },
+    "solver": {
+        "workers": -1,
+        "popsize": 20,
+        "tol": 0.001,
+        "polish": true,
+        "seed": 42
+    },
+    "ui": {
+        "compact_threshold_px": 1000,
+        "resize_debounce_px": 50,
+        "js_sync_interval_ms": 1000,
+        "js_sync_threshold_px": 5,
+        "plot_display_mode": "auto",
+        "base_padding_px": 8,
+        "container_border_radius": 4,
+        "ui_density": "medium"
+    },
+    "api": {
+        "request_timeout_s": 120,
+        "health_check_interval_s": 30,
+        "max_concurrent_requests": 5
+    },
+    "weights_accuracy": {
+        "ellipticity": 1.0,
+        "azimuth": 1.0,
+        "purity": 0.01,
+        "retardation": 0.0
+    },
+    "weights_stability": {
+        "ellipticity": 0.4,
+        "azimuth": 0.4,
+        "purity": 1.0,
+        "retardation": 0.0
+    },
+    "weights_custom": {
+        "ellipticity": 1.0,
+        "azimuth": 1.0,
+        "purity": 1.0,
+        "retardation": 0.0
+    },
+    "input_az_in": 0.0,
+    "input_ell_in": 0.0,
+    "input_target_az": 0.0,
+    "input_target_ell": 1.0,
+    "input_opt_mode": "achromatic",
+    "input_priority": "stability",
+    "last_angles": [
+        15.0,
+        15.0,
+        15.0
+    ],
+    "thresholds": {
+        "rms_good": 0.005,
+        "rms_bad": 0.02,
+        "bw_good": 90.0,
+        "bw_bad": 70.0,
+        "stab_good": 0.005,
+        "stab_bad": 0.015,
+        "pur_good": 0.01,
+        "pur_bad": 0.05
+    }
+}

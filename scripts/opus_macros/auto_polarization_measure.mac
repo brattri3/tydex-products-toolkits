@@ -1,0 +1,157 @@
+VARIABLES SECTION
+
+STRING <Path> = '';
+STRING <Angles> = '';
+STRING <Number of Samples> = '';
+STRING <DC52>;
+STRING <Path Measurement Setup> = 'E:\OPUS Measurement Setup';
+STRING <File Name Measurement Setup> = 'FIR_transmittanceMacro.xmp';
+STRING <Sample Name> = 'Measurement№1_89_95_73';
+STRING <Sample Name Res> = '';
+STRING <Report> = '';
+NUMERIC <Count> = 0;
+NUMERIC <Index> = 0;
+NUMERIC <InnerIndex> = 0;
+NUMERIC <NoS> = 0;
+NUMERIC <Ang_num> = 0;
+NUMERIC <PauseAfterRotation> = 1;
+NUMERIC <AutoRunCounter> = 0;
+NUMERIC <AngleOffset> = 0.0;
+
+FILE <$ResultFile> = ScSm;
+
+BUTTON <StepByStep> = Goto(StartMeasurement);
+BUTTON <RunNext5> = Goto(SetupAutoRun5);
+BUTTON <RunAll> = Goto(SetupAutoRunAll);
+BUTTON <CancelButton> = Goto(AbortMacro);
+BUTTON <Custom Number Of Measurement> = Goto(StartMeasurement);
+
+PROGRAM SECTION
+
+UserDialog ('Конфигурация', STANDARD, EDIT:'<Path Measurement Setup>', EDIT:'<File Name Measurement Setup>', EDIT:'<Sample Name>', EDIT:'<PauseAfterRotation>', EDIT:'<AngleOffset>', BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK);
+<Path> = GetMacroPath();
+<Angles> = ReadTextFile ('<Path>\Angles.txt');
+<Number of Samples> = ReadTextFile ('<Path>\Number of Samples.txt');
+<Count> = GetArrayCount (<Angles>);
+
+<Report> = 'План измерений (угол[кол-во]): ';
+<Index> = 0;
+StartLoop (<Count>,0);
+	<Report> = '<Report> <Angles>[<Index>]°(<Number of Samples>[<Index>]), ';
+	<Index> = <Index>+1;
+EndLoop (0);
+
+Message('Внимание! Уберите образец. Сейчас будет измерен ФОН. 5 измерений', ON_SCREEN, NO_TIMEOUT);
+<Ang_num> = <AngleOffset> * 4;
+<DC52> = 'mot62=<Ang_num>';
+SendCommand (0, {UNI=<DC52>});
+Timer(WAITTIME, <PauseAfterRotation>);
+<NoS> = 5;
+<InnerIndex> = 1;
+
+REM --- DOBAVLENO OTSLEZHIVANIE PROGRESSA DLYA FONA ---
+StaticMessage(SHOW, {'Измерение ФОНА...'});
+StartLoop(<NoS>, 2);
+    StaticMessage(SHOW, {'Измерение ФОНА...', 'Накопление <InnerIndex> из <NoS>...'});
+    <$ResultFile> = MeasureSample (0, {EXP=<File Name Measurement Setup>, XPP=<Path Measurement Setup>, SNM='Background', NSS=1});
+    SaveAs ([<$ResultFile>:ScSm], {DAP=<Path>, SAN='Background_<Sample Name>_meas_<InnerIndex>.dpt', COF=64, DPA=5, DPO=7, SEP='	', YON='0', ADP='1'});
+    Unload([<$ResultFile>], {});
+    <InnerIndex> = <InnerIndex> + 1;
+EndLoop(2);
+StaticMessage(HIDE, {});
+
+Message ('Фон измерен и сохранен. Теперь установите ППП с углами начиная с первой 89°, 95°, 73°. Суммарное время измерений около полутора-двух часов. План измерений: <Report>', ON_SCREEN, NO_TIMEOUT);
+<Index>=0;
+
+Label(ModeSelection);
+	If (<Index>, .GTEQ., <Count>);
+		Goto(Finish);
+	Endif ();
+	<AutoRunCounter> = 1;
+	UserDialog ('Выбор режима', STANDARD, TEXT:'Следующий угол: <Angles>[<Index>] град.', TEXT:'Измерение <Index> из <Count>', BUTTON:'<StepByStep>', BUTTON:'<RunNext5>', BUTTON:'<RunAll>', BUTTON:'<CancelButton>', TEXT:'Запуск произвольного числа измерений', EDIT:'<AutoRunCounter>', BUTTON:'<Custom Number Of Measurement>', BLANK, BLANK, BLANK, BLANK, BLANK);
+	Goto(AbortMacro);
+
+Label(SetupAutoRun5);
+	<AutoRunCounter> = 5;
+	Goto(StartMeasurement);
+
+Label(SetupAutoRunAll);
+	<AutoRunCounter> = <Count> - <Index>;
+	Goto(StartMeasurement);
+
+Label(StartMeasurement);
+	If (<Index>, .GTEQ., <Count>);
+		Goto(Finish);
+	Endif ();
+	If (<AutoRunCounter>, .GT., 0);
+		<AutoRunCounter> = <AutoRunCounter> - 1;
+	Else();
+		Goto(ModeSelection);
+	Endif ();
+	
+	<Ang_num> =	(<Angles>[<Index>] + <AngleOffset>) * 4;
+	<DC52> = 'mot62=<Ang_num>';
+	StaticMessage(SHOW, {'Поворот анализатора на <Angles>[<Index>] град. (с учетом смещения <AngleOffset>)...'});
+	SendCommand(0, {UNI=<DC52>});
+	Timer(WAITTIME, <PauseAfterRotation>);
+	
+	<NoS> = <Number of Samples>[<Index>];
+	<Sample Name Res> = '<Sample Name>_<Angles>[<Index>]deg';
+	
+	<InnerIndex> = 1;
+	StartLoop(<NoS>, 3);
+		StaticMessage(SHOW, {'Угол: <Angles>[<Index>] град.', 'Измерение <InnerIndex> из <NoS>...'});
+		<$ResultFile> = MeasureSample (0, {EXP=<File Name Measurement Setup>, XPP=<Path Measurement Setup>, SNM=<Sample Name Res>, NSS=1});
+		SaveAs ([<$ResultFile>:ScSm], {DAP=<Path>, SAN='<Sample Name Res>_meas_<InnerIndex>.dpt', COF=64, DPA=5, DPO=7, SEP='	', YON='0', ADP='1'});
+		Unload([<$ResultFile>], {});
+		<InnerIndex> = <InnerIndex> + 1;
+	EndLoop(3);
+	
+	<Index> = <Index>+1;
+	Goto(StartMeasurement);
+
+Label(Finish);
+	StaticMessage(HIDE, {});
+	Message('Все измерения завершены. Сейчас будет выполнено контрольное измерение ФОНА.', ON_SCREEN, NO_TIMEOUT);
+	<Ang_num> = <AngleOffset> * 4;
+	<DC52> = 'mot62=<Ang_num>';
+	SendCommand (0, {UNI=<DC52>});
+	Timer(WAITTIME, <PauseAfterRotation>);
+	<NoS> = 5;
+	<InnerIndex> = 1;
+	StaticMessage(SHOW, {'Контрольное измерение ФОНА...'});
+	StartLoop(<NoS>, 4);
+	    StaticMessage(SHOW, {'Контрольное измерение ФОНА...', 'Накопление <InnerIndex> из <NoS>...'});
+		<$ResultFile> = MeasureSample (0, {EXP=<File Name Measurement Setup>, XPP=<Path Measurement Setup>, SNM='Background_Final', NSS=1});
+		SaveAs ([<$ResultFile>:ScSm], {DAP=<Path>, SAN='Background_Final_<Sample Name>_meas_<InnerIndex>.dpt', COF=64, DPA=5, DPO=7, SEP='	', YON='0', ADP='1'});
+		Unload([<$ResultFile>], {});
+		<InnerIndex> = <InnerIndex> + 1;
+	EndLoop(4);
+	StaticMessage(HIDE, {});
+	Message('Все измерения завершены успешно!', ON_SCREEN, NO_TIMEOUT);
+	Goto(TheEnd);
+
+Label(AbortMacro);
+	StaticMessage(HIDE, {});
+	<Index> = <Index>-1;
+	Message('Измерения прерваны пользователем! Последний полностью измеренный угол: <Angles>[<Index>] град. Сейчас будет выполнено контрольное измерение ФОНА.', ON_SCREEN, NO_TIMEOUT);
+	<Ang_num> = <AngleOffset> * 4;
+	<DC52> = 'mot62=<Ang_num>';
+	SendCommand (0, {UNI=<DC52>});
+	Timer(WAITTIME, <PauseAfterRotation>);
+	<NoS> = 5;
+	<InnerIndex> = 1;
+	StaticMessage(SHOW, {'Контрольное измерение ФОНА (после отмены)...'});
+	StartLoop(<NoS>, 5);
+	    StaticMessage(SHOW, {'Контрольное измерение ФОНА (после отмены)...', 'Накопление <InnerIndex> из <NoS>...'});
+		<$ResultFile> = MeasureSample (0, {EXP=<File Name Measurement Setup>, XPP=<Path Measurement Setup>, SNM='Background_Aborted', NSS=1});
+		SaveAs ([<$ResultFile>:ScSm], {DAP=<Path>, SAN='Background_Aborted_<Sample Name>_meas_<InnerIndex>.dpt', COF=64, DPA=5, DPO=7, SEP='	', YON='0', ADP='1'});
+		Unload([<$ResultFile>], {});
+		<InnerIndex> = <InnerIndex> + 1;
+	EndLoop(5);
+	StaticMessage(HIDE, {});
+	Goto(TheEnd);
+
+Label(TheEnd);
+
+PARAMETER SECTION
