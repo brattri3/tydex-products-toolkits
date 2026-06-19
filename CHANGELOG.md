@@ -2,8 +2,9 @@
 
 ## [1.1.2] - 2026-06-19
 ### Fixed
-- **[DevOps Specialist]**: Added missing `dev:backend` script to `package.json`.
-- **[DevOps Specialist]**: Enabled Vite API proxying to support seamless local development between Frontend and Python Backend.
+- **[DevOps Specialist]**: Enabled full-stack local debugging. Removed hardcoded sandbox mocking for `localhost` in `src/lib/api.ts` to allow real backend communication.
+- **[DevOps Specialist]**: Restored missing `package.json` and `vite.config.ts` with correct backend proxy settings (port 8005).
+- **[Senior Architect]**: Unified industrial layout density after restoring the build configuration.
 
 ## [1.1.1] - 2026-06-19
 ### Changed

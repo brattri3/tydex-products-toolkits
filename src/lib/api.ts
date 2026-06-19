@@ -4,7 +4,7 @@ export interface ApiRequestOptions {
   retryDelay?: number;
 }
 
-const IS_SANDBOX = window.location.hostname.includes('run.app') || window.location.hostname.includes('sandbox') || window.location.hostname === 'localhost';
+const IS_SANDBOX = window.location.hostname.includes('run.app') || window.location.hostname.includes('sandbox');
 
 export async function apiRequest<T>(
   url: string,
