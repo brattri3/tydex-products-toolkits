@@ -10,8 +10,13 @@ export interface AppInputProps extends Omit<React.InputHTMLAttributes<HTMLInputE
   unit?: string;
   min?: number;
   max?: number;
+  altMin?: number;
+  altMax?: number;
+  isAltUnit?: boolean;
   step?: number;
+  altStep?: number;
   precision?: number;
+  altPrecision?: number;
   isLocked?: boolean;
   isAutoCalc?: boolean;
   value: number;
@@ -19,25 +24,36 @@ export interface AppInputProps extends Omit<React.InputHTMLAttributes<HTMLInputE
   onUnitChange?: () => void;
   onValidityChange?: (isValid: boolean) => void;
   errorTooltipMessage?: string;
+  altErrorTooltipMessage?: string;
   helperText?: string;
+  altHelperText?: string;
+  altLabel?: string;
 }
 
 export const AppInput = ({
   label,
+  altLabel,
   unit,
   onUnitChange,
   min = -Infinity,
   max = Infinity,
+  altMin,
+  altMax,
+  isAltUnit,
   step = 1,
+  altStep,
   precision = 2,
+  altPrecision,
   isLocked,
   isAutoCalc,
   value,
   onChange,
   onValidityChange,
   errorTooltipMessage,
+  altErrorTooltipMessage,
   className,
   helperText,
+  altHelperText,
   ...props
 }: AppInputProps) => {
   const [isFocused, setIsFocused] = React.useState(false);
@@ -46,14 +62,22 @@ export const AppInput = ({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
+  const currentMin = isAltUnit && altMin !== undefined ? altMin : min;
+  const currentMax = isAltUnit && altMax !== undefined ? altMax : max;
+  const currentStep = isAltUnit && altStep !== undefined ? altStep : step;
+  const currentPrecision = isAltUnit && altPrecision !== undefined ? altPrecision : precision;
+  const currentErrorMsg = isAltUnit && altErrorTooltipMessage !== undefined ? altErrorTooltipMessage : errorTooltipMessage;
+  const currentHelperText = isAltUnit && altHelperText !== undefined ? altHelperText : helperText;
+  const currentLabel = isAltUnit && altLabel !== undefined ? altLabel : label;
+
   // Sync local value when external value changes
   React.useEffect(() => {
     if (!isFocused) {
-      setLocalValue(value.toFixed(precision));
+      setLocalValue(value.toFixed(currentPrecision));
     }
-  }, [value, precision, isFocused]);
+  }, [value, currentPrecision, isFocused]);
 
-  const isInvalid = value < min || value > max;
+  const isInvalid = value < currentMin || value > currentMax;
 
   const onValidityChangeRef = React.useRef(onValidityChange);
   React.useEffect(() => {
@@ -70,14 +94,14 @@ export const AppInput = ({
     }
   }, [isInvalid]);
 
-  const handleUpdate = (newValue: number) => {
+  const handleUpdate = React.useCallback((newValue: number) => {
     if (isLocked) return;
     // Removed automatic internal clamping - the component remains atomic regarding its value.
     // The caller (or the button handlers) should handle clamping if they need it.
-    const formatted = newValue.toFixed(precision);
+    const formatted = newValue.toFixed(currentPrecision);
     onChange(Number(formatted));
     setLocalValue(formatted);
-  };
+  }, [isLocked, currentPrecision, onChange]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value;
@@ -101,13 +125,13 @@ export const AppInput = ({
       const mathResult = parseMathExpression(localValue);
       if (mathResult !== null) {
         handleUpdate(mathResult);
-        setLocalValue(mathResult.toFixed(precision));
+        setLocalValue(mathResult.toFixed(currentPrecision));
       }
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const stepModifier = e.ctrlKey ? 10 : 1;
-      const change = (e.key === 'ArrowUp' ? step : -step) * stepModifier;
-      handleUpdate(Math.max(Math.min(value + change, max), min));
+      const change = (e.key === 'ArrowUp' ? currentStep : -currentStep) * stepModifier;
+      handleUpdate(Math.max(Math.min(value + change, currentMax), currentMin));
     }
   };
 
@@ -117,27 +141,27 @@ export const AppInput = ({
     const mathResult = parseMathExpression(localValue);
     if (mathResult !== null) {
       handleUpdate(mathResult);
-      setLocalValue(mathResult.toFixed(precision));
+      setLocalValue(mathResult.toFixed(currentPrecision));
     } else {
       const num = parseFloat(localValue);
       if (isNaN(num)) {
-        setLocalValue(value.toFixed(precision));
+        setLocalValue(value.toFixed(currentPrecision));
       } else {
         handleUpdate(num);
-        setLocalValue(num.toFixed(precision));
+        setLocalValue(num.toFixed(currentPrecision));
       }
     }
   };
 
-  const handleWheel = (e: WheelEvent) => {
+  const handleWheel = React.useCallback((e: WheelEvent) => {
     if (isFocused && !isLocked) {
       e.preventDefault();
       const direction = e.deltaY > 0 ? -1 : 1;
       const stepModifier = e.ctrlKey ? 10 : 1;
-      const delta = direction * step * stepModifier;
-      handleUpdate(Math.max(Math.min(value + delta, max), min));
+      const delta = direction * currentStep * stepModifier;
+      handleUpdate(Math.max(Math.min(value + delta, currentMax), currentMin));
     }
-  };
+  }, [isFocused, isLocked, currentStep, value, currentMax, currentMin, handleUpdate]);
 
   React.useEffect(() => {
     const el = inputRef.current;
@@ -145,22 +169,22 @@ export const AppInput = ({
       el.addEventListener("wheel", handleWheel, { passive: false });
       return () => el.removeEventListener("wheel", handleWheel);
     }
-  }, [value, isFocused, isLocked, step]);
+  }, [handleWheel]);
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-1", className)}>
       <div className="flex justify-between items-center px-0.5">
-        {label && (
+        {currentLabel && (
           <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 flex items-center gap-2">
-            {label}
-            {helperText && (
-              <AppTooltip text={helperText} />
+            {currentLabel}
+            {currentHelperText && (
+              <AppTooltip text={currentHelperText} />
             )}
             {isInvalid && (
               <div className="relative group/warning">
                 <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]" />
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-red-600 text-white text-[10px] font-bold rounded shadow-xl whitespace-normal break-words max-w-[280px] min-w-[150px] opacity-0 group-hover/warning:opacity-100 transition-opacity pointer-events-none z-[999]">
-                  {errorTooltipMessage || `Range: [${min} .. ${max}]`}
+                  {currentErrorMsg || `Range: [${currentMin} .. ${currentMax}]`}
                   <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-red-600" />
                 </div>
               </div>
@@ -182,7 +206,7 @@ export const AppInput = ({
       <div 
         ref={containerRef}
         className={cn(
-          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm",
+          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm min-w-[150px] max-w-[220px]",
           isFocused ? "border-teal ring-1 ring-teal/20" : "border-dusty-600 dark:border-midnight-600",
           isInvalid ? "border-red-500 bg-red-50/10" : "",
           isLocked && "bg-dusty-950/50 dark:bg-midnight-950/50"
@@ -204,42 +228,42 @@ export const AppInput = ({
           onBlur={handleBlur}
           disabled={isLocked}
           className={cn(
-            "w-full h-8 bg-transparent px-3 text-sm font-mono text-dusty-100 dark:text-midnight-100 focus:outline-none",
-            isLocked && "pl-8 text-dusty-500 dark:text-midnight-500 cursor-not-allowed",
+            "w-full h-8 bg-transparent px-2 text-sm font-mono text-dusty-100 dark:text-midnight-100 focus:outline-none text-center",
+            isLocked && "pl-7 text-dusty-500 dark:text-midnight-500 cursor-not-allowed",
             isInvalid && "text-red-500"
           )}
           {...props}
         />
+
+        {/* Arrows (Unified Style: Right side before unit picker) */}
+        {!isLocked && !showSlider && (
+          <div className="flex flex-col flex-shrink-0 border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value + (e.ctrlKey ? currentStep * 10 : currentStep), currentMax), currentMin)); }}
+              className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center border-b border-dusty-200 dark:border-midnight-600/50"
+            >
+              <ChevronUp size={10} strokeWidth={2} />
+            </button>
+            <button
+              onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value - (e.ctrlKey ? currentStep * 10 : currentStep), currentMax), currentMin)); }}
+              className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center"
+            >
+              <ChevronDown size={10} strokeWidth={2} />
+            </button>
+          </div>
+        )}
 
         {unit && (
           <button
             onClick={onUnitChange}
             type="button"
             className={cn(
-              "px-2 py-1 text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30",
+              "px-1.5 py-1 text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30",
               onUnitChange && "cursor-pointer hover:text-teal transition-colors"
             )}
           >
             {unit}
           </button>
-        )}
-
-        {/* Precision Step Controls */}
-        {!isLocked && !showSlider && (
-          <div className="flex flex-col border-l border-dusty-600 dark:border-midnight-600 last:rounded-r-md overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
-            <button
-              onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value + (e.ctrlKey ? step * 10 : step), max), min)); }}
-              className="px-1.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100 border-b border-dusty-600/50 dark:border-midnight-600/50 flex items-center justify-center"
-            >
-              <ChevronUp size={12} />
-            </button>
-            <button
-              onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value - (e.ctrlKey ? step * 10 : step), max), min)); }}
-              className="px-1.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100 flex items-center justify-center"
-            >
-              <ChevronDown size={12} />
-            </button>
-          </div>
         )}
 
         {/* Slider Overlay (if enabled) */}
@@ -253,9 +277,9 @@ export const AppInput = ({
             >
               <input
                 type="range"
-                min={min}
-                max={max}
-                step={step}
+                min={currentMin}
+                max={currentMax}
+                step={currentStep}
                 value={value}
                 onChange={(e) => handleUpdate(parseFloat(e.target.value))}
                 className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
@@ -274,7 +298,7 @@ export const AppInput = ({
             >
               <div className="flex items-center gap-1">
                 <Info size={12} />
-                <span>{errorTooltipMessage || `Range required: ${min} to ${max}`}</span>
+                <span>{currentErrorMsg || `Range required: ${currentMin} to ${currentMax}`}</span>
               </div>
               <div className="absolute -bottom-1 left-4 w-2 h-2 bg-red-600 rotate-45" />
             </motion.div>

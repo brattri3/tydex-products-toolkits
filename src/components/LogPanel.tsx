@@ -30,9 +30,9 @@ export function LogPanel({ logs, status, onAction }: LogPanelProps) {
 
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl overflow-hidden flex flex-col h-[calc(100dvh-40px)] md:h-[300px] shadow-sm transition-colors duration-300">
-      <div className="bg-dusty-900/50 dark:bg-midnight-900/50 border-b border-dusty-600 dark:border-midnight-600 px-4 py-2 flex items-center justify-between transition-colors duration-300">
+      <div className="bg-dusty-900/50 dark:bg-midnight-900/50 border-b border-dusty-600 dark:border-midnight-600 px-3 py-1.5 flex items-center justify-between transition-colors duration-300">
         <div className="flex items-center gap-2">
-          <Terminal size={16} className="text-dusty-400 dark:text-midnight-400" />
+          <Terminal size={14} className="text-dusty-400 dark:text-midnight-400" />
           <span className="font-semibold text-xs text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">{t('lbl_logs')}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -43,7 +43,7 @@ export function LogPanel({ logs, status, onAction }: LogPanelProps) {
         </div>
       </div>
       
-      <div className="flex-1 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed bg-dusty-900/30 dark:bg-midnight-900/30 text-dusty-400 dark:text-midnight-400 transition-colors duration-300">
+      <div className="flex-1 overflow-y-auto p-2 font-mono text-[11px] leading-tight bg-dusty-900/30 dark:bg-midnight-900/30 text-dusty-400 dark:text-midnight-400 transition-colors duration-300">
         <AnimatePresence initial={false}>
           {logs.length === 0 ? (
             <div className="text-dusty-500 dark:text-midnight-500 italic flex items-center gap-2 opacity-70">
@@ -56,7 +56,7 @@ export function LogPanel({ logs, status, onAction }: LogPanelProps) {
                 key={log.id}
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="flex flex-col mb-2 last:mb-0 group border-b border-dusty-600/50 dark:border-midnight-600/50 pb-2"
+                className="flex flex-col mb-1.5 last:mb-0 group border-b border-dusty-600/50 dark:border-midnight-600/50 pb-1.5"
               >
                 <div className="flex gap-2">
                   <span className="text-dusty-500 dark:text-midnight-500 flex-shrink-0">[{log.timestamp}]</span>
@@ -91,7 +91,7 @@ export function LogPanel({ logs, status, onAction }: LogPanelProps) {
                 
                 {/* Actions Row */}
                 {(log.resultSnapshot || log.stateSnapshot) && (
-                  <div className="mt-1.5 ml-14 flex flex-wrap gap-2">
+                  <div className="mt-1 ml-14 flex flex-wrap gap-2">
                     {log.resultSnapshot && (
                       <button 
                         onClick={() => onAction && onAction('export', log)}

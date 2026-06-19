@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Settings, ShieldCheck, Zap, BarChart3, Database } from 'lucide-react';
 import { cn } from '../lib/utils'; // Note: might need to check if lib/utils exists
 

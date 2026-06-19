@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
 import clsx from 'clsx';
 import { InputPanel } from './components/InputPanel';
 import { PlotPanel } from './components/PlotPanel';
@@ -71,7 +70,7 @@ const DEFAULT_STATE: AppState = {
   wlMax: 600.0,
   displayUnit: 'um',
   azimuthUnit: 'deg',
-  ellipticityUnit: 'raw'
+  ellipticityUnit: 'a/b'
 };
 
 const METRIC_THRESHOLDS = {
@@ -100,7 +99,6 @@ function App() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [status, setStatus] = useState('status_initializing');
   const abortControllerRef = useRef<AbortController | null>(null);
-  const lastLoggedAngles = useRef<string>('');
   const previousSettingsRef = useRef<AppState | null>(null);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -204,8 +202,12 @@ function App() {
          });
       }).catch(err => {
         console.error("Failed to load generic material or app config", err);
-        addLog('', 'info', 'log_solver_ready');
-        handleRecalculate(false);
+        if (err && err.message === 'BACKEND_NOT_RUNNING') {
+          addLog('', 'warning', 'log_solver_ready');
+        } else {
+          addLog('', 'info', 'log_solver_ready');
+          handleRecalculate(false);
+        }
       });
 
       initLogDone = true;
@@ -477,7 +479,7 @@ function App() {
       }, waitTime);
       return () => clearTimeout(timeoutId);
     }
-  }, [appState.angles, appState.autoRecalculate, appState.enableBootstrap, appState.bootstrapIters, appState.angleError, appState.sparsePts]);
+  }, [appState.angles, appState.autoRecalculate, appState.enableBootstrap, appState.bootstrapIters, appState.angleError, appState.sparsePts, handleRecalculate]);
 
   const handleLogAction = useCallback((action: 'export' | 'load_vars', log: LogEntry) => {
     if (action === 'export' && log.resultSnapshot) {
@@ -497,7 +499,7 @@ function App() {
       const thicks = (state?.thicknessesString || 'Unknown').replace(/,\s*/g, '_').replace(/\s+/g, '_');
       
       const filename = `Tpt_spectra_${anglesStr}_${timeStr}_${mat}_${thicks}.csv`;
-      downloadCSV(filename, filename);
+      downloadCSV(filename, csvContent);
     } else if (action === 'load_vars' && log.stateSnapshot) {
       setAppState(prev => {
         const newState = { ...prev, ...log.stateSnapshot };
@@ -510,7 +512,7 @@ function App() {
         return newState as AppState;
       });
     }
-  }, [addLog, handleRecalculate]);
+  }, [handleRecalculate, t, i18n.language]);
 
   return (
     <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300 overflow-x-hidden">
@@ -532,7 +534,7 @@ function App() {
         changeLanguage={changeLanguage}
       />
       
-      <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
+      <main className="flex-1 flex flex-col lg:flex-row p-4 lg:pb-4 gap-4 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-64px)] transition-colors duration-300">
         
         {/* Mobile Tab Switcher */}
         <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
@@ -558,7 +560,7 @@ function App() {
 
         {/* Left column - Settings / Input Panel */}
         <div className={clsx(
-          "w-full lg:w-96 flex-shrink-0 transition-all",
+          "w-full lg:w-96 flex-shrink-0 transition-all mx-auto lg:mx-0 max-w-[450px] md:max-w-[480px] lg:max-w-none",
           activeTab !== 'inputs' && "hidden lg:block"
         )}>
           <InputPanel 
@@ -573,7 +575,7 @@ function App() {
         {/* Right column - Content */}
         <div 
           className={clsx(
-            "flex-1 flex flex-col gap-4 md:gap-6 min-h-0",
+            "flex-1 flex flex-col gap-4 min-h-0",
             activeTab === 'inputs' && "hidden lg:flex"
           )}
         >
@@ -587,7 +589,7 @@ function App() {
 
           {/* Plot Area */}
           <div className={clsx(
-            "flex flex-col order-2 lg:order-1",
+            "flex-1 flex flex-col order-2 lg:order-1 min-h-[300px] min-w-0",
             activeTab === 'logs' && "hidden lg:flex"
           )}>
             <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />

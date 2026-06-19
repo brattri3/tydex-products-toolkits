@@ -10,7 +10,7 @@ test.describe('Graphical Elements Validation (Charts)', () => {
     const getStartedBtn = page.getByRole('button', { name: /Get Started|btn_get_started/i });
     try {
       await getStartedBtn.click({ timeout: 5000 });
-    } catch (e) {
+    } catch {
       console.log('Welcome screen not shown or already closed.');
     }
   });

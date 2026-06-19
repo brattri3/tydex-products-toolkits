@@ -224,7 +224,7 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
     if (mode === '0_180') {
       return ((val % 180) + 180) % 180;
     } else {
-      let unmodded = ((val + 90) % 180 + 180) % 180 - 90;
+      const unmodded = ((val + 90) % 180 + 180) % 180 - 90;
       return unmodded === -90 && val > 0 ? 90 : unmodded;
     }
   };

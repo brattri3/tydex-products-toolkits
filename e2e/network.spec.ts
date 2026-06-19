@@ -23,7 +23,7 @@ test('track bootstrap communication between UI and Core', async ({ page }) => {
           } else {
             console.warn('WARNING: Core result does NOT contain uncertainty data. "with_bootstrap" was likely false.');
           }
-        } catch (jsonErr) {
+        } catch {
           console.error(`<< ERROR: Status ${status} but NOT A JSON. Raw body snippet: "${text.substring(0, 200)}..."`);
         }
       } catch (e: any) {

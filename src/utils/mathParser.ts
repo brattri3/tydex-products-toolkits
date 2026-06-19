@@ -1,7 +1,7 @@
 export const parseMathExpression = (input: string): number | null => {
   if (!input) return null;
   // Replace pi/Pi
-  let expression = input.replace(/pi/gi, Math.PI.toString());
+  const expression = input.replace(/pi/gi, Math.PI.toString());
   
   // Basic safety check for allowed characters: numbers, operators, ., (, ), pi, whitespace
   if (!/^[0-9+\-*/().\s]*$/.test(expression)) {

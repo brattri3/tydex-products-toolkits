@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Mail, Key, ShieldCheck, HelpCircle, Package, Lock, Star, Hash, ChevronDown } from "lucide-react";
+import { X, ShieldCheck, Package, Lock, Star, Hash, ChevronDown, Mail, Key } from "lucide-react";
 import { AppButton } from "./AppButton";
 import { AppInput } from "./AppInput";
 import { cn } from "../../lib/utils";
@@ -9,14 +9,12 @@ interface WelcomeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLicenseRequest: (data: { email: string; reason: string }) => void;
-  onActivate: (key: string) => void;
 }
 
-export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest, onActivate }: WelcomeModalProps) => {
+export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModalProps) => {
   const [step, setStep] = React.useState(1);
-  const [email, setEmail] = React.useState("");
+  const [email] = React.useState("");
   const [reason, setReason] = React.useState("");
-  const [licenseKey, setLicenseKey] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
 
   const programs = [

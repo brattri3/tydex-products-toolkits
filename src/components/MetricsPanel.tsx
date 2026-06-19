@@ -42,7 +42,7 @@ const MetricItem = ({
   };
 
   return (
-    <div className="flex flex-col gap-1 min-w-[120px] flex-1">
+    <div className="flex flex-col gap-0.5 min-w-[100px] flex-1">
       <div className="flex items-center gap-1 w-max">
         <span className="text-[10px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-wider">{label}</span>
         <Tooltip text={help}>
@@ -51,7 +51,7 @@ const MetricItem = ({
       </div>
 
       <div className={clsx(
-        "text-lg font-mono font-bold transition-colors leading-tight",
+        "text-base font-mono font-bold transition-colors leading-tight",
         status === 'good' && "text-emerald-600 dark:text-emerald-500",
         status === 'warn' && "text-amber-500 dark:text-amber-400",
         status === 'bad' && "text-rose-600 dark:text-rose-500",
@@ -86,12 +86,12 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics, thresholds 
 
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm p-4 h-auto transition-colors duration-300">
-      <div className="flex items-center justify-between border-b border-dusty-600 dark:border-midnight-600 pb-2 mb-4 transition-colors duration-300">
+      <div className="flex items-center justify-between border-b border-dusty-600 dark:border-midnight-600 pb-1.5 mb-3 transition-colors duration-300">
         <h2 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm italic">{t('lbl_metrics')}</h2>
         {!metrics && <span className="text-[10px] text-dusty-400 dark:text-midnight-400 animate-pulse">{t('status_idle')}...</span>}
       </div>
 
-      <div className="flex flex-wrap gap-4 md:gap-6 items-start justify-between">
+      <div className="flex flex-wrap gap-x-4 gap-y-3 items-start justify-between">
         <MetricItem 
           label={t('metrics_az_rms')}
           value={metrics?.avg_az_err_deg}

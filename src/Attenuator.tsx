@@ -59,7 +59,9 @@ export default function Attenuator() {
             if (parsed.proModeEnabled && parsed.licenseKey) {
                 serial = parsed.licenseKey;
             }
-         } catch(e) {}
+         } catch {
+             // ignore parse error
+         }
       }
       if (!serial) {
           serial = localStorage.getItem('tydex_license_key') || undefined;
@@ -329,8 +331,9 @@ export default function Attenuator() {
              </div>
              {chartData.length > 0 ? (
                 <div className="flex-1 w-full text-xs">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                  <div className="w-full h-full relative" style={{ minHeight: '300px' }}>
+                    <ResponsiveContainer width="100%" height="100%" debounce={100}>
+                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
                       <XAxis dataKey="freq" type="number" domain={[0.05, 2.0]} ticks={[0.1, 0.3, 0.5, 0.7, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Frequency (THz)', position: 'insideBottom', offset: -15, fontSize: 11, fill: 'currentColor' }} />
                       <YAxis domain={[-70, 5]} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Attenuation (dB)', angle: -90, position: 'insideLeft', fontSize: 11, fill: 'currentColor' }} />
@@ -346,6 +349,7 @@ export default function Attenuator() {
                       <Line type="monotone" dataKey="dr" stroke="#64748b" name="Dyn. Range" strokeDasharray="4 4" dot={false} isAnimationActive={false} strokeWidth={1} />
                     </LineChart>
                   </ResponsiveContainer>
+                </div>
                 </div>
              ) : (
                 <div className="flex-1 flex items-center justify-center text-sm font-mono text-dusty-500 dark:text-midnight-500 uppercase tracking-widest text-center px-4">
@@ -363,8 +367,9 @@ export default function Attenuator() {
               </div>
               {angularChartData.length > 0 ? (
                  <div className="flex-1 w-full text-xs">
-                   <ResponsiveContainer width="100%" height="100%">
-                     <LineChart data={angularChartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                   <div className="w-full h-full relative" style={{ minHeight: '200px' }}>
+                     <ResponsiveContainer width="100%" height="100%" debounce={100}>
+                       <LineChart data={angularChartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
                        <XAxis dataKey="angle" type="number" domain={[0, 90]} ticks={[0, 15, 30, 45, 60, 75, 90]} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Absolute Angle (°)', position: 'insideBottom', offset: -15, fontSize: 11, fill: 'currentColor' }} />
                        <YAxis domain={['auto', 'auto']} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Transmission (dB)', angle: -90, position: 'insideLeft', fontSize: 11, fill: 'currentColor' }} />
@@ -377,6 +382,7 @@ export default function Attenuator() {
                      </LineChart>
                    </ResponsiveContainer>
                  </div>
+                </div>
               ) : (
                 <div className="flex-1 flex items-center justify-center text-sm font-mono text-dusty-500 dark:text-midnight-500 uppercase tracking-widest text-center px-4">
                   No Angular Data

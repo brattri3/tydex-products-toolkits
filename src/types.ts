@@ -1,7 +1,7 @@
 export type LogLevel = 'info' | 'success' | 'warning' | 'error';
 
 export type AngleUnit = 'deg' | 'rad';
-export type EllipticityUnit = 'raw' | 'deg';
+export type EllipticityUnit = 'a/b' | 'deg';
 
 export interface LogEntry {
   id: string;

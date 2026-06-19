@@ -66,7 +66,7 @@ const DEFAULT_CONSTRUCTOR_STATE: AppState = {
   wlMax: 600.0,
   displayUnit: 'um',
   azimuthUnit: 'deg',
-  ellipticityUnit: 'raw'
+  ellipticityUnit: 'a/b'
 };
 
 export default function Constructor() {
@@ -322,7 +322,7 @@ export default function Constructor() {
         </div>
 
         {/* Right column - Plot area */}
-        <div className="flex-1 flex flex-col min-h-0 bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm overflow-hidden transition-all duration-300">
+        <div className="flex-1 flex flex-col min-h-[350px] min-w-0 bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm overflow-hidden transition-all duration-300">
           <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />
         </div>
       </main>

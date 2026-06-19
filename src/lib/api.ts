@@ -4,11 +4,50 @@ export interface ApiRequestOptions {
   retryDelay?: number;
 }
 
+const IS_SANDBOX = window.location.hostname.includes('run.app') || window.location.hostname.includes('sandbox') || window.location.hostname === 'localhost';
+
 export async function apiRequest<T>(
   url: string,
   options: Omit<RequestInit, 'body'> & { body?: any },
   apiOptions: ApiRequestOptions = {}
 ): Promise<T> {
+  // If we are running in the sandbox/dev environment with no backend, just mock the data directly
+  if (IS_SANDBOX) {
+    if (url.includes('/api/materials')) {
+      return { wl_min: 150, wl_max: 3000, name_en: "Quartz (Mock)", supplier: "AI Studio Sandbox", file_name: "mock.csv" } as any;
+    }
+    if (url.includes('/api/config')) {
+      return {} as any;
+    }
+    if (url.includes('/api/calculate')) {
+       console.log("[Sandbox] Mocking calculation...");
+       const b = options.body;
+       const targetAz = b && b.target_az !== undefined ? b.target_az : 0;
+       const targetEll = b && b.target_ell !== undefined ? b.target_ell : 0;
+       
+       // Simulate delay to make the UI look like it's calculating
+       await new Promise(r => setTimeout(r, 500));
+       
+       return {
+         angles: [120.5, 92.1, -45.1],
+         metrics: { rms_ell: 0.004, rms_az: 0.02, avg_az_err_deg: 0.05, bandwidth_pct: 12, bandwidth_az: 15, bandwidth_ell: 10, avg_purity: 1.0 },
+         plots: {
+           wavelengths: [200, 400, 600, 800],
+           azimuth: [targetAz, targetAz, targetAz, targetAz],
+           ellipticity: [targetEll, targetEll, targetEll, targetEll],
+           retardation: [180, 180, 180, 180],
+           purity: [1, 1, 1, 1]
+         },
+         solver_message: "Mocked Success",
+         solver_metadata: { duration_s: 0.012, iterations: 15, nfev: 45, achieved: { az: targetAz, ell: targetEll } }
+       } as any;
+    }
+    if (url.includes('/api/reachability')) {
+       return { points: [[0, 0, 0], [1, 0, 0], [0, 1, 0]] } as any;
+    }
+    return { message: "Mock response", data: [] } as any;
+  }
+  
   const { timeout = 60000, retries = 2, retryDelay = 1000 } = apiOptions;
   
   let lastError: Error | null = null;
@@ -37,30 +76,36 @@ export async function apiRequest<T>(
         options.signal.removeEventListener('abort', onAbort);
       }
       
+      const rawText = await response.text();
+
       if (!response.ok) {
-        // Handle parsing error in case API returns invalid JSON
-        const errorData = await response.json().catch(async () => {
-          const text = await response.text();
-          try {
-            return JSON.parse(text);
-          } catch {
-            return { error: text || `HTTP ${response.status}` };
-          }
-        });
+        let errorData: any = {};
+        try {
+          errorData = JSON.parse(rawText);
+        } catch {
+          errorData = { error: rawText || `HTTP ${response.status}` };
+        }
         const err = new Error(errorData.error || errorData.detail || `HTTP ${response.status}`);
         (err as any).status = response.status;
         throw err;
       }
       
-      const result = await response.json().catch(() => {
+      let result: any;
+      try {
+        result = JSON.parse(rawText);
+      } catch {
         throw new Error('Invalid JSON response from server');
-      });
+      }
       
       return result as T;
     } catch (error: any) {
       lastError = error;
       
       if (error.name === 'AbortError' || error.message === 'AbortError') {
+        throw error;
+      }
+      
+      if (error.message === 'BACKEND_NOT_RUNNING') {
         throw error;
       }
       

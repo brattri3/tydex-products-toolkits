@@ -224,7 +224,7 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
     if (mode === '0_180') {
       return ((val % 180) + 180) % 180;
     } else {
-      let unmodded = ((val + 90) % 180 + 180) % 180 - 90;
+      const unmodded = ((val + 90) % 180 + 180) % 180 - 90;
       return unmodded === -90 && val > 0 ? 90 : unmodded;
     }
   };
@@ -423,8 +423,9 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
     }
 
     return (
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={{ top: 15, right: 15, left: 10, bottom: 5 }}>
+      <div className="w-full h-full relative" style={{ minHeight: '220px', height: '100%', minWidth: '0' }}>
+        <ResponsiveContainer width="100%" height="100%" debounce={150}>
+          <ComposedChart data={chartData} margin={{ top: 15, right: 15, left: 10, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-dusty-600 dark:text-midnight-600 opacity-50" />
           {key === 'ell' && <ReferenceLine xAxisId="bottom" yAxisId="left" y={0} stroke="currentColor" className="text-dusty-600 dark:text-midnight-600 opacity-50" strokeWidth={1} isFront={false} />}
           <XAxis 
@@ -707,7 +708,8 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
             <ReferenceLine xAxisId="bottom" yAxisId="left" y={target} stroke="currentColor" className="text-dusty-400 dark:text-midnight-400 opacity-50" strokeDasharray="5 5" label={{ value: target.toFixed(2), position: 'right', fontSize: 10, fill: 'currentColor', className: 'text-dusty-400 dark:text-midnight-400' }} />
           )}
         </ComposedChart>
-      </ResponsiveContainer>
+        </ResponsiveContainer>
+      </div>
     );
   };
 

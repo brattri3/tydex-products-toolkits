@@ -57,7 +57,7 @@ describe('InputPanel', () => {
     wlMax: 300,
     displayUnit: 'um',
     azimuthUnit: 'deg',
-    ellipticityUnit: 'raw'
+    ellipticityUnit: 'a/b'
   };
 
   const setup = (props = {}) => {
