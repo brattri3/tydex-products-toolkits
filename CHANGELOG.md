@@ -1,5 +1,15 @@
 # Polarization Analysis Platform - Changelog
 
+## [1.1.2] - 2026-06-19
+### Fixed
+- **[DevOps Specialist]**: Added missing `dev:backend` script to `package.json`.
+- **[DevOps Specialist]**: Enabled Vite API proxying to support seamless local development between Frontend and Python Backend.
+
+## [1.1.1] - 2026-06-19
+### Changed
+- **[DevOps Specialist]**: Updated and stabilized the core build stack. Migrated to `vite@5.4.11` and `eslint@8.57.1` to resolve security vulnerabilities (including fixes for high/critical issues) without breaking the React 18 stack.
+- **[DevOps Specialist]**: Hardened dependency versions and verified environment stability via automated linting.
+
 ## [1.1.0] - 2026-06-19
 ### Added
 - **[Frontend Expert]**: Implemented `AppDualInput` component for multi-parameter visualization (Value ± Tolerance).
