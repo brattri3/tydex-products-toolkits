@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Lock, ChevronUp, ChevronDown } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { Lock, ChevronUp, ChevronDown, Hash, SlidersHorizontal } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { AppTooltip } from "./AppTooltip";
 import { parseMathExpression } from "../../utils/mathParser";
@@ -102,6 +103,7 @@ export const AppDualInput = ({
 
   const [localVal, setLocalVal] = React.useState(value.toFixed(curPrec));
   const [localTol, setLocalTol] = React.useState(tolerance.toFixed(curTolPrec));
+  const [showSlider, setShowSlider] = React.useState(false);
 
   React.useEffect(() => {
     if (isFocused !== "value") setLocalVal(value.toFixed(curPrec));
@@ -167,18 +169,30 @@ export const AppDualInput = ({
   }, [handleWheel]);
 
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
-      {curLabel && (
-        <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 flex items-center gap-2 px-0.5">
-          {curLabel}
-          {curHelp && <AppTooltip text={curHelp} />}
-        </label>
-      )}
+    <div className={cn("flex flex-col gap-1 w-full", className)}>
+      <div className="flex justify-between items-center px-0.5">
+        {curLabel && (
+          <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 flex items-center gap-2">
+            {curLabel}
+            {curHelp && <AppTooltip text={curHelp} />}
+          </label>
+        )}
+        {curMin !== -Infinity && curMax !== Infinity && !isLocked && (
+          <button
+            type="button"
+            onClick={() => setShowSlider(!showSlider)}
+            className="text-dusty-500 dark:text-midnight-400 hover:text-teal transition-colors"
+            title="Toggle Sliders/Input"
+          >
+            {showSlider ? <Hash size={14} /> : <SlidersHorizontal size={14} />}
+          </button>
+        )}
+      </div>
 
       <div 
         ref={containerRef}
         className={cn(
-          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm h-8 min-w-[150px] max-w-[220px]",
+          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm h-8 w-full",
           isFocused ? "border-teal ring-1 ring-teal/20" : "border-dusty-600 dark:border-midnight-600",
           isLocked && "bg-dusty-950/50 dark:bg-midnight-950/50"
         )}
@@ -187,12 +201,14 @@ export const AppDualInput = ({
         {!isLocked && (
           <div className="flex flex-col border-r border-dusty-600 dark:border-midnight-600 first:rounded-l-md overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
             <button
+              type="button"
               onMouseDown={(e) => { e.preventDefault(); handleValueUpdate(value + (e.ctrlKey ? curStep * 10 : curStep)); }}
               className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center border-b border-dusty-200 dark:border-midnight-600/50"
             >
               <ChevronUp size={10} strokeWidth={2} />
             </button>
             <button
+              type="button"
               onMouseDown={(e) => { e.preventDefault(); handleValueUpdate(value - (e.ctrlKey ? curStep * 10 : curStep)); }}
               className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center"
             >
@@ -247,13 +263,15 @@ export const AppDualInput = ({
         {!isLocked && (
           <div className="flex flex-col border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
             <button
-              onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance + (e.ctrlKey ? curTolStep * 10 : curTolStep)); }}
+               type="button"
+               onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance + (e.ctrlKey ? curTolStep * 10 : curTolStep)); }}
               className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center border-b border-dusty-200 dark:border-midnight-600/50"
             >
               <ChevronUp size={10} strokeWidth={2} />
             </button>
             <button
-              onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance - (e.ctrlKey ? curTolStep * 10 : curTolStep)); }}
+               type="button"
+               onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance - (e.ctrlKey ? curTolStep * 10 : curTolStep)); }}
               className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center"
             >
               <ChevronDown size={10} strokeWidth={2} />
@@ -274,6 +292,45 @@ export const AppDualInput = ({
           </button>
         )}
       </div>
+
+      {/* Sliders attached below in document flow */}
+      <AnimatePresence>
+        {showSlider && !isLocked && (
+          <motion.div
+            initial={{ opacity: 0, height: 0, marginTop: 0 }}
+            animate={{ opacity: 1, height: 'auto', marginTop: 4 }}
+            exit={{ opacity: 0, height: 0, marginTop: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-md p-2 shadow-sm flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-dusty-400 uppercase font-bold tracking-wider">Value</span>
+                <input
+                  type="range"
+                  min={curMin}
+                  max={curMax}
+                  step={curStep}
+                  value={value}
+                  onChange={(e) => handleValueUpdate(parseFloat(e.target.value))}
+                  className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-dusty-400 uppercase font-bold tracking-wider">Tolerance</span>
+                <input
+                  type="range"
+                  min={curTolMin}
+                  max={curTolMax}
+                  step={curTolStep}
+                  value={tolerance}
+                  onChange={(e) => handleTolUpdate(parseFloat(e.target.value))}
+                  className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
+                />
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

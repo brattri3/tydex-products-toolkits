@@ -9,6 +9,7 @@ import { PlotPanel } from './components/PlotPanel';
 import { SettingsPanel } from './components/SettingsPanel';
 import { AppInput } from './components/ui/AppInput';
 import { AppButton } from './components/ui/AppButton';
+import { radToDeg, degToRad, rawToAngle, angleToRaw } from './utils/units';
 
 // A local default state for the constructor
 const DEFAULT_CONSTRUCTOR_STATE: AppState = {
@@ -66,6 +67,7 @@ const DEFAULT_CONSTRUCTOR_STATE: AppState = {
   wlMax: 600.0,
   displayUnit: 'um',
   azimuthUnit: 'deg',
+  plateAngleUnit: 'deg',
   ellipticityUnit: 'a/b'
 };
 
@@ -81,13 +83,6 @@ export default function Constructor() {
   const [resetZoomTrigger, setResetZoomTrigger] = useState(0);
 
   const recalcTimerRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (recalcTimerRef.current) clearTimeout(recalcTimerRef.current);
-    recalcTimerRef.current = setTimeout(() => {
-      handleCalculate();
-    }, 150);
-  }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity, handleCalculate]);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
@@ -159,18 +154,22 @@ export default function Constructor() {
       const reqPlotWlStart = isThz ? c / appState.plotWlEnd : appState.plotWlStart;
       const reqPlotWlEnd = isThz ? c / appState.plotWlStart : appState.plotWlEnd;
 
+      const isRad = appState.azimuthUnit === 'rad';
+      const isPlateRad = appState.plateAngleUnit === 'rad';
+      const isRaw = appState.ellipticityUnit === 'deg'; // The default raw ratio is a/b
+      
       const request = {
         wl_start: reqWlStart,
         wl_end: reqWlEnd,
-        az_in: appState.inputAzimuth,
-        ell_in: appState.inputEllipticity,
+        az_in: isRad ? radToDeg(appState.inputAzimuth) : appState.inputAzimuth,
+        ell_in: isRaw ? angleToRaw(appState.inputEllipticity) : appState.inputEllipticity,
         target_az: 0,
         target_ell: 0,
         target_az_dev: 1,
         target_ell_dev: 0.1,
         mode: appState.optMode,
         priority: 'auto',
-        current_angles: appState.angles,
+        current_angles: isPlateRad ? appState.angles.map(radToDeg) : appState.angles,
         thicknesses: thicknesses,
         with_bootstrap: false,
         plot_wl_start: reqPlotWlStart,
@@ -193,6 +192,13 @@ export default function Constructor() {
       setStatus('idle');
     }
   }, [appState, thicknesses]);
+
+  useEffect(() => {
+    if (recalcTimerRef.current) clearTimeout(recalcTimerRef.current);
+    recalcTimerRef.current = setTimeout(() => {
+      handleCalculate();
+    }, 150);
+  }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity, handleCalculate]);
 
   return (
     <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">
@@ -254,20 +260,36 @@ export default function Constructor() {
             </h2>
             <div className="grid grid-cols-1 gap-5">
               <AppInput 
-                label="Azimuth (°)" 
+                label="Azimuth" 
                 value={appState.inputAzimuth} 
                 onChange={v => handleStateChange({inputAzimuth: v})} 
-                min={-90} max={180} step={0.1} 
-                precision={1}
-                isAutoCalc={true}
+                min={-90} max={180} step={0.1} precision={1}
+                altMin={-3.142} altMax={3.142} altStep={0.001} altPrecision={3}
+                isAltUnit={appState.azimuthUnit === 'rad'}
+                unit={appState.azimuthUnit === 'rad' ? 'rad' : 'deg'}
+                onUnitChange={() => {
+                  const isDeg = appState.azimuthUnit === 'deg';
+                  handleStateChange({
+                      azimuthUnit: isDeg ? 'rad' : 'deg',
+                      inputAzimuth: Math.round((isDeg ? degToRad(appState.inputAzimuth) : radToDeg(appState.inputAzimuth)) * 1000) / 1000
+                  });
+                }}
               />
               <AppInput 
-                label="Ellipticity (-1..1)" 
+                label="Ellipticity" 
                 value={appState.inputEllipticity} 
                 onChange={v => handleStateChange({inputEllipticity: v})} 
-                min={-1} max={1} step={0.01} 
-                precision={2}
-                isAutoCalc={true}
+                min={-1} max={1} step={0.001} precision={3}
+                altMin={-45} altMax={45} altStep={0.1} altPrecision={1}
+                isAltUnit={appState.ellipticityUnit === 'deg'}
+                unit={appState.ellipticityUnit === 'deg' ? '°' : 'a/b'}
+                onUnitChange={() => {
+                  const isRaw = appState.ellipticityUnit === 'a/b';
+                  handleStateChange({
+                      ellipticityUnit: isRaw ? 'deg' : 'a/b',
+                      inputEllipticity: Math.round((isRaw ? rawToAngle(appState.inputEllipticity) : angleToRaw(appState.inputEllipticity)) * 1000) / 1000
+                  });
+                }}
               />
             </div>
             
@@ -294,16 +316,27 @@ export default function Constructor() {
                     onChange={v => handleThicknessChange(i, v)} 
                     min={500} max={30000} step={1} 
                     precision={0}
-                    isAutoCalc={true}
                   />
                   
                   <AppInput 
-                    label="Angle (°)" 
+                    label="Angle" 
                     value={ang} 
                     onChange={v => handleAngleChange(i, v)} 
-                    min={0} max={180} step={0.1} 
-                    precision={2}
-                    isAutoCalc={true}
+                    min={-180} max={180} step={0.1} 
+                    precision={1}
+                    altMin={-3.142}
+                    altMax={3.142}
+                    altStep={0.001}
+                    altPrecision={3}
+                    isAltUnit={appState.plateAngleUnit === 'rad'}
+                    unit={appState.plateAngleUnit === 'rad' ? 'rad' : 'deg'}
+                    onUnitChange={() => {
+                        const isDeg = appState.plateAngleUnit === 'deg';
+                        handleStateChange({
+                            plateAngleUnit: isDeg ? 'rad' : 'deg',
+                            angles: appState.angles.map(a => Math.round((isDeg ? degToRad(a) : radToDeg(a)) * 1000) / 1000)
+                        });
+                    }}
                   />
                 </div>
               ))}

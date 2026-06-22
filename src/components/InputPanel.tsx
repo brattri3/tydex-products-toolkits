@@ -82,6 +82,16 @@ export const InputPanel: React.FC<InputPanelProps> = ({ state, onChange, onCalcu
     });
   };
 
+  const togglePlateAngleUnit = () => {
+    const isDeg = state.plateAngleUnit === 'deg';
+    const newUnit = isDeg ? 'rad' : 'deg';
+    
+    onChange({ 
+        plateAngleUnit: newUnit,
+        angles: state.angles.map(a => Math.round((isDeg ? degToRad(a) : radToDeg(a)) * 1000) / 1000)
+    });
+  };
+
   const toggleEllipticityUnit = () => {
     const isRaw = state.ellipticityUnit === 'a/b';
     const newUnit = isRaw ? 'deg' : 'a/b';
@@ -271,12 +281,17 @@ export const InputPanel: React.FC<InputPanelProps> = ({ state, onChange, onCalcu
               label={t('lbl_plate_n').replace('{{n}}', (i + 1).toString())} 
               value={angle} 
               onChange={(v: number) => handleAngleChange(i, v)} 
-              min={0}
+              min={-180}
               max={180}
-              step={state.autoRecalculate ? 0.1 : 0.01}
-              precision={state.autoRecalculate ? 1 : 2}
-              isAutoCalc={state.autoRecalculate}
-              unit="°"
+              step={0.1}
+              precision={1}
+              altMin={-3.142}
+              altMax={3.142}
+              altStep={0.001}
+              altPrecision={3}
+              isAltUnit={state.plateAngleUnit === 'rad'}
+              unit={state.plateAngleUnit === 'rad' ? 'rad' : 'deg'}
+              onUnitChange={togglePlateAngleUnit}
             />
           ))}
         </div>

@@ -112,6 +112,7 @@ export interface AppState {
 
   // Units
   azimuthUnit: AngleUnit;
+  plateAngleUnit: AngleUnit;
   ellipticityUnit: EllipticityUnit;
 
   // Validity flags for inputs

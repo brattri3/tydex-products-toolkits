@@ -13,6 +13,7 @@ import { AppState, AppMetrics, LogEntry, LogLevel, CalculationRequest, Calculati
 import { apiRequest } from './lib/api';
 import { CalculationResultModel } from './models/ApiResponse';
 import { downloadCSV, generateSpectralDataCSV } from './utils/export';
+import { radToDeg, degToRad, angleToRaw } from './utils/units';
 
 const DEFAULT_STATE: AppState = {
 
@@ -70,6 +71,7 @@ const DEFAULT_STATE: AppState = {
   wlMax: 600.0,
   displayUnit: 'um',
   azimuthUnit: 'deg',
+  plateAngleUnit: 'deg',
   ellipticityUnit: 'a/b'
 };
 
@@ -263,15 +265,18 @@ function App() {
       const reqPlotWlStart = isThz ? c / appState.plotWlEnd : appState.plotWlStart;
       const reqPlotWlEnd = isThz ? c / appState.plotWlStart : appState.plotWlEnd;
 
+      const isRad = appState.azimuthUnit === 'rad';
+      const isRaw = appState.ellipticityUnit === 'deg'; // The default raw ratio is a/b
+      
       const request: CalculationRequest = {
         wl_start: reqWlStart,
         wl_end: reqWlEnd,
-        az_in: appState.inputAzimuth,
-        ell_in: appState.inputEllipticity,
-        target_az: appState.targetAzimuth,
-        target_ell: appState.targetEllipticity,
-        target_az_dev: appState.targetAzimuthDev,
-        target_ell_dev: appState.targetEllipticityDev,
+        az_in: isRad ? radToDeg(appState.inputAzimuth) : appState.inputAzimuth,
+        ell_in: isRaw ? angleToRaw(appState.inputEllipticity) : appState.inputEllipticity,
+        target_az: isRad ? radToDeg(appState.targetAzimuth) : appState.targetAzimuth,
+        target_ell: isRaw ? angleToRaw(appState.targetEllipticity) : appState.targetEllipticity,
+        target_az_dev: isRad ? radToDeg(appState.targetAzimuthDev) : appState.targetAzimuthDev,
+        target_ell_dev: isRaw ? angleToRaw(appState.targetEllipticityDev) : appState.targetEllipticityDev,
         mode: appState.optMode,
         priority: appState.priority,
         with_bootstrap: appState.enableBootstrap,
@@ -299,7 +304,10 @@ function App() {
       const data: CalculationResult = new CalculationResultModel(rawData);
       data.isRecalc = false;
 
-      setAppState(prev => ({ ...prev, angles: data.angles }));
+      setAppState(prev => ({ 
+        ...prev, 
+        angles: prev.plateAngleUnit === 'rad' ? data.angles.map(degToRad) : data.angles 
+      }));
       const result: AppMetrics = {
         rms_ell: data.metrics.rms_ell,
         rms_az: data.metrics.rms_az,
@@ -400,18 +408,22 @@ function App() {
       const reqPlotWlStart = isThz ? c / currentState.plotWlEnd : currentState.plotWlStart;
       const reqPlotWlEnd = isThz ? c / currentState.plotWlStart : currentState.plotWlEnd;
 
+      const isRad = currentState.azimuthUnit === 'rad';
+      const isPlateRad = currentState.plateAngleUnit === 'rad';
+      const isRaw = currentState.ellipticityUnit === 'deg'; // The default raw ratio is a/b
+      
       const request: CalculationRequest = {
         wl_start: reqWlStart,
         wl_end: reqWlEnd,
-        az_in: currentState.inputAzimuth,
-        ell_in: currentState.inputEllipticity,
-        target_az: currentState.targetAzimuth,
-        target_ell: currentState.targetEllipticity,
-        target_az_dev: currentState.targetAzimuthDev,
-        target_ell_dev: currentState.targetEllipticityDev,
+        az_in: isRad ? radToDeg(currentState.inputAzimuth) : currentState.inputAzimuth,
+        ell_in: isRaw ? angleToRaw(currentState.inputEllipticity) : currentState.inputEllipticity,
+        target_az: isRad ? radToDeg(currentState.targetAzimuth) : currentState.targetAzimuth,
+        target_ell: isRaw ? angleToRaw(currentState.targetEllipticity) : currentState.targetEllipticity,
+        target_az_dev: isRad ? radToDeg(currentState.targetAzimuthDev) : currentState.targetAzimuthDev,
+        target_ell_dev: isRaw ? angleToRaw(currentState.targetEllipticityDev) : currentState.targetEllipticityDev,
         mode: currentState.optMode,
         priority: currentState.priority,
-        current_angles: currentState.angles,
+        current_angles: isPlateRad ? currentState.angles.map(radToDeg) : currentState.angles,
         with_bootstrap: currentState.enableBootstrap,
         bootstrap_iters: currentState.bootstrapIters,
         angle_error: currentState.angleError,

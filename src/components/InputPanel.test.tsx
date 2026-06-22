@@ -57,6 +57,7 @@ describe('InputPanel', () => {
     wlMax: 300,
     displayUnit: 'um',
     azimuthUnit: 'deg',
+    plateAngleUnit: 'deg',
     ellipticityUnit: 'a/b'
   };
 

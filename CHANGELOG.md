@@ -2,6 +2,11 @@
 
 ## [1.1.2] - 2026-06-19
 ### Fixed
+- **[Frontend Expert]**: Mapped the units and angles for Plate Orientations allowing unit switching between `deg` and `rad` seamlessly.
+- **[Frontend Expert]**: Added data payload unit pre-processing (degToRad, radToDeg) to prevent sending invalid angular measurements to the backend.
+- **[Frontend Expert]**: Refactored `AppInput` and `AppDualInput` to render toggle sliders in document flow without width restrictions (`w-full`), pushing elements down instead of overlapping them absolute.
+- **[Frontend Expert]**: Expanded "Toggle Slider" to conditionally appear on all fields possessing `min`/`max` boundaries.
+- **[Frontend Expert]**: Added dual-slider support in `AppDualInput` allowing independent adjustments of Value and Tolerance inline.
 - **[Frontend Expert]**: Fixed an infinite loop in auto-recalculate mode by wrapping `handleRecalculate` with `useCallback` to prevent unnecessary network requests on static inputs.
 - **[DevOps Specialist]**: Enabled full-stack local debugging. Removed hardcoded sandbox mocking for `localhost` in `src/lib/api.ts` to allow real backend communication.
 - **[DevOps Specialist]**: Fixed 404 errors during local development by adding `rewrite` rules to Vite proxy to match the backend's `/v1` API prefix.

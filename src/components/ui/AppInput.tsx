@@ -18,7 +18,6 @@ export interface AppInputProps extends Omit<React.InputHTMLAttributes<HTMLInputE
   precision?: number;
   altPrecision?: number;
   isLocked?: boolean;
-  isAutoCalc?: boolean;
   value: number;
   onChange: (value: number) => void;
   onUnitChange?: () => void;
@@ -45,7 +44,6 @@ export const AppInput = ({
   precision = 2,
   altPrecision,
   isLocked,
-  isAutoCalc,
   value,
   onChange,
   onValidityChange,
@@ -172,7 +170,7 @@ export const AppInput = ({
   }, [handleWheel]);
 
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
+    <div className={cn("flex flex-col gap-1 w-full", className)}>
       <div className="flex justify-between items-center px-0.5">
         {currentLabel && (
           <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 flex items-center gap-2">
@@ -192,8 +190,9 @@ export const AppInput = ({
           </label>
         )}
         
-        {isAutoCalc && (
+        {currentMin !== -Infinity && currentMax !== Infinity && !isLocked && (
           <button
+            type="button"
             onClick={() => setShowSlider(!showSlider)}
             className="text-dusty-500 dark:text-midnight-400 hover:text-teal transition-colors"
             title="Toggle Slider/Input"
@@ -206,7 +205,7 @@ export const AppInput = ({
       <div 
         ref={containerRef}
         className={cn(
-          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm min-w-[150px] max-w-[220px]",
+          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm w-full",
           isFocused ? "border-teal ring-1 ring-teal/20" : "border-dusty-600 dark:border-midnight-600",
           isInvalid ? "border-red-500 bg-red-50/10" : "",
           isLocked && "bg-dusty-950/50 dark:bg-midnight-950/50"
@@ -239,12 +238,14 @@ export const AppInput = ({
         {!isLocked && !showSlider && (
           <div className="flex flex-col flex-shrink-0 border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
             <button
+              type="button"
               onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value + (e.ctrlKey ? currentStep * 10 : currentStep), currentMax), currentMin)); }}
               className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center border-b border-dusty-200 dark:border-midnight-600/50"
             >
               <ChevronUp size={10} strokeWidth={2} />
             </button>
             <button
+              type="button"
               onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value - (e.ctrlKey ? currentStep * 10 : currentStep), currentMax), currentMin)); }}
               className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center"
             >
@@ -266,28 +267,6 @@ export const AppInput = ({
           </button>
         )}
 
-        {/* Slider Overlay (if enabled) */}
-        <AnimatePresence>
-          {showSlider && !isLocked && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className="absolute -bottom-12 left-0 right-0 bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-md p-2 shadow-xl z-30"
-            >
-              <input
-                type="range"
-                min={currentMin}
-                max={currentMax}
-                step={currentStep}
-                value={value}
-                onChange={(e) => handleUpdate(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Validation Tooltip */}
         <AnimatePresence>
           {isInvalid && isFocused && (
@@ -305,6 +284,30 @@ export const AppInput = ({
           )}
         </AnimatePresence>
       </div>
+
+      {/* Slider attached below in document flow */}
+      <AnimatePresence>
+        {showSlider && !isLocked && (
+          <motion.div
+            initial={{ opacity: 0, height: 0, marginTop: 0 }}
+            animate={{ opacity: 1, height: 'auto', marginTop: 4 }}
+            exit={{ opacity: 0, height: 0, marginTop: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-md p-2 shadow-sm">
+              <input
+                type="range"
+                min={currentMin}
+                max={currentMax}
+                step={currentStep}
+                value={value}
+                onChange={(e) => handleUpdate(parseFloat(e.target.value))}
+                className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
