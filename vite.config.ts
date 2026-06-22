@@ -24,6 +24,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:8005',
         changeOrigin: true,
         secure: false,
+        rewrite: (path) => path.replace(/^\/api/, '/api/v1')
       }
     }
   },
@@ -35,6 +36,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:8005',
         changeOrigin: true,
         secure: false,
+        rewrite: (path) => path.replace(/^\/api/, '/api/v1')
       }
     }
   }
