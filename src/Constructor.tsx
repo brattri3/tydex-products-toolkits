@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Settings, Play, ArrowLeft, Plus, Minus, Moon, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -87,7 +87,7 @@ export default function Constructor() {
     recalcTimerRef.current = setTimeout(() => {
       handleCalculate();
     }, 150);
-  }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity]);
+  }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity, handleCalculate]);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
@@ -148,7 +148,7 @@ export default function Constructor() {
     });
   };
 
-  const handleCalculate = async () => {
+  const handleCalculate = useCallback(async () => {
     setStatus('calc');
     try {
       const c = 299.792458;
@@ -192,7 +192,7 @@ export default function Constructor() {
     } finally {
       setStatus('idle');
     }
-  };
+  }, [appState, thicknesses]);
 
   return (
     <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, ReferenceArea, ReferenceLine } from 'recharts';
 import { clsx } from 'clsx';
 import { motion } from 'motion/react';
@@ -43,11 +43,7 @@ export default function Attenuator() {
   const [applyResult, setApplyResult] = useState<AttenuatorApplyResponse | null>(null);
 
 
-  useEffect(() => {
-    handleCalibrate();
-  }, [noiseMethod, freqTarget, freqBandwidth]);
-
-  const handleCalibrate = async () => {
+  const handleCalibrate = useCallback(async () => {
     setLoadingCal(true);
     setError(null);
     try {
@@ -83,7 +79,11 @@ export default function Attenuator() {
     } finally {
       setLoadingCal(false);
     }
-  };
+  }, [freqTarget, freqBandwidth, noiseMethod]);
+
+  useEffect(() => {
+    handleCalibrate();
+  }, [handleCalibrate]);
 
   const getStokesInput = () => {
       let S_in = [1, 0, 0, 0];

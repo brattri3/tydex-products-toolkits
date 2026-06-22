@@ -363,7 +363,7 @@ function App() {
   const [calcResult, setCalcResult] = useState<CalculationResult | null>(null);
   const [resetZoomTrigger, setResetZoomTrigger] = useState(0);
 
-  const handleRecalculate = async (isAuto = false, stateOverride?: AppState, silent = false) => {
+  const handleRecalculate = useCallback(async (isAuto = false, stateOverride?: AppState, silent = false) => {
     const currentState = stateOverride || appState;
     if (!isAuto) {
       if (status === 'status_calc') return;
@@ -468,7 +468,7 @@ function App() {
         setStatus('status_idle');
       }
     }
-  };
+  }, [appState, status, addLog]);
 
   // Real-time automatic recalculation with throttled logging
   useEffect(() => {

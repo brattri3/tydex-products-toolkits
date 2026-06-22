@@ -2,6 +2,7 @@
 
 ## [1.1.2] - 2026-06-19
 ### Fixed
+- **[Frontend Expert]**: Fixed an infinite loop in auto-recalculate mode by wrapping `handleRecalculate` with `useCallback` to prevent unnecessary network requests on static inputs.
 - **[DevOps Specialist]**: Enabled full-stack local debugging. Removed hardcoded sandbox mocking for `localhost` in `src/lib/api.ts` to allow real backend communication.
 - **[DevOps Specialist]**: Fixed 404 errors during local development by adding `rewrite` rules to Vite proxy to match the backend's `/v1` API prefix.
 - **[DevOps Specialist]**: Restored missing `package.json` and `vite.config.ts` with correct backend proxy settings (port 8005).
