@@ -621,6 +621,7 @@ export default function Attenuator() {
                              domain={autoScale ? ['auto', 'auto'] : (dashboardDimension === 'percent' ? [0, 100] : [-60, 0])} 
                              stroke="#64748b" 
                              tick={{ fontSize: 10, fill: '#94a3b8', fontFamily: 'monospace' }} 
+                             tickFormatter={(val) => Number(val).toFixed(1)}
                              unit={dashboardDimension === 'percent' ? "%" : " dB"}
                            />
                            <RechartsTooltip 
