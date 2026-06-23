@@ -34,6 +34,9 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
 
   // Scale state for Parallel / Crossed Transmittance plot (Linear (%) vs. Decibels (dB))
   const [transScale, setTransScale] = useState<'percent' | 'decibel'>('decibel');
+  
+  // Scale state for Direct spectral measurements plot (Linear (%) vs. Decibels (dB))
+  const [directScale, setDirectScale] = useState<'percent' | 'decibel'>('decibel');
 
   // Check if current device is Infrared model based on metadata
   const isInfrared = useMemo(() => {
@@ -72,6 +75,19 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
     return `${fMin.toFixed(2)} - ${fMax.toFixed(2)} THz`;
   }, [freqTarget, freqBandwidth, isFreqAlt]);
 
+  // Dynamic list of angles to render for direct measurements spectrum plot
+  const anglesToRender = useMemo(() => {
+    if (!calibratedDs || !calibratedDs.spectra) {
+      return [20, 30, 40, 50, 60, 70, 80, 90];
+    }
+    const keys = Object.keys(calibratedDs.spectra);
+    const parsedAngles = keys.map(k => parseFloat(k)).filter(n => !isNaN(n));
+    if (parsedAngles.length === 0) {
+      return [20, 30, 40, 50, 60, 70, 80, 90];
+    }
+    return parsedAngles.sort((a, b) => a - b);
+  }, [calibratedDs]);
+
   // 1. Direct spectral scan measurements at different angles of analyzer (from Menlo spectrometer)
   const directSpectralChartData = useMemo(() => {
     if (!calibratedDs || !calibratedDs.freqs || !calibratedDs.spectra) {
@@ -88,17 +104,29 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
           const tpCoeff = 0.85 - 0.05 * f;
           const tsCoeff = 0.001 + 0.0005 * f;
           const transRatio = tpCoeff * Math.pow(Math.cos(theta), 2) + tsCoeff;
+          
           const dbVal = 10 * Math.log10(Math.max(1e-6, transRatio));
-          point[`a${angle}`] = parseFloat((dbVal + Math.sin(f * 5 + angle) * 0.4).toFixed(2));
+          const noiseAdd = Math.sin(f * 5 + angle) * 0.4;
+          const dbWithNoise = dbVal + noiseAdd;
+          const pctVal = Math.pow(10, dbWithNoise / 10) * 100;
+          
+          point[`a${angle}_db`] = parseFloat(dbWithNoise.toFixed(2));
+          point[`a${angle}_pct`] = parseFloat(pctVal.toFixed(4));
         });
+        
+        // Mock noise floor
+        const noiseDb = -45.0 - 5.0 * Math.sin(f * 3) + 10.0 * (f - 0.1);
+        point.noise_db = parseFloat(noiseDb.toFixed(2));
+        point.noise_pct = parseFloat((Math.pow(10, noiseDb / 10) * 100).toFixed(6));
+        
         mockPoints.push(point);
       }
       return mockPoints;
     }
 
     // Dynamic grouping of actual measurements from Menlo spectrometer raw files
-    const { freqs, spectra } = calibratedDs;
-    const angles = [20, 30, 40, 50, 60, 70, 80, 90];
+    const { freqs, spectra, dr_spectrum } = calibratedDs;
+    const angles = anglesToRender;
     
     return freqs.map((f, i) => {
       const point: any = { freq: parseFloat(f.toFixed(3)) };
@@ -117,14 +145,23 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
           }
         });
         
-        // Ensure values are correct dB levels
         const specArr = spectra[bestKey] || [];
-        point[`a${angle}`] = parseFloat((specArr[i] ?? -40).toFixed(2));
+        const dbVal = specArr[i] ?? -40;
+        const pctVal = Math.pow(10, dbVal / 10) * 100;
+        
+        point[`a${angle}_db`] = parseFloat(dbVal.toFixed(2));
+        point[`a${angle}_pct`] = parseFloat(pctVal.toFixed(4));
       });
+      
+      // Real noise floor from dr_spectrum
+      const dbNoise = dr_spectrum && dr_spectrum[i] !== undefined ? dr_spectrum[i] : -45;
+      const pctNoise = Math.pow(10, dbNoise / 10) * 100;
+      point.noise_db = parseFloat(dbNoise.toFixed(2));
+      point.noise_pct = parseFloat(pctNoise.toFixed(6));
       
       return point;
     });
-  }, [calibratedDs]);
+  }, [calibratedDs, anglesToRender]);
 
   // 2. Parallel (Tp) vs Crossed (Ts) spectrum data points
   const pvsChartData = useMemo(() => {
@@ -345,7 +382,35 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         </p>
 
         <div className="border border-dusty-600 dark:border-midnight-700 p-3 sm:p-4 rounded-xl bg-dusty-900/40 dark:bg-midnight-950/40 mt-1">
-          <div className="h-[250px] sm:h-[300px] w-full">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-dusty-700/60 dark:border-midnight-750 pb-3 mb-2">
+            <span className="text-xs font-bold text-teal dark:text-teal-light uppercase tracking-wider">
+              {currentLang === 'ru' ? 'Выбор метода представления:' : 'Transmittance Scale Display Mode:'}
+            </span>
+            <div className="flex gap-1.5 p-0.5 bg-dusty-950/80 dark:bg-midnight-900 border border-dusty-700 dark:border-midnight-750 rounded-lg">
+              <button 
+                onClick={() => setDirectScale('percent')}
+                className={`px-3 py-1 rounded-md text-[9px] font-black uppercase transition-all duration-150 ${
+                  directScale === 'percent' 
+                    ? 'bg-teal text-white shadow-md' 
+                    : 'text-dusty-405 hover:text-white dark:text-midnight-400 dark:hover:text-white'
+                }`}
+              >
+                {currentLang === 'ru' ? 'Проценты (%)' : 'Linear Percent (%)'}
+              </button>
+              <button 
+                onClick={() => setDirectScale('decibel')}
+                className={`px-3 py-1 rounded-md text-[9px] font-black uppercase transition-all duration-150 ${
+                  directScale === 'decibel' 
+                    ? 'bg-teal text-white shadow-md' 
+                    : 'text-dusty-405 hover:text-white dark:text-midnight-400 dark:hover:text-white'
+                }`}
+              >
+                {currentLang === 'ru' ? 'Децибелы (дБ)' : 'Logarithmic Decibel (dB)'}
+              </button>
+            </div>
+          </div>
+
+          <div className="h-[250px] sm:h-[300px] w-full mt-2">
             <ResponsiveContainer width="100%" height="100%" debounce={30}>
               <LineChart data={directSpectralChartData} margin={{ top: 10, right: 10, left: -25, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
@@ -359,30 +424,59 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
                   label={{ value: 'Frequency (THz)', position: 'insideBottom', offset: -1, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
                 />
                 <YAxis 
-                  domain={[-55, 5]} 
-                  ticks={[-50, -40, -30, -20, -10, 0]}
+                  domain={directScale === 'percent' ? [0, 100] : [-55, 5]} 
+                  ticks={directScale === 'percent' ? [0, 20, 40, 60, 80, 100] : [-50, -40, -30, -20, -10, 0]}
                   stroke="currentColor" 
                   tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                  label={{ value: 'Attenuation (dB)', angle: -90, position: 'insideLeft', offset: 15, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+                  label={{ 
+                    value: directScale === 'percent' ? (currentLang === 'ru' ? 'Пропускание (%)' : 'Transmittance (%)') : (currentLang === 'ru' ? 'Ослабление (дБ)' : 'Attenuation (dB)'), 
+                    angle: -90, 
+                    position: 'insideLeft', 
+                    offset: 15, 
+                    fontSize: 10, 
+                    fill: 'currentColor', 
+                    opacity: 0.7 
+                  }} 
                 />
                 <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', color: '#f3f4f6', fontSize: '11px', borderRadius: '8px' }} />
                 <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }} iconType="circle" />
 
-                <Line type="monotone" dataKey="a20" stroke="#9ca3af" name="θ = 20°" dot={false} isAnimationActive={false} strokeWidth={1} />
-                <Line type="monotone" dataKey="a30" stroke="#f87171" name="θ = 30°" dot={false} isAnimationActive={false} strokeWidth={1} />
-                <Line type="monotone" dataKey="a40" stroke="#60a5fa" name="θ = 40°" dot={false} isAnimationActive={false} strokeWidth={1.2} />
-                <Line type="monotone" dataKey="a55" stroke="#34d399" name="θ = 50°" strokeDasharray="2 2" dot={false} isAnimationActive={false} strokeWidth={1.2} />
-                <Line type="monotone" dataKey="a60" stroke="#c084fc" name="θ = 60°" dot={false} isAnimationActive={false} strokeWidth={1.2} />
-                <Line type="monotone" dataKey="a70" stroke="#fbbf24" name="θ = 70°" dot={false} isAnimationActive={false} strokeWidth={1.5} />
-                <Line type="monotone" dataKey="a80" stroke="#22d3ee" name="θ = 80°" dot={false} isAnimationActive={false} strokeWidth={1.5} />
-                <Line type="monotone" dataKey="a90" stroke="#f43f5e" name="θ = 90°" dot={false} isAnimationActive={false} strokeWidth={1.8} />
+                {anglesToRender.map((angle, kIdx) => {
+                  const lineColors = ["#ef4444", "#f97316", "#f59e0b", "#10b981", "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899", "#14b8a6", "#22c55e", "#a855f7"];
+                  const color = lineColors[kIdx % lineColors.length];
+                  const isOrthogonal = Math.abs(angle - 90) < 1.0;
+                  return (
+                    <Line 
+                      key={angle}
+                      type="monotone" 
+                      dataKey={`${directScale === 'percent' ? `a${angle}_pct` : `a${angle}_db`}`} 
+                      stroke={color} 
+                      name={`θ = ${angle}°`} 
+                      dot={false} 
+                      isAnimationActive={false} 
+                      strokeWidth={isOrthogonal ? 2.0 : 1.2} 
+                    />
+                  );
+                })}
+
+                {/* Noise Floor line dashed representation */}
+                <Line 
+                  type="monotone" 
+                  dataKey={directScale === 'percent' ? "noise_pct" : "noise_db"} 
+                  stroke="#64748b" 
+                  name={currentLang === 'ru' ? "Предел шума (Noise Floor)" : "Noise Floor"}
+                  strokeDasharray="4 4" 
+                  dot={false} 
+                  isAnimationActive={false} 
+                  strokeWidth={1.5} 
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
           <p className="text-[10px] text-dusty-400 dark:text-midnight-400 mt-3 text-center leading-relaxed italic border-t border-dusty-750 dark:border-midnight-750 pt-2 max-w-3xl mx-auto">
             {currentLang === 'ru'
-              ? 'Рис. 1. Результаты прямых спектральных измерений коэффициента затухания на спектрометре Menlo Systems THz-TDS при фиксированных углах поворота θ второго поляризатора-анализатора. Ослабление сигнала показано по логарифмической шкале дБ. Анализ выполнен детектором Menlo, обладающим высокой чувствительностью к состоянию поляризации THz-полей.'
-              : 'Fig. 1. Direct spectral attenuation measurements logged under Menlo Systems THz-TDS spectrometer at discrete orientation angles θ of the polarizer-analyzer. Dynamic signal damping is displayed across decibel log-scales (dB). High polarization-response sensitivity is preserved by utilizing the Menlo polarization-sensitive receiver.'}
+              ? 'Рис. 1. Результаты прямых спектральных измерений коэффициента затухания на спектрометре Menlo Systems THz-TDS при фиксированных углах поворота θ второго поляризатора-анализатора. Ослабление сигнала показано по логарифмической шкале дБ или процентах. Анализ выполнен детектором Menlo, обладающим высокой чувствительностью к состоянию поляризации THz-полей.'
+              : 'Fig. 1. Direct spectral attenuation measurements logged under Menlo Systems THz-TDS spectrometer at discrete orientation angles θ of the polarizer-analyzer. Dynamic signal damping is displayed across decibel log-scales (dB) or percent transmission (%). High polarization-response sensitivity is preserved by utilizing the Menlo polarization-sensitive receiver.'}
           </p>
         </div>
       </div>
