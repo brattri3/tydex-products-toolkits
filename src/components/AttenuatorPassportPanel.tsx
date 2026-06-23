@@ -4,7 +4,7 @@ import { AttenuatorCalibrateResponse } from '../types';
 import hardwareSpecs from '../data/hardware_models.json';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, 
-  Tooltip, Legend, ResponsiveContainer 
+  Tooltip, Legend, ResponsiveContainer, ReferenceLine, ReferenceArea 
 } from 'recharts';
 
 interface AttenuatorPassportPanelProps {
@@ -459,6 +459,33 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
                 />
                 <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', color: '#f3f4f6', fontSize: '11px', borderRadius: '8px' }} />
                 <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }} iconType="circle" />
+
+                {/* Dynamic Locator for Central Frequency and Wavelength with semi-transparent Bandwidth spectrum band */}
+                <ReferenceArea 
+                  x1={Math.max(0.1, freqTarget - freqBandwidth / 2)} 
+                  x2={Math.min(2.0, freqTarget + freqBandwidth / 2)} 
+                  fill="#14b8a6" 
+                  fillOpacity={0.12} 
+                  isFront={false} 
+                />
+                <ReferenceLine 
+                  x={freqTarget} 
+                  stroke="#14b8a6" 
+                  strokeWidth={2} 
+                  strokeDasharray="4 3" 
+                  isFront={true}
+                  label={{ 
+                    value: isFreqAlt 
+                      ? `λ₀: ${formattedCentral} (${currentLang === 'ru' ? 'полоса' : 'BW'}: ${formattedBandwidth})` 
+                      : `f₀: ${freqTarget.toFixed(2)} THz (${currentLang === 'ru' ? 'полоса' : 'BW'}: ${freqBandwidth.toFixed(2)} THz)`, 
+                    fill: '#14b8a6', 
+                    fontSize: 10, 
+                    fontFamily: 'monospace', 
+                    position: 'insideTopRight', 
+                    fontWeight: 'bold',
+                    offset: 8
+                  }} 
+                />
 
                 {anglesToRender.map((angle, kIdx) => {
                   const lineColors = ["#ef4444", "#f97316", "#f59e0b", "#10b981", "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899", "#14b8a6", "#22c55e", "#a855f7"];
