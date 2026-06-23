@@ -75,17 +75,22 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
     return `${fMin.toFixed(2)} - ${fMax.toFixed(2)} THz`;
   }, [freqTarget, freqBandwidth, isFreqAlt]);
 
-  // Dynamic list of angles to render for direct measurements spectrum plot
+  // Dynamic list of unique absolute angles to render for direct measurements spectrum plot
   const anglesToRender = useMemo(() => {
     if (!calibratedDs || !calibratedDs.spectra) {
-      return [20, 30, 40, 50, 60, 70, 80, 90];
+      return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
     }
     const keys = Object.keys(calibratedDs.spectra);
     const parsedAngles = keys.map(k => parseFloat(k)).filter(n => !isNaN(n));
     if (parsedAngles.length === 0) {
-      return [20, 30, 40, 50, 60, 70, 80, 90];
+      return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
     }
-    return parsedAngles.sort((a, b) => a - b);
+    // Extract unique absolute values to average corresponding +/- pairs
+    const absSet = new Set<number>();
+    parsedAngles.forEach(ang => {
+      absSet.add(Math.abs(ang));
+    });
+    return Array.from(absSet).sort((a, b) => a - b);
   }, [calibratedDs]);
 
   // 1. Direct spectral scan measurements at different angles of analyzer (from Menlo spectrometer)
@@ -94,7 +99,7 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       // High-precision synthesized fallback recorded on the Menlo spectrometer
       const mockPoints = [];
       const steps = 30;
-      const angles = [20, 30, 40, 50, 60, 70, 80, 90];
+      const angles = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
       for (let i = 0; i <= steps; i++) {
         const f = 0.1 + (1.9 * i) / steps;
         // Basic modeling of spectral response + noise level around -45 to -55 dB
@@ -132,29 +137,36 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       const point: any = { freq: parseFloat(f.toFixed(3)) };
       
       angles.forEach(angle => {
-        // Find closest angle recorded in the calibration file with exact or absolute orientation matching
+        // Find all keys whose absolute value matches current angle target
         const keys = Object.keys(spectra);
-        let bestKey = keys[0];
-        let minDist = Infinity;
+        const matchingKeys = keys.filter(k => {
+          const val = parseFloat(k);
+          return !isNaN(val) && Math.abs(Math.abs(val) - angle) < 0.55;
+        });
         
-        const exactMatch = keys.find(k => parseFloat(k) === angle);
-        if (exactMatch) {
-          bestKey = exactMatch;
-        } else {
-          const targetAbs = Math.abs(angle);
-          keys.forEach(k => {
-            const kAbs = Math.abs(parseFloat(k));
-            const dist = Math.abs(kAbs - targetAbs);
-            if (dist < minDist) {
-              minDist = dist;
-              bestKey = k;
+        let dbVal = -40;
+        let pctVal = 0.01;
+        
+        if (matchingKeys.length > 0) {
+          let linearSum = 0;
+          let count = 0;
+          
+          matchingKeys.forEach(key => {
+            const specArr = spectra[key] || [];
+            const keyDb = specArr[i];
+            if (keyDb !== undefined) {
+              const linearVal = Math.pow(10, keyDb / 10);
+              linearSum += linearVal;
+              count++;
             }
           });
+          
+          if (count > 0) {
+            const linearAvg = linearSum / count;
+            dbVal = 10 * Math.log10(Math.max(1e-12, linearAvg));
+            pctVal = linearAvg * 100;
+          }
         }
-        
-        const specArr = spectra[bestKey] || [];
-        const dbVal = specArr[i] ?? -40;
-        const pctVal = Math.pow(10, dbVal / 10) * 100;
         
         point[`a${angle}_db`] = parseFloat(dbVal.toFixed(2));
         point[`a${angle}_pct`] = parseFloat(pctVal.toFixed(4));
