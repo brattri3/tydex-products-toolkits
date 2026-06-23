@@ -132,18 +132,25 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       const point: any = { freq: parseFloat(f.toFixed(3)) };
       
       angles.forEach(angle => {
-        // Find closest angle recorded in the calibration file
+        // Find closest angle recorded in the calibration file with exact or absolute orientation matching
         const keys = Object.keys(spectra);
         let bestKey = keys[0];
         let minDist = Infinity;
-        keys.forEach(k => {
-          const kAngle = Math.abs(parseFloat(k));
-          const dist = Math.abs(kAngle - angle);
-          if (dist < minDist) {
-            minDist = dist;
-            bestKey = k;
-          }
-        });
+        
+        const exactMatch = keys.find(k => parseFloat(k) === angle);
+        if (exactMatch) {
+          bestKey = exactMatch;
+        } else {
+          const targetAbs = Math.abs(angle);
+          keys.forEach(k => {
+            const kAbs = Math.abs(parseFloat(k));
+            const dist = Math.abs(kAbs - targetAbs);
+            if (dist < minDist) {
+              minDist = dist;
+              bestKey = k;
+            }
+          });
+        }
         
         const specArr = spectra[bestKey] || [];
         const dbVal = specArr[i] ?? -40;
