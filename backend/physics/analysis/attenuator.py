@@ -315,14 +315,25 @@ class THzAttenuatorCalibrator:
         
         def error_params(params):
             Tp, Ts, alpha0 = params[0], params[1], params[2]
-            if Tp < 0 or Ts < 0 or Ts > Tp: return np.inf
+            if Tp < 0 or Ts < 0 or Ts > Tp or Tp > 1.0: return np.inf
             
             err = 0
             for i, a_rotated in enumerate(angles):
                 # Simple Malus Law with offset
                 rad = np.deg2rad(a_rotated - alpha0)
                 T_model = Tp * (np.cos(rad)**4) + Ts * (np.sin(rad)**4)
-                err += (T_model - transmissions[i])**2
+                
+                # Base weight to balance linear vs decibel space scale disparities.
+                # Adding 0.002 prevents division by zero and stabilizes low-transmission regimes.
+                weight = 1.0 / (transmissions[i] + 0.002)
+                
+                # Assign the highest weight to the point at 90 degrees to clamp Ts to physical values
+                if abs(a_rotated - 90.0) < 1.0:
+                    weight *= 120.0
+                elif abs(a_rotated - 0.0) < 1.0:
+                    weight *= 10.0
+                
+                err += weight * (T_model - transmissions[i])**2
             return err
             
         p0 = [max(0, np.max(transmissions)), max(0, np.min(transmissions)), 0.0]
