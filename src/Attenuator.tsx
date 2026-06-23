@@ -312,7 +312,7 @@ export default function Attenuator() {
   }, [calibratedDs, dashboardDimension]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden">
+    <div className="flex flex-col min-h-screen lg:h-screen lg:max-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden lg:overflow-hidden">
       <AppNavigation />
       <Header 
         onOpenSettings={() => setShowSettings(true)}
@@ -322,7 +322,7 @@ export default function Attenuator() {
         changeLanguage={changeLanguage}
       />
       
-      <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
+      <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] lg:h-[calc(100vh-93px)] lg:max-h-[calc(100vh-93px)] lg:min-h-0 transition-colors duration-300">
         
         {/* Mobile Tab Switcher */}
         <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
@@ -349,6 +349,7 @@ export default function Attenuator() {
         {/* Left column - Settings / Input Panel */}
         <div className={clsx(
           "w-full lg:w-80 xl:w-96 flex-shrink-0 transition-all",
+          "lg:h-full lg:overflow-y-auto lg:pr-2 styled-scrollbar",
           activeTab !== 'inputs' && "hidden lg:block"
         )}>
            <AttenuatorInputPanel 
@@ -404,6 +405,7 @@ export default function Attenuator() {
         <div 
           className={clsx(
             "flex-1 flex flex-col gap-4 md:gap-6 min-w-0 min-h-0 container-query",
+            "lg:h-full lg:overflow-y-auto lg:pr-2 styled-scrollbar",
             activeTab === 'inputs' && "hidden lg:flex"
           )}
         >

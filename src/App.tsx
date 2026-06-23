@@ -527,7 +527,7 @@ function App() {
   }, [handleRecalculate, t, i18n.language]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden">
+    <div className="flex flex-col min-h-screen lg:h-screen lg:max-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden lg:overflow-hidden">
       <AppNavigation />
       {status === 'status_initializing' && (
         <div className="fixed inset-0 z-[100] bg-dusty-900/80 dark:bg-midnight-900/80 backdrop-blur-sm flex flex-col items-center justify-center">
@@ -547,7 +547,7 @@ function App() {
         changeLanguage={changeLanguage}
       />
       
-      <main className="flex-1 flex flex-col lg:flex-row p-4 lg:pb-4 gap-4 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-64px)] transition-colors duration-300">
+      <main className="flex-1 flex flex-col lg:flex-row p-4 lg:pb-4 gap-4 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-64px)] lg:h-[calc(100vh-84px)] lg:max-h-[calc(100vh-84px)] lg:min-h-0 transition-colors duration-300">
         
         {/* Mobile Tab Switcher */}
         <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
@@ -574,6 +574,7 @@ function App() {
         {/* Left column - Settings / Input Panel */}
         <div className={clsx(
           "w-full lg:w-96 flex-shrink-0 transition-all mx-auto lg:mx-0 max-w-[450px] md:max-w-[480px] lg:max-w-none",
+          "lg:h-full lg:overflow-y-auto lg:pr-2 styled-scrollbar",
           activeTab !== 'inputs' && "hidden lg:block"
         )}>
           <InputPanel 
@@ -589,6 +590,7 @@ function App() {
         <div 
           className={clsx(
             "flex-1 flex flex-col gap-4 min-h-0",
+            "lg:h-full lg:overflow-y-auto lg:pr-2 styled-scrollbar",
             activeTab === 'inputs' && "hidden lg:flex"
           )}
         >

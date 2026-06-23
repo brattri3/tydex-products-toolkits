@@ -37,4 +37,16 @@
     background-repeat: no-repeat;
     background-position: center;
   }
+
+  /* Custom scrollbar utility */
+  .styled-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .styled-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .styled-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-dusty-600/30 dark:bg-midnight-600/25 rounded-full hover:bg-dusty-600/50 dark:hover:bg-midnight-600/40;
+  }
 }

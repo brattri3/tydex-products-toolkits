@@ -202,7 +202,7 @@ export default function Constructor() {
   }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity, handleCalculate]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden">
+    <div className="flex flex-col min-h-screen lg:h-screen lg:max-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden lg:overflow-hidden">
       <AppNavigation />
       <Header 
         onOpenSettings={() => setShowSettings(true)}
@@ -211,10 +211,10 @@ export default function Constructor() {
         changeLanguage={changeLanguage}
       />
       
-      <main className="flex-1 flex flex-col xl:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
+      <main className="flex-1 flex flex-col xl:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] xl:h-[calc(100vh-93px)] xl:max-h-[calc(100vh-93px)] xl:min-h-0 transition-colors duration-300">
         
         {/* Left column - Inputs for the constructor */}
-        <div className="w-full xl:w-96 flex-shrink-0 flex flex-col gap-4">
+        <div className="w-full xl:w-96 flex-shrink-0 flex flex-col gap-4 xl:h-full xl:overflow-y-auto xl:pr-1 styled-scrollbar">
           <div className="bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm p-5 flex flex-col gap-5">
             <h2 className="text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-widest border-b border-dusty-600 dark:border-midnight-600 pb-3">
               Input Polarization
@@ -316,7 +316,7 @@ export default function Constructor() {
         </div>
 
         {/* Right column - Plot area */}
-        <div className="flex-1 flex flex-col min-h-[350px] min-w-0 bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm overflow-hidden transition-all duration-300">
+        <div className="flex-1 flex flex-col min-h-[350px] min-w-0 bg-dusty-800 dark:bg-midnight-800 rounded-xl border border-dusty-600 dark:border-midnight-600 shadow-sm overflow-hidden transition-all duration-300 xl:h-full xl:overflow-y-auto xl:pr-1 styled-scrollbar">
           <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />
         </div>
       </main>
