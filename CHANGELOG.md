@@ -1,5 +1,36 @@
 # Polarization Analysis Platform - Changelog
 
+## [1.2.2] - 2026-06-23
+### Changed
+- **[Frontend Expert]**: Исправлен критический математический баг приоритета операторов в `Attenuator.tsx`. Относительная интенсивность излучения теперь корректно умножается на 100 перед округлением для точного вывода в процентах (`(applyResult?.actual_intensity ?? 0) * 100`).
+- **[Frontend Expert] [UX Designer]**: Полностью переработана навигационная система прибора в мобильной версии. Роли вложенных вкладок внутри «Анализа» и верхних табов слиты в плоскую структуру из 3-х четких высокоуровневых мобильных вкладок: «Инпут», «Анализ» и «Паспорт изделия».
+- **[Frontend Expert]**: Полностью удалены анимации резинового («резиноподобного») появления у вкладок во избежание деформации контента при переключении.
+- **[Frontend Expert] [UX Designer]**: Удалена справочная Таблица 2 со всеми отсылками к иным моделям и классам приборов серии Tydex. Паспортные спецификации теперь строго локализованы под конкретный физический аттенюатор.
+- **[Frontend Expert]**: Integrated a global `ScrollToTop` router wrapper component to force all application screens to load with both vertical and horizontal scroll positions reset strictly to `(0, 0)` upon navigation. This prevents home screen scroll carrying over into active workspace tools.
+- **[Frontend Expert]**: Configured the default mobile view for the Attenuator tool to show the input panel (`'inputs'`) first rather than the charts (`'analysis'`), allowing users to easily inspect and modify input values upon workspace entry on compact displays.
+- **[Frontend Expert]**: Set the default initial value for the Goal Atten./Trans. input field to `-10 dB` for a more standard starting state.
+- **[Physics Engine Expert]**: Re-engineered decibel-to-transmission percentage mathematical conversions to support native negative attenuation representation in accordance with scientific optics standards.
+- **[Frontend Expert]**: Configured `Goal Atten./Trans.` in `AttenuatorInputPanel` to leverage native negative numbers directly in the text field. Provided seamless conversion transforms on unit toggling (from -75 dB .. 0 dB to 0% .. 100%) and bounded limits.
+- **[Senior Architect]**: Simplified the optimization payload pipeline by sending the naturally-signed, user-entered metric values directly to the FastAPI backend API endpoint, eliminating error-prone double negation transforms client-side.
+
+## [1.2.1] - 2026-06-23
+### Changed
+- **[Frontend Expert]**: Optimized atomic UI components (`AppInput`, `AppDualInput`) for mobile touchscreens by integrating horizontal +/- buttons directly into the input field carriage. This preserves vertical space while providing large, permanently visible touch targets. Added `inputmode="decimal"` and automated device detection.
+- **[Frontend Expert]**: Adapt dimension/unit selector buttons inside `AppInput` and `AppDualInput` for long names like degrees, radians, etc., by using responsive padding, larger default minimum widths (`min-w-[50px]`), blocking text wrapping (`whitespace-nowrap`), and forcing parent flex layouts with `min-w-0` on nested input carriers to avoid browser squeezing.
+- **[Frontend Expert]**: Redesigned `AttenuatorInputPanel` for mobile: fixed missing container rounding, reduced internal padding and gaps to minimize "air", and implemented high-density `FormSection` layout for better vertical efficiency on touch devices.
+- **[Frontend Expert]**: Enhanced visual hierarchy for nested polarization states: added brand-accented left borders (`teal`), unified sub-mode switching with high-contrast `RadioGroup` components, and clarified section titles.
+- **[Frontend Expert]**: Added `useTouchDevice` hook for context-aware interface adaptation.
+- **[Frontend Expert]**: Optimized `SettingsControls.tsx` with responsive spacing for atomic form elements.
+
+## [1.2.0] - 2026-06-22
+### Added
+- **[Frontend Expert]**: Introduced a high-density Landing Page (`HomePage`) at the application root for industrial tool selection.
+- **[Frontend Expert]**: Implemented `AppNavigation` - a unified multi-device navigation system featuring a Left Navigation Rail for desktop and a collapsible Floating Hub for mobile devices to maximize vertical workspace.
+- **[UX Designer]**: Optimized Mobile Header by migrating theme and language switchers to the Settings Panel, ensuring a focus-oriented workspace.
+- **[Frontend Expert]**: Fixed horizontal layout overflow on mobile by removing restrictive minimum widths and implementing responsive grid stacking (`grid-cols-1 sm:grid-cols-2`) for input fields.
+- **[QA Tester]**: Resolved React Hook dependency warnings and shadowed variable declarations across `PlotPanel.tsx` and `PolarizationEllipses.tsx`.
+- **[Senior Architect]**: Reorganized system routing: Moved Broadband Studio to `/broadband`, kept Attenuator and Constructor on their respective routes, and established a new Command Center at `/`.
+
 ## [1.1.2] - 2026-06-19
 ### Fixed
 - **[Frontend Expert]**: Mapped the units and angles for Plate Orientations allowing unit switching between `deg` and `rad` seamlessly.

@@ -7,8 +7,8 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { MetricsPanel } from './components/MetricsPanel';
 import { LogPanel } from './components/LogPanel';
 import { HelpModal } from './components/HelpModal';
-import { WelcomeModal } from './components/WelcomeModal';
 import { Header } from './components/Header';
+import { AppNavigation } from './components/AppNavigation';
 import { AppState, AppMetrics, LogEntry, LogLevel, CalculationRequest, CalculationResult } from './types';
 import { apiRequest } from './lib/api';
 import { CalculationResultModel } from './models/ApiResponse';
@@ -124,6 +124,10 @@ function App() {
     });
   }, []);
 
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+  };
+
   const addLog = useCallback((message: string, level: LogLevel = 'info', key?: string, params?: any, stateSnapshot?: Partial<AppState>, resultSnapshot?: CalculationResult) => {
     setLogs(prev => {
       if (prev.length > 0) {
@@ -216,10 +220,6 @@ function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-  };
 
   const handleStateChange = (updates: Partial<AppState>) => {
     setAppState(prev => ({ ...prev, ...updates }));
@@ -527,7 +527,8 @@ function App() {
   }, [handleRecalculate, t, i18n.language]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300 overflow-x-hidden">
+    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden">
+      <AppNavigation />
       {status === 'status_initializing' && (
         <div className="fixed inset-0 z-[100] bg-dusty-900/80 dark:bg-midnight-900/80 backdrop-blur-sm flex flex-col items-center justify-center">
           <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-teal mb-4"></div>
@@ -618,9 +619,6 @@ function App() {
         </div>
       </main>
 
-      {/* Welcome Modal */}
-      <WelcomeModal theme={theme} toggleTheme={toggleTheme} changeLanguage={changeLanguage} onOpenSettings={() => setShowSettings(true)} />
-
       {/* Settings Modal */}
       {showSettings && (
         <SettingsPanel 
@@ -641,6 +639,9 @@ function App() {
           onReset={() => {
             setAppState(DEFAULT_STATE);
           }}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          changeLanguage={changeLanguage}
         />
       )}
 

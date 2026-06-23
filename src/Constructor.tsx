@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Settings, Play, ArrowLeft, Plus, Minus, Moon, Sun } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Play, Plus, Minus } from 'lucide-react';
+import { Header } from './components/Header';
+import { AppNavigation } from './components/AppNavigation';
 import { AppState, CalculationResult } from './types';
 import { apiRequest } from './lib/api';
 import { CalculationResultModel } from './models/ApiResponse';
@@ -72,7 +73,7 @@ const DEFAULT_CONSTRUCTOR_STATE: AppState = {
 };
 
 export default function Constructor() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   
   // Custom states for constructor
   const [appState, setAppState] = useState<AppState>(DEFAULT_CONSTRUCTOR_STATE);
@@ -201,54 +202,14 @@ export default function Constructor() {
   }, [appState.angles, thicknesses, appState.inputAzimuth, appState.inputEllipticity, handleCalculate]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">
-      {/* Header */}
-      <header className="bg-dusty-800 dark:bg-midnight-800 border-b border-dusty-600 dark:border-midnight-600 px-4 lg:px-6 py-3 lg:py-4 flex items-center justify-between transition-colors duration-300">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="p-2 bg-dusty-700 dark:bg-midnight-700 hover:bg-dusty-600 dark:hover:bg-midnight-600 rounded-lg text-dusty-100 dark:text-midnight-100 transition-colors" title="Back to Main App">
-            <ArrowLeft size={18} />
-          </Link>
-          <div className="flex flex-col font-sans">
-            <div className="font-bold text-lg lg:text-xl text-teal tracking-tight leading-none">{t('app_brand') || 'TYDEX'} <span className="text-dusty-100 dark:text-midnight-100">Constructor</span></div>
-            <div className="text-dusty-500 dark:text-midnight-400 font-medium text-[10px] uppercase tracking-wide mt-0.5">Static Converter Workbench</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 lg:gap-4">
-           {/* Theme Switcher */}
-           <button
-             onClick={toggleTheme}
-             className="p-2 bg-dusty-700 dark:bg-midnight-700 text-teal hover:text-teal/80 rounded-lg border border-dusty-600 dark:border-midnight-600 transition-all flex items-center justify-center shadow-sm"
-             title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-           >
-             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-           </button>
-           
-           {/* Language Switcher */}
-           <div className="flex items-center gap-1 bg-dusty-700 dark:bg-midnight-700 p-1 rounded-lg border border-dusty-600 dark:border-midnight-600">
-             <button 
-               onClick={() => changeLanguage('ru')}
-               className={`px-3 py-1 rounded text-xs font-bold transition-all ${i18n.language === 'ru' ? 'bg-dusty-800 dark:bg-midnight-600 shadow-sm text-teal' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100'}`}
-             >
-               RU
-             </button>
-             <button 
-               onClick={() => changeLanguage('en')}
-               className={`px-3 py-1 rounded text-xs font-bold transition-all ${i18n.language === 'en' ? 'bg-dusty-800 dark:bg-midnight-600 shadow-sm text-teal' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100'}`}
-             >
-               EN
-             </button>
-           </div>
-           
-           {/* Settings Button */}
-           <button 
-             onClick={() => setShowSettings(true)}
-             className="p-2 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal hover:bg-dusty-700 dark:hover:bg-midnight-700 rounded-lg transition-colors border border-transparent hover:border-dusty-600 dark:hover:border-midnight-600 shadow-sm"
-             title={t('btn_settings')}
-           >
-             <Settings size={20} />
-           </button>
-        </div>
-      </header>
+    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden">
+      <AppNavigation />
+      <Header 
+        onOpenSettings={() => setShowSettings(true)}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        changeLanguage={changeLanguage}
+      />
       
       <main className="flex-1 flex flex-col xl:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
         
@@ -371,6 +332,9 @@ export default function Constructor() {
             setShowSettings(false);
           }}
           onReset={() => setAppState(DEFAULT_CONSTRUCTOR_STATE)}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          changeLanguage={changeLanguage}
         />
       )}
     </div>

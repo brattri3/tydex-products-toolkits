@@ -1,9 +1,10 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronUp, ChevronDown, Lock, Info, SlidersHorizontal, Hash } from "lucide-react";
+import { ChevronUp, ChevronDown, Lock, Info, SlidersHorizontal, Hash, Minus, Plus } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { AppTooltip } from "./AppTooltip";
 import { parseMathExpression } from "../../utils/mathParser";
+import { useTouchDevice } from "../../hooks/useTouchDevice";
 
 export interface AppInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
   label?: string;
@@ -27,6 +28,8 @@ export interface AppInputProps extends Omit<React.InputHTMLAttributes<HTMLInputE
   helperText?: string;
   altHelperText?: string;
   altLabel?: string;
+  hideSliderToggle?: boolean;
+  leadingText?: string;
 }
 
 export const AppInput = ({
@@ -52,11 +55,14 @@ export const AppInput = ({
   className,
   helperText,
   altHelperText,
+  hideSliderToggle = false,
+  leadingText,
   ...props
 }: AppInputProps) => {
   const [isFocused, setIsFocused] = React.useState(false);
   const [localValue, setLocalValue] = React.useState(value.toString());
   const [showSlider, setShowSlider] = React.useState(false);
+  const isTouch = useTouchDevice();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -190,7 +196,7 @@ export const AppInput = ({
           </label>
         )}
         
-        {currentMin !== -Infinity && currentMax !== Infinity && !isLocked && (
+        {currentMin !== -Infinity && currentMax !== Infinity && !isLocked && !hideSliderToggle && (
           <button
             type="button"
             onClick={() => setShowSlider(!showSlider)}
@@ -205,12 +211,18 @@ export const AppInput = ({
       <div 
         ref={containerRef}
         className={cn(
-          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm w-full",
+          "group relative flex bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm w-full h-8 overflow-hidden items-center",
           isFocused ? "border-teal ring-1 ring-teal/20" : "border-dusty-600 dark:border-midnight-600",
           isInvalid ? "border-red-500 bg-red-50/10" : "",
           isLocked && "bg-dusty-950/50 dark:bg-midnight-950/50"
         )}
       >
+        {leadingText && (
+          <div className="pl-2 pr-0 text-dusty-400 dark:text-midnight-400 font-mono text-sm select-none">
+            {leadingText}
+          </div>
+        )}
+
         {isLocked && (
           <div className="absolute left-2 text-dusty-500 dark:text-midnight-500">
             <Lock size={14} />
@@ -220,6 +232,7 @@ export const AppInput = ({
         <input
           ref={inputRef}
           type="text"
+          inputMode="decimal"
           value={localValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -227,16 +240,16 @@ export const AppInput = ({
           onBlur={handleBlur}
           disabled={isLocked}
           className={cn(
-            "w-full h-8 bg-transparent px-2 text-sm font-mono text-dusty-100 dark:text-midnight-100 focus:outline-none text-center",
+            "flex-1 min-w-0 h-full bg-transparent px-2 text-sm font-mono text-dusty-100 dark:text-midnight-100 focus:outline-none text-center",
             isLocked && "pl-7 text-dusty-500 dark:text-midnight-500 cursor-not-allowed",
             isInvalid && "text-red-500"
           )}
           {...props}
         />
 
-        {/* Arrows (Unified Style: Right side before unit picker) */}
-        {!isLocked && !showSlider && (
-          <div className="flex flex-col flex-shrink-0 border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Desktop Controls (Vertical Arrows) */}
+        {!isLocked && !isTouch && (
+          <div className="flex flex-col flex-shrink-0 border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
             <button
               type="button"
               onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value + (e.ctrlKey ? currentStep * 10 : currentStep), currentMax), currentMin)); }}
@@ -254,12 +267,32 @@ export const AppInput = ({
           </div>
         )}
 
+        {/* Touch Controls (Horizontal Buttons) */}
+        {!isLocked && isTouch && (
+          <div className="flex flex-shrink-0 border-l border-dusty-600 dark:border-midnight-600 h-full">
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value - currentStep, currentMax), currentMin)); }}
+              className="w-8 h-full bg-dusty-800/20 dark:bg-midnight-800/20 hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center border-r border-dusty-600 dark:border-midnight-600"
+            >
+              <Minus size={14} strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); handleUpdate(Math.max(Math.min(value + currentStep, currentMax), currentMin)); }}
+              className="w-8 h-full bg-dusty-800/20 dark:bg-midnight-800/20 hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+            </button>
+          </div>
+        )}
+
         {unit && (
           <button
             onClick={onUnitChange}
             type="button"
             className={cn(
-              "px-1.5 py-1 text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30",
+              "px-1.5 h-full text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30 flex items-center justify-center flex-shrink-0 min-w-[50px] sm:min-w-[28px] whitespace-nowrap",
               onUnitChange && "cursor-pointer hover:text-teal transition-colors"
             )}
           >

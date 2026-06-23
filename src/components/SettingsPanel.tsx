@@ -1,12 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, Save, RefreshCcw, CheckCircle2 } from 'lucide-react';
+import { X, Save, RefreshCcw, CheckCircle2, Sun, Moon } from 'lucide-react';
 import { AppState } from '../types';
 import { FormSection, RadioGroup } from './SettingsControls';
 import { AppInput } from './ui/AppInput';
 import { AppButton } from './ui/AppButton';
 import { AppToggle } from './ui/AppToggle';
 import { TdsDataUpload } from './TdsDataUpload';
+import clsx from 'clsx';
 
 export interface SettingsPanelProps {
   state: AppState;
@@ -14,10 +15,15 @@ export interface SettingsPanelProps {
   onClose: () => void;
   onApply: () => void;
   onReset: () => void;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
+  changeLanguage: (lng: string) => void;
 }
 
-export const SettingsPanel: React.FC<SettingsPanelProps> = ({ state, onChange, onClose, onApply, onReset }) => {
-  const { t } = useTranslation();
+export const SettingsPanel: React.FC<SettingsPanelProps> = ({ 
+  state, onChange, onClose, onApply, onReset, theme, toggleTheme, changeLanguage 
+}) => {
+  const { t, i18n } = useTranslation();
   const experimentalSectionRef = React.useRef<HTMLDivElement>(null);
 
   // Auto scroll to experimental section when toggled
@@ -55,6 +61,70 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ state, onChange, o
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 overflow-x-hidden">
+          <FormSection title={t('lbl_appearance_localization') || "Appearance & Localization"}>
+            <div className="flex flex-col gap-4">
+              {/* Theme Selection */}
+              <div className="flex flex-col gap-2">
+                <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-tight">{t('setting_color_theme') || "Color Theme"}</label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => theme === 'dark' && toggleTheme()}
+                    className={clsx(
+                      "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all font-medium text-sm",
+                      theme === 'light' 
+                        ? "bg-teal text-white border-teal shadow-md shadow-teal/10" 
+                        : "bg-dusty-900 dark:bg-midnight-700 text-dusty-400 dark:text-midnight-400 border-dusty-600 dark:border-midnight-600 hover:border-teal/50"
+                    )}
+                  >
+                    <Sun size={16} />
+                    Light
+                  </button>
+                  <button
+                    onClick={() => theme === 'light' && toggleTheme()}
+                    className={clsx(
+                      "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all font-medium text-sm",
+                      theme === 'dark' 
+                        ? "bg-teal text-white border-teal shadow-md shadow-teal/10" 
+                        : "bg-dusty-900 dark:bg-midnight-700 text-dusty-400 dark:text-midnight-400 border-dusty-600 dark:border-midnight-600 hover:border-teal/50"
+                    )}
+                  >
+                    <Moon size={16} />
+                    Dark
+                  </button>
+                </div>
+              </div>
+
+              {/* Language Selection */}
+              <div className="flex flex-col gap-2">
+                <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-tight">{t('setting_language') || "Language"}</label>
+                <div className="flex gap-2 bg-dusty-900 dark:bg-midnight-700 p-1 rounded-xl border border-dusty-600 dark:border-midnight-600">
+                  <button 
+                    onClick={() => changeLanguage('ru')}
+                    className={clsx(
+                      "flex-1 py-2 rounded-lg text-sm font-bold transition-all",
+                      i18n.language === 'ru' 
+                        ? "bg-white dark:bg-midnight-600 shadow-sm text-teal" 
+                        : "text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100"
+                    )}
+                  >
+                    Русский
+                  </button>
+                  <button 
+                    onClick={() => changeLanguage('en')}
+                    className={clsx(
+                      "flex-1 py-2 rounded-lg text-sm font-bold transition-all",
+                      i18n.language === 'en' 
+                        ? "bg-white dark:bg-midnight-600 shadow-sm text-teal" 
+                        : "text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100"
+                    )}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+            </div>
+          </FormSection>
+
           <FormSection title={t('welcome_pro_benefits') || "Pro Version Activation"}>
             <div className="flex flex-col gap-3">
               <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-tight leading-relaxed">

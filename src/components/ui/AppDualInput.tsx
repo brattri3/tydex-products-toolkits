@@ -1,9 +1,10 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Lock, ChevronUp, ChevronDown, Hash, SlidersHorizontal } from "lucide-react";
+import { Lock, ChevronUp, ChevronDown, Hash, SlidersHorizontal, Minus, Plus } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { AppTooltip } from "./AppTooltip";
 import { parseMathExpression } from "../../utils/mathParser";
+import { useTouchDevice } from "../../hooks/useTouchDevice";
 
 export interface DualInputUnitConfig {
   min?: number;
@@ -104,6 +105,7 @@ export const AppDualInput = ({
   const [localVal, setLocalVal] = React.useState(value.toFixed(curPrec));
   const [localTol, setLocalTol] = React.useState(tolerance.toFixed(curTolPrec));
   const [showSlider, setShowSlider] = React.useState(false);
+  const isTouch = useTouchDevice();
 
   React.useEffect(() => {
     if (isFocused !== "value") setLocalVal(value.toFixed(curPrec));
@@ -192,14 +194,14 @@ export const AppDualInput = ({
       <div 
         ref={containerRef}
         className={cn(
-          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm h-8 w-full",
+          "group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm w-full h-8 overflow-hidden",
           isFocused ? "border-teal ring-1 ring-teal/20" : "border-dusty-600 dark:border-midnight-600",
           isLocked && "bg-dusty-950/50 dark:bg-midnight-950/50"
         )}
       >
-        {/* Left Arrows (Value) - Unified Style */}
-        {!isLocked && (
-          <div className="flex flex-col border-r border-dusty-600 dark:border-midnight-600 first:rounded-l-md overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Left Controls (Value) */}
+        {!isLocked && !isTouch && (
+          <div className="flex flex-col border-r border-dusty-600 dark:border-midnight-600 first:rounded-l-md overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
             <button
               type="button"
               onMouseDown={(e) => { e.preventDefault(); handleValueUpdate(value + (e.ctrlKey ? curStep * 10 : curStep)); }}
@@ -217,6 +219,26 @@ export const AppDualInput = ({
           </div>
         )}
 
+        {/* Left Controls (Touch Value) */}
+        {!isLocked && isTouch && (
+          <div className="flex border-r border-dusty-600 dark:border-midnight-600 h-full">
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); handleValueUpdate(value - curStep); }}
+              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center border-r border-dusty-600 dark:border-midnight-600"
+            >
+              <Minus size={12} strokeWidth={3} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); handleValueUpdate(value + curStep); }}
+              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center"
+            >
+              <Plus size={12} strokeWidth={3} />
+            </button>
+          </div>
+        )}
+
         {isLocked && (
           <div className="absolute left-2 text-dusty-500 dark:text-midnight-500">
             <Lock size={12} />
@@ -226,6 +248,7 @@ export const AppDualInput = ({
         <div className="flex items-center flex-1 min-w-0 h-full">
           <input
             type="text"
+            inputMode="decimal"
             value={localVal}
             disabled={isLocked}
             onFocus={() => setIsFocused("value")}
@@ -246,6 +269,7 @@ export const AppDualInput = ({
         <div className="flex items-center flex-1 min-w-0 h-full">
           <input
             type="text"
+            inputMode="decimal"
             value={localTol}
             disabled={isLocked}
             onFocus={() => setIsFocused("tolerance")}
@@ -259,9 +283,9 @@ export const AppDualInput = ({
           />
         </div>
 
-        {/* Right Arrows (Tolerance) - Unified Style */}
-        {!isLocked && (
-          <div className="flex flex-col border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Right Controls (Tolerance) */}
+        {!isLocked && !isTouch && (
+          <div className="flex flex-col border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
             <button
                type="button"
                onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance + (e.ctrlKey ? curTolStep * 10 : curTolStep)); }}
@@ -279,12 +303,32 @@ export const AppDualInput = ({
           </div>
         )}
 
+        {/* Right Controls (Touch Tolerance) */}
+        {!isLocked && isTouch && (
+          <div className="flex border-l border-dusty-600 dark:border-midnight-600 h-full">
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance - curTolStep); }}
+              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center border-r border-dusty-600 dark:border-midnight-600"
+            >
+              <Minus size={12} strokeWidth={3} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); handleTolUpdate(tolerance + curTolStep); }}
+              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center"
+            >
+              <Plus size={12} strokeWidth={3} />
+            </button>
+          </div>
+        )}
+
         {unit && (
           <button
             onClick={onUnitChange}
             type="button"
             className={cn(
-              "px-1.5 h-full text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30",
+              "px-1.5 h-full text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30 flex items-center justify-center flex-shrink-0 min-w-[50px] sm:min-w-[28px] whitespace-nowrap",
               onUnitChange && "cursor-pointer hover:text-teal transition-colors"
             )}
           >

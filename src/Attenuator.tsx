@@ -1,13 +1,20 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, ReferenceArea, ReferenceLine } from 'recharts';
+import { useTranslation } from 'react-i18next';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { clsx } from 'clsx';
 import { motion } from 'motion/react';
 import { apiRequest } from './lib/api';
+import { propagateUncertainty } from './utils/physicsUtils';
 import { AttenuatorCalibrateRequest, AttenuatorCalibrateResponse, AttenuatorApplyResponse } from './types';
 import { AttenuatorSettingsPanel } from './components/AttenuatorSettingsPanel';
 import { AttenuatorInputPanel } from './components/AttenuatorInputPanel';
-import { DeploymentEstimator } from './components/DeploymentEstimator';
+import { AttenuatorPassportPanel } from './components/AttenuatorPassportPanel';
 import { Header } from './components/Header';
+import { AppNavigation } from './components/AppNavigation';
+import { AppTabs } from './components/ui/AppTabs';
+import { AppStatCard } from './components/ui/AppStatCard';
+import { FileText, LayoutDashboard, Download, Info } from 'lucide-react';
+import hardwareSpecs from './data/hardware_models.json';
 
 export default function Attenuator() {
   const [calibratedDs, setCalibratedDs] = useState<AttenuatorCalibrateResponse | null>(null);
@@ -18,17 +25,55 @@ export default function Attenuator() {
   // Settings Mode
   const [showSettings, setShowSettings] = useState(false);
   
-  // Mobile tabs
-  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis'>('inputs');
+  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis' | 'passport'>('inputs');
+
+  const { i18n } = useTranslation();
+  const currentLang = i18n.language || 'en';
+
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window !== 'undefined') {
+      return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    }
+    return 'light';
+  });
+
+  const toggleTheme = useCallback(() => {
+    setTheme(prev => {
+      const newTheme = prev === 'light' ? 'dark' : 'light';
+      if (newTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        localStorage.theme = 'dark';
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.theme = 'light';
+      }
+      return newTheme;
+    });
+  }, []);
+
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+  };
+
+  // Units Toggle States
+  const [isFreqAlt, setIsFreqAlt] = useState(false); // true = µm, false = THz
+  const [isIntensityAlt, setIsIntensityAlt] = useState(false); // true = mW/cm², false = W/m²
+  const [isSolverAlt, setIsSolverAlt] = useState(false); // true = %, false = dB
+  const [isManualAlt, setIsManualAlt] = useState(false); // true = rad, false = deg
+  const [isEllipticityAlt, setIsEllipticityAlt] = useState(false); // true = deg, false = a/b
+  const [isAzimuthAlt, setIsAzimuthAlt] = useState(false); // true = rad, false = deg
+  const [angleTolerance, setAngleTolerance] = useState(0.15); // degrees
+  const [intensityNoise, setIntensityNoise] = useState(0.5); // %
+  const [dashboardDimension, setDashboardDimension] = useState<'percent' | 'db'>('percent');
 
   const [freqTarget, setFreqTarget] = useState(1.0);
   const [freqBandwidth, setFreqBandwidth] = useState(0.2);
-  const [inputPolMode, setInputPolMode] = useState<'unpolarized' | 'partially_polarized' | 'fully_polarized'>('partially_polarized');
+  const [inputPolMode, setInputPolMode] = useState<'unpolarized' | 'fully_polarized' | 'partially_polarized'>('partially_polarized');
+  const [parPolSubMode, setParPolSubMode] = useState<'parameterized' | 'absolute' | 'normalized'>('parameterized');
   const [unpolIntensity, setUnpolIntensity] = useState(1.0);
   const [fullyPol, setFullyPol] = useState({ intensity: 1.0, azimuth: 0, ellipticity: 0 });
 
-  const [targetMetricMode, setTargetMetricMode] = useState<'transmission' | 'attenuation'>('transmission');
-  const [targetMetricValue, setTargetMetricValue] = useState(50);
+  const [targetMetricValue, setTargetMetricValue] = useState(-10);
   
   const [referenceMode, setReferenceMode] = useState<'input' | 'parallel'>('input');
   const [detectorType, setDetectorType] = useState<'sensitive' | 'insensitive'>('sensitive');
@@ -42,34 +87,55 @@ export default function Attenuator() {
 
   const [applyResult, setApplyResult] = useState<AttenuatorApplyResponse | null>(null);
 
+  const [licenseKey, setLicenseKey] = useState<string>(() => {
+    const saved = localStorage.getItem('tydex_license_key');
+    if (saved) return saved;
+    const appState = localStorage.getItem('appState_v1');
+    if (appState) {
+      try {
+        const parsed = JSON.parse(appState);
+        if (parsed.licenseKey) return parsed.licenseKey;
+      } catch (e) {
+        console.warn('Failed restoring state', e);
+      }
+    }
+    return 'demo';
+  });
+
+  // Calculated Metrics for Dashboard (Frequency dependent)
+  const dashboardMetrics = useMemo(() => {
+    if (!calibratedDs || !calibratedDs.freqs) return { tp: 0, ts: 0, dr: 0, er: 0 };
+    
+    // Find index for freqTarget
+    let idx = calibratedDs.freqs.findIndex(f => f >= freqTarget);
+    if (idx === -1) idx = calibratedDs.freqs.length - 1;
+    
+    // In a real app, we would average over freqBandwidth
+    const tp = calibratedDs.spectra["0"] ? Math.pow(10, calibratedDs.spectra["0"][idx] / 10) : calibratedDs.tp;
+    const ts = calibratedDs.spectra["90"] ? Math.pow(10, calibratedDs.spectra["90"][idx] / 10) : calibratedDs.ts;
+    const dr = calibratedDs.dr_spectrum ? Math.abs(calibratedDs.dr_spectrum[idx]) : (calibratedDs.dynamic_range ?? 0);
+    const er = tp / Math.max(ts, 1e-12);
+    
+    return { tp, ts, dr, er };
+  }, [calibratedDs, freqTarget]);
+  
+  // Detect hardware spec
+  const hwSpec = useMemo(() => {
+    return hardwareSpecs[licenseKey as keyof typeof hardwareSpecs] || hardwareSpecs['demo'];
+  }, [licenseKey]);
+
 
   const handleCalibrate = useCallback(async () => {
     setLoadingCal(true);
     setError(null);
     try {
-      const savedSettings = localStorage.getItem('appState_v1');
-      let serial = undefined;
-      if (savedSettings) {
-         try {
-            const parsed = JSON.parse(savedSettings);
-            if (parsed.proModeEnabled && parsed.licenseKey) {
-                serial = parsed.licenseKey;
-            }
-         } catch {
-             // ignore parse error
-         }
-      }
-      if (!serial) {
-          serial = localStorage.getItem('tydex_license_key') || undefined;
-      }
-
       const data = await apiRequest<AttenuatorCalibrateResponse>('/api/attenuator/calibrate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: { 
           freq_target: freqTarget, 
           freq_bandwidth: freqBandwidth, 
-          serial: serial, 
+          serial: licenseKey, 
           noise_method: noiseMethod 
         } as AttenuatorCalibrateRequest
       });
@@ -79,13 +145,13 @@ export default function Attenuator() {
     } finally {
       setLoadingCal(false);
     }
-  }, [freqTarget, freqBandwidth, noiseMethod]);
+  }, [freqTarget, freqBandwidth, noiseMethod, licenseKey]);
 
   useEffect(() => {
     handleCalibrate();
   }, [handleCalibrate]);
 
-  const getStokesInput = () => {
+  const getStokesInput = useCallback(() => {
       let S_in = [1, 0, 0, 0];
       if (inputPolMode === 'unpolarized') {
           S_in = [unpolIntensity, 0, 0, 0];
@@ -106,7 +172,25 @@ export default function Attenuator() {
           ];
       }
       return S_in;
-  };
+  }, [inputPolMode, unpolIntensity, stokes, fullyPol]);
+
+  const liveUncertainty = useMemo(() => {
+    if (!calibratedDs) return null;
+    const S_in = getStokesInput();
+    const tp = dashboardMetrics.tp ?? 1.0;
+    const ts = dashboardMetrics.ts ?? 0.0;
+    return propagateUncertainty(
+      S_in,
+      alpha1,
+      alpha2,
+      tp,
+      ts,
+      detectorType,
+      targetOutputAzimuth,
+      angleTolerance,
+      intensityNoise
+    );
+  }, [calibratedDs, alpha1, alpha2, dashboardMetrics, detectorType, targetOutputAzimuth, angleTolerance, intensityNoise, getStokesInput]);
 
   const handleApplyOptimizer = async () => {
     if (!calibratedDs) return;
@@ -121,7 +205,7 @@ export default function Attenuator() {
           tp: calibratedDs.tp,
           ts: calibratedDs.ts,
           S_in: S_in,
-          target_metric_mode: targetMetricMode,
+          target_metric_mode: isSolverAlt ? 'transmission' : 'attenuation',
           target_metric_value: targetMetricValue,
           reference_mode: referenceMode,
           detector_type: detectorType,
@@ -165,48 +249,22 @@ export default function Attenuator() {
     }
   };
 
-  const chartData = useMemo(() => {
-    if (!calibratedDs || !calibratedDs.freqs) return [];
-    
-    // Group spectra by absolute angle
-    const groupedSpectra: Record<string, number[][]> = {};
-    Object.keys(calibratedDs.spectra).forEach(angleStr => {
-      const absAngle = Math.abs(parseFloat(angleStr)).toString();
-      if (!groupedSpectra[absAngle]) groupedSpectra[absAngle] = [];
-      groupedSpectra[absAngle].push(calibratedDs.spectra[angleStr]);
-    });
-
-    const averagedSpectra: Record<string, number[]> = {};
-    Object.keys(groupedSpectra).forEach(absAngle => {
-      const spectrumCount = groupedSpectra[absAngle].length;
-      const spectrumLen = groupedSpectra[absAngle][0].length;
-      const sumSpectrum = new Array(spectrumLen).fill(0);
-      
-      groupedSpectra[absAngle].forEach(spec => {
-        spec.forEach((val, i) => sumSpectrum[i] += val);
-      });
-      
-      averagedSpectra[absAngle] = sumSpectrum.map(v => v / spectrumCount);
-    });
-
-    return calibratedDs.freqs.map((f, i) => {
-      const point: any = { freq: f, dr: -Math.abs(calibratedDs.dr_spectrum[i]) };
-      Object.keys(averagedSpectra).forEach(absAngle => {
-        point[`a${absAngle}`] = averagedSpectra[absAngle][i];
-      });
-      return point;
-    });
-  }, [calibratedDs]);
-
   const angularChartData = useMemo(() => {
     if (!calibratedDs) return [];
     
     const expMap = new Map<number, number[]>();
-    calibratedDs.angles.forEach((ang, i) => {
+    const angles = calibratedDs.angles || [];
+    const transmissions = calibratedDs.transmissions || [];
+    
+    angles.forEach((ang, i) => {
       const absAng = Math.round(Math.abs(ang) * 10) / 10;
       if (!expMap.has(absAng)) expMap.set(absAng, []);
-      expMap.get(absAng)!.push(calibratedDs.transmissions[i]);
+      if (transmissions[i] !== undefined) {
+        expMap.get(absAng)!.push(transmissions[i]);
+      }
     });
+
+    const isPct = dashboardDimension === 'percent';
 
     const theoretical = [];
     for (let a = 0; a <= 90; a += 1) {
@@ -220,7 +278,7 @@ export default function Attenuator() {
 
       theoretical.push({
         angle: a,
-        theory: 10 * Math.log10(Math.max(tAvg, 1e-12))
+        theory: isPct ? (tAvg * 100) : (10 * Math.log10(Math.max(tAvg, 1e-12)))
       });
     }
 
@@ -229,28 +287,29 @@ export default function Attenuator() {
       let expVal: number | null = null;
       if (expVals && expVals.length > 0) {
         const avgExp = expVals.reduce((a, b) => a + b, 0) / expVals.length;
-        expVal = 10 * Math.log10(Math.max(avgExp, 1e-12));
+        expVal = isPct ? (avgExp * 100) : (10 * Math.log10(Math.max(avgExp, 1e-12)));
       }
       return { 
         ...t, 
         exp: expVal,
-        noise: calibratedDs.dynamic_range ? -Math.abs(calibratedDs.dynamic_range) : null
+        noise: isPct 
+          ? (calibratedDs.dynamic_range ? Math.pow(10, -Math.abs(calibratedDs.dynamic_range) / 10) * 100 : 0)
+          : (calibratedDs.dynamic_range ? -Math.abs(calibratedDs.dynamic_range) : null)
       };
     });
 
     return merged;
-  }, [calibratedDs]);
-
-  const lineColors: Record<string, string> = {
-    '20': '#4b5563', '30': '#ef4444', '40': '#3b82f6', '50': '#22c55e',
-    '60': '#a855f7', '70': '#f59e0b', '80': '#06b6d4', '90': '#7f1d1d'
-  };
+  }, [calibratedDs, dashboardDimension]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 min-w-[420px] transition-colors duration-300">
+    <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden">
+      <AppNavigation />
       <Header 
         onOpenSettings={() => setShowSettings(true)}
         isApp={true}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        changeLanguage={changeLanguage}
       />
       
       <main className="flex-1 flex flex-col lg:flex-row p-3 md:p-6 lg:pb-8 gap-4 md:gap-6 max-w-[1536px] w-full mx-auto min-h-[calc(100vh-73px)] transition-colors duration-300">
@@ -259,15 +318,21 @@ export default function Attenuator() {
         <div className="flex lg:hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 p-1 rounded-xl shadow-sm mb-2 shrink-0">
           <button 
             onClick={() => setActiveTab('inputs')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'inputs' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+            className={`flex-1 py-2 px-1 text-[11px] font-bold rounded-lg transition-all uppercase tracking-wider ${activeTab === 'inputs' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
           >
-            INPUTS
+            {currentLang === 'ru' ? 'Инпут' : 'Input'}
           </button>
           <button 
             onClick={() => setActiveTab('analysis')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${activeTab === 'analysis' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+            className={`flex-1 py-2 px-1 text-[11px] font-bold rounded-lg transition-all uppercase tracking-wider ${activeTab === 'analysis' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
           >
-            ANALYSIS
+            {currentLang === 'ru' ? 'Анализ' : 'Analysis'}
+          </button>
+          <button 
+            onClick={() => setActiveTab('passport')}
+            className={`flex-1 py-2 px-1 text-[11px] font-bold rounded-lg transition-all uppercase tracking-wider ${activeTab === 'passport' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+          >
+            {currentLang === 'ru' ? 'Паспорт изделия' : 'Passport'}
           </button>
         </div>
 
@@ -289,8 +354,8 @@ export default function Attenuator() {
              setStokes={setStokes}
              fullyPol={fullyPol}
              setFullyPol={setFullyPol}
-             targetMetricMode={targetMetricMode}
-             setTargetMetricMode={setTargetMetricMode}
+             parPolSubMode={parPolSubMode}
+             setParPolSubMode={setParPolSubMode}
              targetMetricValue={targetMetricValue}
              setTargetMetricValue={setTargetMetricValue}
              referenceMode={referenceMode}
@@ -303,160 +368,320 @@ export default function Attenuator() {
              setAlpha1={setAlpha1}
              alpha2={alpha2}
              setAlpha2={setAlpha2}
+             isFreqAlt={isFreqAlt}
+             setIsFreqAlt={setIsFreqAlt}
+             isIntensityAlt={isIntensityAlt}
+             setIsIntensityAlt={setIsIntensityAlt}
+             isSolverAlt={isSolverAlt}
+             setIsSolverAlt={setIsSolverAlt}
+             isManualAlt={isManualAlt}
+             setIsManualAlt={setIsManualAlt}
+             isEllipticityAlt={isEllipticityAlt}
+             setIsEllipticityAlt={setIsEllipticityAlt}
+             isAzimuthAlt={isAzimuthAlt}
+             setIsAzimuthAlt={setIsAzimuthAlt}
              onCalculateOptimizer={handleApplyOptimizer}
              onCalculateDirect={handleApplyDirect}
              disabledOptimizer={!calibratedDs}
+             angleTolerance={angleTolerance}
+             setAngleTolerance={setAngleTolerance}
+             intensityNoise={intensityNoise}
+             setIntensityNoise={setIntensityNoise}
            />
         </div>
 
         {/* Right column - Content */}
-        <motion.div 
-          layout
+        <div 
           className={clsx(
             "flex-1 flex flex-col gap-4 md:gap-6 min-w-0 min-h-0 container-query",
             activeTab === 'inputs' && "hidden lg:flex"
           )}
         >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="hidden lg:block">
+              <AppTabs 
+                tabs={[
+                  { id: 'analysis', label: currentLang === 'ru' ? 'Анализ' : 'Analysis', icon: <LayoutDashboard className="w-4 h-4" /> },
+                  { id: 'passport', label: currentLang === 'ru' ? 'Паспорт изделия' : 'Product Passport', icon: <FileText className="w-4 h-4" /> }
+                ]}
+                activeTab={activeTab === 'inputs' ? 'analysis' : activeTab}
+                onChange={(v) => setActiveTab(v as any)}
+              />
+            </div>
+            {activeTab === 'passport' && (
+              <button className="flex items-center justify-center gap-2 px-4 py-2 bg-teal hover:bg-teal-600 text-white rounded-lg text-sm font-bold transition-all shadow-sm w-full lg:w-auto">
+                <Download className="w-4 h-4" />
+                {currentLang === 'ru' ? 'СКАЧАТЬ PDF' : 'DOWNLOAD PDF'}
+              </button>
+            )}
+          </div>
+
           {error && (
             <div className="bg-red-500/10 text-red-500 dark:text-red-400 p-4 rounded-xl border border-red-500/20 text-sm font-medium">
               {error}
             </div>
           )}
 
-          {/* SPRECTRAL CHART */}
-          <div className="bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[800px]">
-             <div className="flex justify-between items-center mb-6">
-               <h2 className="text-lg font-bold text-dusty-100 dark:text-midnight-100">Spectral Attenuation Map</h2>
-               {loadingCal && <span className="text-xs font-mono text-teal animate-pulse uppercase">Recalibrating...</span>}
-             </div>
-             {chartData.length > 0 ? (
-                <div className="flex-1 w-full text-xs">
-                  <div className="w-full h-full relative" style={{ minHeight: '300px' }}>
-                    <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
-                      <XAxis dataKey="freq" type="number" domain={[0.05, 2.0]} ticks={[0.1, 0.3, 0.5, 0.7, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Frequency (THz)', position: 'insideBottom', offset: -15, fontSize: 11, fill: 'currentColor' }} />
-                      <YAxis domain={[-70, 5]} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Attenuation (dB)', angle: -90, position: 'insideLeft', fontSize: 11, fill: 'currentColor' }} />
-                      <RechartsTooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px', fontSize: '12px' }} />
-                      <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '15px', fontSize: '11px', color: '#9ca3af' }} iconType="circle" />
-                      
-                      <ReferenceArea x1={Math.max(0, freqTarget - freqBandwidth/2)} x2={freqTarget + freqBandwidth/2} fill="#2dd4bf" fillOpacity={0.1} />
-                      <ReferenceLine x={freqTarget} stroke="#2dd4bf" strokeDasharray="3 3" />
-
-                      {Array.from(new Set(Object.keys(calibratedDs?.spectra || {}).map(a => Math.abs(parseFloat(a)).toString()))).sort((a, b) => parseFloat(a) - parseFloat(b)).map(angle => (
-                         <Line key={angle} type="monotone" dataKey={`a${angle}`} stroke={lineColors[angle] || '#9ca3af'} name={`${angle}°`} dot={false} isAnimationActive={false} strokeWidth={2} />
-                      ))}
-                      <Line type="monotone" dataKey="dr" stroke="#64748b" name="Dyn. Range" strokeDasharray="4 4" dot={false} isAnimationActive={false} strokeWidth={1} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-                </div>
-             ) : (
-                <div className="flex-1 flex items-center justify-center text-sm font-mono text-dusty-500 dark:text-midnight-500 uppercase tracking-widest text-center px-4">
-                  Calibration Data Not Available
-                </div>
-             )}
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6">
-            {/* ANGULAR DEPENDENCE CHART */}
-            <div className="bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[350px]">
-              <div className="mb-6">
-                <h2 className="text-lg font-bold text-dusty-100 dark:text-midnight-100">Angular Transmission Model</h2>
-                <p className="text-xs text-dusty-400 dark:text-midnight-400 mt-1">Malus law fit vs exp data at {freqTarget.toFixed(2)} THz</p>
+          {/* DASHBOARD TAB */}
+          {(activeTab === 'analysis' || activeTab === 'inputs') && (
+            <div className="flex flex-col gap-6">
+              {/* CURRENT PERFORMANCE CARDS */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <AppStatCard 
+                  title="Current Max Trans." 
+                  value={dashboardMetrics.tp.toFixed(4)} 
+                  description={`At ${freqTarget.toFixed(2)} THz`}
+                  className="bg-dusty-800 dark:bg-midnight-800 border-dusty-700 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100"
+                  valueClassName="text-teal"
+                />
+                <AppStatCard 
+                  title="Extinction Ratio" 
+                  value={dashboardMetrics.er.toExponential(1)} 
+                  description="Polarization contrast"
+                  className="bg-dusty-800 dark:bg-midnight-800 border-dusty-700 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100"
+                  valueClassName="text-teal"
+                />
+                <AppStatCard 
+                  title="Current Min Trans." 
+                  value={dashboardMetrics.ts.toExponential(2)} 
+                  description="Crossed state leak"
+                  className="bg-dusty-800 dark:bg-midnight-800 border-dusty-700 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100"
+                  valueClassName="text-teal"
+                />
+                <AppStatCard 
+                  title="Dyn. Range" 
+                  value={dashboardMetrics.dr.toFixed(1)} 
+                  unit="dB"
+                  description="At current bandwidth"
+                  className="bg-dusty-800 dark:bg-midnight-800 border-dusty-700 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100"
+                  valueClassName="text-teal"
+                />
               </div>
-              {angularChartData.length > 0 ? (
-                 <div className="flex-1 w-full text-xs">
-                   <div className="w-full h-full relative" style={{ minHeight: '200px' }}>
-                     <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                       <LineChart data={angularChartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-                       <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
-                       <XAxis dataKey="angle" type="number" domain={[0, 90]} ticks={[0, 15, 30, 45, 60, 75, 90]} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Absolute Angle (°)', position: 'insideBottom', offset: -15, fontSize: 11, fill: 'currentColor' }} />
-                       <YAxis domain={['auto', 'auto']} stroke="currentColor" className="text-dusty-400" tick={{fontSize: 10}} label={{ value: 'Transmission (dB)', angle: -90, position: 'insideLeft', fontSize: 11, fill: 'currentColor' }} />
-                       <RechartsTooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px', fontSize: '12px' }} />
-                       <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '15px', fontSize: '11px', color: '#9ca3af' }} iconType="circle" />
-                       
-                       <Line type="monotone" dataKey="theory" stroke="#2dd4bf" name="Theoretical Model" dot={false} isAnimationActive={false} strokeWidth={2.5} />
-                       <Line type="monotone" dataKey="exp" stroke="#ef4444" name="Experimental Data" strokeWidth={0} dot={{ r: 4, fill: '#ef4444', stroke: '#1e293b', strokeWidth: 1.5 }} isAnimationActive={false} legendType="circle" />
-                       <Line type="monotone" dataKey="noise" stroke="#64748b" name="System Floor" strokeDasharray="4 4" dot={false} isAnimationActive={false} strokeWidth={1} />
-                     </LineChart>
-                   </ResponsiveContainer>
-                 </div>
-                </div>
-              ) : (
-                <div className="flex-1 flex items-center justify-center text-sm font-mono text-dusty-500 dark:text-midnight-500 uppercase tracking-widest text-center px-4">
-                  No Angular Data
-                </div>
-              )}
-            </div>
 
-            {/* RESULTS AND STATS */}
-            <div className="flex flex-col gap-4 md:gap-6 min-h-[350px]">
-              {calibratedDs && (
-                <div className="bg-dusty-800 dark:bg-midnight-800 p-5 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex-1">
-                  <h3 className="text-[10px] font-bold text-dusty-400 uppercase tracking-widest mb-4">Calibration Core Residuals</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1">
-                       <span className="text-[10px] font-bold text-dusty-400 uppercase tracking-tighter">Intrinsic Tp</span>
-                       <span className="text-xl font-mono text-teal">{calibratedDs.tp.toFixed(4)}</span>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                       <span className="text-[10px] font-bold text-dusty-400 uppercase tracking-tighter">Extinction Ts</span>
-                       <span className="text-xl font-mono text-teal">{calibratedDs.ts.toExponential(2)}</span>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                       <span className="text-[10px] font-bold text-dusty-400 uppercase tracking-tighter">Offset &alpha;₀</span>
-                       <span className="text-xl font-mono text-teal">{calibratedDs.alpha0.toFixed(2)}&deg;</span>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                       <span className="text-[10px] font-bold text-dusty-400 uppercase tracking-tighter">Peak DR</span>
-                       <span className="text-xl font-mono text-teal">{calibratedDs.dynamic_range?.toFixed(1) || 'N/A'} <span className="text-[10px]">dB</span></span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {applyResult && (
-                <div className="bg-teal/5 dark:bg-teal/10 p-5 rounded-xl border border-teal/20 shadow-sm flex-1 animate-in fade-in zoom-in-95 duration-300">
-                  <div className="flex justify-between items-center mb-4">
-                     <h3 className="text-[10px] font-bold text-teal uppercase tracking-widest">Inverse Solution Found</h3>
-                     <div className="px-1.5 py-0.5 bg-teal/20 text-teal rounded text-[9px] font-black border border-teal/30 tracking-widest">SUCCESS</div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 text-sm font-mono text-teal">
-                    <div className="flex flex-col p-3 bg-teal/5 rounded-lg border border-teal/10">
-                      <span className="text-[9px] text-teal/70 uppercase font-bold tracking-widest mb-1">Rotator 1</span>
-                      <span className="text-2xl font-bold">{applyResult.alpha1.toFixed(2)}&deg;</span>
-                    </div>
-                    <div className="flex flex-col p-3 bg-teal/5 rounded-lg border border-teal/10">
-                      <span className="text-[9px] text-teal/70 uppercase font-bold tracking-widest mb-1">Rotator 2</span>
-                      <span className="text-2xl font-bold">{applyResult.alpha2.toFixed(2)}&deg;</span>
-                    </div>
-                    <div className="col-span-2 flex flex-col p-3 bg-teal/5 rounded-lg border border-teal/10">
-                      <span className="text-[9px] text-teal/70 uppercase font-bold tracking-widest mb-1">Achieved Absolute Intensity</span>
-                      <div className="flex items-baseline gap-2">
-                         <span className="text-2xl font-bold">{applyResult.actual_intensity.toFixed(4)}</span>
-                         <span className="text-[10px] text-teal/50">goal: {applyResult.goal_intensity?.toFixed(4)}</span>
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                 {/* MALUS LAW CHART */}
+                 <div className="xl:col-span-2 bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[400px]">
+                    <div className="flex justify-between items-center mb-6">
+                      <div className="flex flex-col gap-1">
+                        <h2 className="text-lg font-bold text-dusty-100 dark:text-midnight-100">Malus Law Performance</h2>
+                        <span className="text-[10px] text-dusty-400 font-mono">
+                          Scale: {dashboardDimension === 'percent' ? 'Transmission (%)' : 'Attenuation (dB)'}
+                        </span>
                       </div>
-                      <p className="text-[9px] text-teal/60 mt-1">Err: {Math.abs(applyResult.actual_intensity - (applyResult.goal_intensity || 0)).toExponential(2)}</p>
+                      <div className="flex items-center gap-2 px-3 py-1 bg-dusty-700 rounded-full text-[10px] font-mono text-dusty-400">
+                        INPUT α₁: {alpha1.toFixed(1)}°
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
+                    <div className="flex-1 w-full text-xs">
+                       <ResponsiveContainer width="100%" height="100%">
+                         <LineChart data={angularChartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                           <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10" vertical={false} />
+                           <XAxis dataKey="angle" type="number" domain={[0, 90]} ticks={[0, 15, 30, 45, 60, 75, 90]} stroke="currentColor" tick={{fontSize: 10}} className="text-dusty-400" />
+                           <YAxis 
+                             domain={dashboardDimension === 'percent' ? [0, 100] : [-60, 0]} 
+                             stroke="currentColor" 
+                             tick={{fontSize: 10}} 
+                             className="text-dusty-400" 
+                             unit={dashboardDimension === 'percent' ? "%" : " dB"}
+                           />
+                           <RechartsTooltip 
+                             contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', borderRadius: '8px' }}
+                             labelFormatter={(label) => `Angle: ${label}°`}
+                             formatter={(value: any) => [`${Number(value).toFixed(2)}${dashboardDimension === 'percent' ? '%' : ' dB'}`, 'Power Ratio']}
+                           />
+                           <ReferenceLine x={Math.abs(alpha1) % 90} stroke="#2dd4bf" strokeWidth={2} label={{ value: 'CURRENT', position: 'top', fill: '#2dd4bf', fontSize: 10 }} />
+                           <Line type="monotone" dataKey="theory" stroke="#2dd4bf" strokeWidth={2} dot={false} isAnimationActive={false} />
+                           <Line type="monotone" dataKey="exp" stroke="#ef4444" strokeWidth={0} dot={{ r: 3 }} isAnimationActive={false} />
+                         </LineChart>
+                       </ResponsiveContainer>
+                    </div>
+                 </div>
 
-              <DeploymentEstimator calibratedDs={calibratedDs} />
+                 {/* OUTPUT CHARACTERISTICS */}
+                 <div className="flex flex-col gap-4">
+                    <div className="bg-teal/5 dark:bg-teal/10 p-5 rounded-xl border border-teal/20 shadow-sm flex flex-col gap-4">
+                       <div className="flex justify-between items-center pb-2 border-b border-teal/10">
+                          <h3 className="text-[10px] font-bold text-teal uppercase tracking-widest">Output Beam State</h3>
+                          <div className="flex bg-teal/10 rounded-lg p-0.5 border border-teal/20 text-[9px] font-mono shrink-0">
+                            <button 
+                              onClick={() => setDashboardDimension('percent')}
+                              className={clsx(
+                                "px-2.5 py-1 rounded-md transition-all font-bold",
+                                dashboardDimension === 'percent' ? "bg-teal text-white shadow" : "text-teal/60 hover:text-teal"
+                              )}
+                            >
+                              %
+                            </button>
+                            <button 
+                              onClick={() => setDashboardDimension('db')}
+                              className={clsx(
+                                "px-2.5 py-1 rounded-md transition-all font-bold",
+                                dashboardDimension === 'db' ? "bg-teal text-white shadow" : "text-teal/60 hover:text-teal"
+                              )}
+                            >
+                              dB
+                            </button>
+                          </div>
+                       </div>
+                       
+                       <div className="space-y-4">
+                          <div className="flex flex-col border-b border-teal/10 pb-2">
+                             <div className="flex justify-between items-end">
+                                <span className="text-[9px] text-teal/70 uppercase">
+                                   {dashboardDimension === 'percent' ? 'Transmission (Power)' : 'Attenuation (dB)'}
+                                </span>
+                                <span className="text-[9px] text-teal/40 font-mono uppercase bg-teal/5 px-2 py-0.5 rounded border border-teal/10">
+                                   ± live uncertainty
+                                </span>
+                             </div>
+                             
+                             {dashboardDimension === 'percent' ? (
+                                <div className="flex flex-col mt-1">
+                                   <div className="flex items-baseline gap-2">
+                                      <span className="text-3xl font-mono font-bold text-teal">
+                                         {((applyResult?.actual_intensity ?? 0) * 100).toFixed(2)} %
+                                      </span>
+                                      <span className="text-xs font-mono font-bold text-teal/80">
+                                         ± {((liveUncertainty?.totalError ?? 0) * 100).toFixed(2)} %
+                                      </span>
+                                   </div>
+                                   <div className="text-[10px] font-mono text-teal/60 mt-0.5">
+                                      Interval: [{((liveUncertainty?.minIntensity ?? 0) * 100).toFixed(2)}% — {((liveUncertainty?.maxIntensity ?? 0) * 100).toFixed(2)}%]
+                                   </div>
+                                </div>
+                             ) : (
+                                <div className="flex flex-col mt-1">
+                                   <div className="flex items-baseline gap-2">
+                                      <span className="text-3xl font-mono font-bold text-teal">
+                                         {liveUncertainty ? liveUncertainty.dbValue.toFixed(2) : '-0.0'} dB
+                                      </span>
+                                      <span className="text-xs font-mono font-bold text-teal/80">
+                                         ± {liveUncertainty ? liveUncertainty.dbError.toFixed(2) : '0.0'} dB
+                                      </span>
+                                   </div>
+                                   <div className="text-[10px] font-mono text-teal/60 mt-0.5">
+                                      Interval: [{liveUncertainty ? (liveUncertainty.dbValue - liveUncertainty.dbError).toFixed(2) : '-0.0'} dB — {liveUncertainty ? (liveUncertainty.dbValue + liveUncertainty.dbError).toFixed(2) : '-0.0'} dB]
+                                   </div>
+                                </div>
+                             )}
+                          </div>
+
+                          <div className="flex flex-col border-b border-teal/10 pb-2">
+                             <span className="text-[9px] text-teal/70 uppercase">Output Intensity (Normalized)</span>
+                             <div className="flex items-baseline gap-2 mt-1">
+                                <span className="text-xl font-mono font-bold text-teal">
+                                   {(applyResult?.actual_intensity ?? 0).toFixed(5)}
+                                </span>
+                                <span className="text-xs font-mono text-teal/80">
+                                   ± {(liveUncertainty?.totalError ?? 0).toFixed(5)}
+                                </span>
+                             </div>
+                             <div className="text-[9px] font-mono text-teal/60 mt-0.5">
+                                Bounds: [{(liveUncertainty?.minIntensity ?? 0).toFixed(5)} — {(liveUncertainty?.maxIntensity ?? 0).toFixed(5)}]
+                             </div>
+                          </div>
+
+                          <div className="flex flex-col">
+                             <span className="text-[9px] text-teal/70 uppercase mb-1">Output Azimuth</span>
+                             <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-full border-2 border-teal/30 relative overflow-hidden flex items-center justify-center">
+                                   <motion.div 
+                                      className="absolute w-full h-[1px] bg-teal"
+                                      animate={{ rotate: -(alpha2 || 0) }}
+                                      transition={{ type: "spring", stiffness: 100 }}
+                                   />
+                                </div>
+                                <div className="flex flex-col">
+                                   <span className="text-2xl font-mono font-bold text-teal">
+                                      {(alpha2 || 0).toFixed(1)}°
+                                   </span>
+                                   <span className="text-[9px] font-mono text-teal/50">
+                                      locked to target ± {angleTolerance}°
+                                   </span>
+                                </div>
+                             </div>
+                          </div>
+
+                          {liveUncertainty && liveUncertainty.errorPercent > 10 && (
+                            <div className="p-2.5 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-lg text-[10px] space-y-0.5 leading-snug animate-in fade-in">
+                              <span className="font-bold uppercase tracking-wider block">High Sensitivity Alert:</span>
+                              <p>At current parameters, rotation mechanical error (±{angleTolerance}°) generates a substantial (±{liveUncertainty.errorPercent.toFixed(1)}%) relative output variation. High precision stages are highly recommended.</p>
+                            </div>
+                          )}
+                       </div>
+                    </div>
+
+                    <div className="bg-dusty-800 p-5 rounded-xl border border-dusty-700 flex-1">
+                       <h3 className="text-[10px] font-bold text-dusty-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                         <Info className="w-3 h-3" />
+                         Device Identification
+                       </h3>
+                       <div className="space-y-2">
+                         <div className="flex justify-between text-[11px]">
+                           <span className="text-dusty-500">Model:</span>
+                           <span className="text-dusty-200">{hwSpec.model}</span>
+                         </div>
+                         <div className="flex justify-between text-[11px]">
+                           <span className="text-dusty-500">S/N:</span>
+                           <span className="text-dusty-200 font-mono">{hwSpec.serial_number}</span>
+                         </div>
+                         <div className="flex justify-between text-[11px]">
+                           <span className="text-dusty-500">Aperture:</span>
+                           <span className="text-dusty-200">{hwSpec.clear_aperture}</span>
+                         </div>
+                       </div>
+                    </div>
+                 </div>
+              </div>
             </div>
-          </div>
-        </motion.div>
+          )}
+
+          {/* PASSPORT TAB */}
+          {activeTab === 'passport' && (
+            <div className="flex flex-col gap-6 mb-8">
+              <AttenuatorPassportPanel 
+                calibratedDs={calibratedDs}
+                loadingCal={loadingCal}
+                freqTarget={freqTarget}
+                freqBandwidth={freqBandwidth}
+                isFreqAlt={isFreqAlt}
+                licenseKey={licenseKey}
+              />
+            </div>
+          )}
+
+
+        </div>
       </main>
 
       {/* Settings Modal */}
       {showSettings && (
         <AttenuatorSettingsPanel
           noiseMethod={noiseMethod}
+          licenseKey={licenseKey}
           onChange={(updates) => {
             if (updates.noiseMethod !== undefined) setNoiseMethod(updates.noiseMethod);
+            if (updates.licenseKey !== undefined) {
+              const trimmed = updates.licenseKey.trim();
+              setLicenseKey(trimmed || 'demo');
+              localStorage.setItem('tydex_license_key', trimmed || 'demo');
+              
+              // update state cache
+              const appState = localStorage.getItem('appState_v1') || '{}';
+              try {
+                const parsed = JSON.parse(appState);
+                parsed.licenseKey = trimmed || 'demo';
+                parsed.proModeEnabled = trimmed !== 'demo' && trimmed !== '';
+                localStorage.setItem('appState_v1', JSON.stringify(parsed));
+              } catch (e) {
+                console.warn('Failed syncing app state cache', e);
+              }
+            }
           }}
           onClose={() => setShowSettings(false)}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          changeLanguage={changeLanguage}
         />
       )}
     </div>

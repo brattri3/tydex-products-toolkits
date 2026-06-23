@@ -105,12 +105,12 @@ export const InputPanel: React.FC<InputPanelProps> = ({ state, onChange, onCalcu
   };
 
   return (
-    <div className="w-full max-w-[450px] md:max-w-[480px] lg:max-w-none lg:w-96 min-w-[400px] mx-auto lg:mx-0 flex-shrink-0 bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm p-4 flex flex-col gap-4 overflow-y-auto max-h-full transition-colors duration-300">
+    <div className="w-full max-w-[450px] md:max-w-[480px] lg:max-w-none lg:w-96 mx-auto lg:mx-0 flex-shrink-0 bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm p-4 flex flex-col gap-4 overflow-y-auto max-h-full transition-colors duration-300">
       
       {/* Input State Section */}
       <section className="flex flex-col gap-2">
         <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm border-b border-dusty-600 dark:border-midnight-600 pb-1.5">{t('lbl_input_state')}</h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <AppInput 
             label={t('lbl_az_deg') || "Azimuth"} 
             value={state.inputAzimuth} 
@@ -159,7 +159,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ state, onChange, onCalcu
       {/* Target Polarization Section */}
       <section className="flex flex-col gap-2">
         <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm border-b border-dusty-600 dark:border-midnight-600 pb-1.5">{t('lbl_target_pol')}</h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <AppDualInput 
             label={t('lbl_az_deg') || "Azimuth"} 
             value={state.targetAzimuth} 
@@ -214,7 +214,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ state, onChange, onCalcu
           ]} 
         />
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <AppInput 
             label={isAchromatic 
               ? (state.displayUnit === 'thz' ? t('lbl_start_thz') : t('lbl_start_wl')) 
@@ -274,7 +274,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ state, onChange, onCalcu
           <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm">{t('lbl_plate_orientations')}</h3>
           {state.autoRecalculate && <span className="text-[10px] font-bold tracking-wider uppercase text-teal bg-teal/10 px-1.5 py-0.5 rounded">Real-time</span>}
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {state.angles.map((angle, i) => (
             <AppInput 
               key={i}

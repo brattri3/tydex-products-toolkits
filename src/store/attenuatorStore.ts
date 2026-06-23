@@ -61,7 +61,7 @@ export const useAttenuatorStore = create<AttenuatorStoreState>((set) => ({
   stokes: { s0: 1, s1: 0, s2: 0, s3: 0.5 },
   
   targetMetricMode: 'transmission',
-  targetMetricValue: 50,
+  targetMetricValue: -10,
   referenceMode: 'input',
   detectorType: 'sensitive',
   targetOutputAzimuth: 0,

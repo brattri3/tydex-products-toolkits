@@ -217,7 +217,8 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
           setLoadingReachability(false);
        });
     }
-  }, [activeTab, reachKey, state.inputAzimuth, state.inputEllipticity, state.wlStart, state.wlEnd, state.displayUnit, state.enablePoincare]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, reachKey, state.inputAzimuth, state.inputEllipticity, state.wlStart, state.wlEnd, state.displayUnit, state.enablePoincare, state.optMode, state.reachabilityPts]);
 
 const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => {
     if (val === null || val === undefined) return val;
@@ -238,7 +239,7 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
         setXDomain([Math.min(...vals), Math.max(...vals)]);
       }
     }
-  }, [resetZoomTrigger]); // Omit result from deps to act purely as an event
+  }, [resetZoomTrigger, result, state.displayUnit]); // Act as an event, but require context for unit/data
 
   useEffect(() => {
     if (result && result.plots.wavelengths.length > 0) {
@@ -253,6 +254,7 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
         setXDomain([min, max]);
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, state.displayUnit]);
 
   const tabs = [
@@ -359,7 +361,7 @@ const wrapAngle = (val: number | null | undefined, mode: '-90_90' | '0_180') => 
 
       return d;
     });
-  }, [result, state.displayUnit, azRangeMode, eoaRangeMode, state.showExperimentalOverlay, state.experimentalData]);
+  }, [result, state.displayUnit, azRangeMode, eoaRangeMode, state.showExperimentalOverlay, state.experimentalData, state.expAzimuthFlip, state.expAzimuthOffset, state.expAzimuthUnfold]);
 
   const isMono = state.optMode === 'mono';
 

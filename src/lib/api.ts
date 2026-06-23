@@ -45,6 +45,67 @@ export async function apiRequest<T>(
     if (url.includes('/api/reachability')) {
        return { points: [[0, 0, 0], [1, 0, 0], [0, 1, 0]] } as any;
     }
+    if (url.includes('/api/attenuator/calibrate')) {
+      const b = options.body || {};
+      const serial = b.serial || 'demo';
+      
+      let tp = 0.95;
+      let ts = 0.005;
+      let alpha0 = 0.2;
+      let freqs = [0.1, 0.5, 1.0, 1.5, 2.0];
+      let dr_spectrum = [-50, -55, -60, -65, -70];
+      let spectra: Record<string, number[]> = {
+        "0": [0, -0.5, -1, -2, -3],
+        "45": [-3, -4, -6, -10, -15],
+        "90": [-30, -35, -40, -45, -50]
+      };
+
+      if (serial === 'TYDEX-TGC-MW-85') {
+        tp = 0.925;
+        ts = 0.0001;
+        alpha0 = 0.12;
+        freqs = [0.1, 0.2, 0.3, 0.4, 0.5];
+        dr_spectrum = [-40, -42, -44, -45, -46];
+        spectra = {
+          "0": [0, -0.1, -0.2, -0.3, -0.34],
+          "45": [-3.1, -3.2, -3.3, -3.4, -3.5],
+          "90": [-40, -42, -44, -45, -46]
+        };
+      } else if (serial === 'TYDEX-TGC-THZ-51') {
+        tp = 0.782;
+        ts = 0.0003;
+        alpha0 = 0.08;
+        freqs = [0.1, 0.5, 1.0, 1.5, 2.0];
+        dr_spectrum = [-38, -40, -42, -45, -48];
+        spectra = {
+          "0": [0, -0.3, -0.7, -1.0, -1.08],
+          "45": [-3.5, -4.0, -4.5, -5.0, -5.5],
+          "90": [-38, -40, -42, -45, -48]
+        };
+      } else if (serial === 'TYDEX-TGC-IR-38') {
+        tp = 0.848;
+        ts = 0.001;
+        alpha0 = 0.05;
+        freqs = [0.1, 1.0, 5.0, 10.0, 15.0];
+        dr_spectrum = [-35, -36, -37, -38, -40];
+        spectra = {
+          "0": [0, -0.1, -0.4, -0.6, -0.72],
+          "45": [-3.2, -3.4, -3.8, -4.0, -4.2],
+          "90": [-35, -36, -37, -38, -40]
+        };
+      }
+
+      return {
+        angles: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+        transmissions: [tp, tp * 0.95, tp * 0.85, tp * 0.7, tp * 0.5, tp * 0.3, tp * 0.15, tp * 0.05, tp * 0.01, ts],
+        tp,
+        ts,
+        alpha0,
+        freqs,
+        spectra,
+        dr_spectrum
+      } as any;
+    }
     return { message: "Mock response", data: [] } as any;
   }
   

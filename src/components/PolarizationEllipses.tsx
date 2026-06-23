@@ -108,7 +108,6 @@ export const PolarizationEllipses = React.memo<PolarizationEllipsesProps>(
         if (optMode === "achromatic") {
           // Draw family of ellipses
           const wlsArray = spectralData.wavelengths;
-          const isThz = displayUnit === "thz";
           const displayVals = wlsArray.map((w) => (isThz ? 299.792458 / w : w));
 
           const azs = spectralData.azimuth;
