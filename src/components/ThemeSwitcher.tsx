@@ -10,7 +10,7 @@ export const ThemeSwitcher = () => {
   });
 
   const toggleTheme = () => {
-    setTheme(prev => {
+    setTheme((prev) => {
       const newTheme = prev === 'light' ? 'dark' : 'light';
       if (newTheme === 'dark') {
         document.documentElement.classList.add('dark');
@@ -24,7 +24,7 @@ export const ThemeSwitcher = () => {
   };
 
   return (
-    <button 
+    <button
       onClick={toggleTheme}
       className="p-1.5 text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100 bg-dusty-700 dark:bg-midnight-700 hover:bg-dusty-600 dark:hover:bg-midnight-600 rounded-md transition-colors shadow-sm"
       title="Toggle Theme"

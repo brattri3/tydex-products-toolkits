@@ -1,4 +1,10 @@
-import { CalculationResult, SpectralData, UncertaintyData, AppMetrics, ReachabilityResponse } from '../types';
+import {
+  CalculationResult,
+  SpectralData,
+  UncertaintyData,
+  AppMetrics,
+  ReachabilityResponse,
+} from '../types';
 
 export class ReachabilityResponseModel implements ReachabilityResponse {
   points: number[][]; // [x, y, z][]
@@ -50,7 +56,7 @@ export class CalculationResultModel implements CalculationResult {
       bandwidth_ell: 0,
       stability_index: 0,
       avg_purity: 0,
-      merit_function: 0
+      merit_function: 0,
     };
     this.plots = new SpectralDataModel(data.plots);
     this.uncertainty = data.uncertainty;

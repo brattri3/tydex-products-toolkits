@@ -1,40 +1,44 @@
 from __future__ import annotations
+
 import numpy as np
+
 try:
     from numpy.typing import NDArray
 except ImportError:
     NDArray = np.ndarray
-from concurrent.futures import ProcessPoolExecutor
-from functools import partial
 import atexit
 import os
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 
-from ..stokes import jones_to_stokes, get_params_from_stokes
+from ..jones import calculate_eoa, calculate_retardation, get_system_matrix
 from ..models import OptimizationTask
-from ..jones import get_system_matrix, calculate_retardation, calculate_eoa
+from ..stokes import get_params_from_stokes, jones_to_stokes
 
 # Глобальный пул для повторного использования
 cpu_count = os.cpu_count() or 4
 _worker_pool = ProcessPoolExecutor(max_workers=max(1, cpu_count // 2))
 
+
 @atexit.register
 def _cleanup_pool():
     _worker_pool.shutdown(wait=True)
+
 
 MAX_BOOTSTRAP_MEMORY_MB = 500
 
 
 def _bootstrap_worker(
-        noise_vector: NDArray,
-        angles_deg: NDArray,
-        thicknesses: NDArray,
-        v_in: NDArray,
-        sparse_wl: NDArray,
-        dn_sparse: NDArray
+    noise_vector: NDArray,
+    angles_deg: NDArray,
+    thicknesses: NDArray,
+    v_in: NDArray,
+    sparse_wl: NDArray,
+    dn_sparse: NDArray,
 ) -> NDArray:
     """
     Воркер для одной итерации Bootstrap.
-    
+
     Полностью векторизован: рассчитывает физику для всего спектра за один проход NumPy.
 
     Parameters
@@ -64,7 +68,7 @@ def _bootstrap_worker(
     m_stack = get_system_matrix(thicknesses, perturbed_rad, sparse_wl, dn_precalc=dn_sparse)
 
     # 1. Параметры выходного вектора (Stokes)
-    v_out_stack = np.einsum('nij,j->ni', m_stack, v_in)
+    v_out_stack = np.einsum("nij,j->ni", m_stack, v_in)
     stokes_stack = jones_to_stokes(v_out_stack)
     az_arr, ell_arr = get_params_from_stokes(stokes_stack)
 
@@ -77,12 +81,12 @@ def _bootstrap_worker(
 
 
 def calculate_bootstrap_uncertainty(
-        angles_deg: NDArray,
-        task: OptimizationTask,
-        wl_grid: NDArray,
-        n_iterations: int = 100,
-        angle_error: float = 0.5,
-        n_sparse: int = 20
+    angles_deg: NDArray,
+    task: OptimizationTask,
+    wl_grid: NDArray,
+    n_iterations: int = 100,
+    angle_error: float = 0.5,
+    n_sparse: int = 20,
 ) -> dict:
     """
     Параллельный статистический анализ (метод Монте-Карло).
@@ -109,8 +113,8 @@ def calculate_bootstrap_uncertainty(
     Returns
     -------
     dict
-        Словарь словарей. Содержит массив длин волн ("wl"), 
-        а также доверительные интервалы ("min", "max" 5-го и 95-го процентиля) 
+        Словарь словарей. Содержит массив длин волн ("wl"),
+        а также доверительные интервалы ("min", "max" 5-го и 95-го процентиля)
         для ключей "ellipticity", "azimuth", "retardation" и "eoa".
     """
     # 0. Оценка памяти для предотвращения OOM
@@ -127,12 +131,11 @@ def calculate_bootstrap_uncertainty(
 
     # ... Generation
     noise_matrix = np.random.uniform(
-        -angle_error,
-        angle_error,
-        size=(n_iterations, len(angles_deg))
+        -angle_error, angle_error, size=(n_iterations, len(angles_deg))
     )
 
     from ..materials import get_birefringence
+
     dn_sparse = get_birefringence(sparse_wl)
 
     worker_func = partial(
@@ -141,7 +144,7 @@ def calculate_bootstrap_uncertainty(
         thicknesses=task.thicknesses_um,
         v_in=task.v_in_jones,
         sparse_wl=sparse_wl,
-        dn_sparse=dn_sparse
+        dn_sparse=dn_sparse,
     )
 
     # Используем глобальный ProcessPoolExecutor для переиспользования воркеров
@@ -160,7 +163,7 @@ def calculate_bootstrap_uncertainty(
         data_slice = combined_results[idx]  # (n_sparse, n_iterations)
         p5 = np.percentile(data_slice, 5, axis=1)
         p95 = np.percentile(data_slice, 95, axis=1)
-        
+
         # Интерполяция к исходной сетке wl_grid
         bounds[key] = {
             "min": np.interp(wl_grid, sparse_wl, p5).tolist(),

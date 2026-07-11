@@ -1,14 +1,19 @@
 from __future__ import annotations
-import numpy as np
+
 import time
+
+import numpy as np
+
 from .logger import logger
+
 try:
     from numpy.typing import NDArray
 except ImportError:
     NDArray = np.ndarray
 from scipy.optimize import differential_evolution
+
 from .models import OptimizationTask, SolverConfig
-from .objectives import loss_transformation, loss_component
+from .objectives import loss_component, loss_transformation
 
 
 class PolarizationSolver:
@@ -33,10 +38,9 @@ class PolarizationSolver:
         self.task = task
         self.config = config
 
-    def solve(self,
-              intent: str = "transform",
-              workers: int = -1,
-              seed: int | None = 42) -> tuple[NDArray, float, str, dict]:
+    def solve(
+        self, intent: str = "transform", workers: int = -1, seed: int | None = 42
+    ) -> tuple[NDArray, float, str, dict]:
         """
         Запускает процесс глобальной оптимизации.
 
@@ -67,16 +71,16 @@ class PolarizationSolver:
 
         # Запуск дифференциальной эволюции
         start_time = time.perf_counter()
-        
+
         # Адаптивные настройки для ускорения монохромата
         n_plates = len(self.task.thicknesses_um)
         is_mono = len(self.task.wavelengths_um) == 1
-        
-        # Для N пластин popsize=15 дает 15*N особей. 
+
+        # Для N пластин popsize=15 дает 15*N особей.
         # Монохромату достаточно 10*N для гарантированного нахождения экстремума.
         pop_mult = 10 if is_mono else 15
         max_it = 250 if is_mono else 500
-        
+
         obj_strings = [f"{o.__class__.__name__}(w={o.weight})" for o in self.config.objectives]
         logger.info(
             f"Starting optimization: intent={intent}, popsize={pop_mult}, "
@@ -85,7 +89,7 @@ class PolarizationSolver:
         )
         if self.config.use_flatness:
             logger.info(f"  [Penalty] SpectralFlatnessObjective(w={self.config.flatness_weight})")
-        if getattr(self.config, 'use_robustness', False):
+        if getattr(self.config, "use_robustness", False):
             logger.info(f"  [Penalty] RobustnessObjective(w={self.config.robustness_weight})")
 
         result = differential_evolution(
@@ -100,24 +104,33 @@ class PolarizationSolver:
             maxiter=max_it,
             polish=True,
             workers=workers,
-            seed=seed
+            seed=seed,
         )
 
         duration = time.perf_counter() - start_time
         best_angles = np.array(result.x, dtype=np.float64)
         # Физическое ограничение точности
-        best_angles = np.round(best_angles, decimals=self.config.angle_precision_decimals if hasattr(self.config, 'angle_precision_decimals') else 3)
-        
-        status = str(result.message if hasattr(result, 'message') else "Success")
+        best_angles = np.round(
+            best_angles,
+            decimals=self.config.angle_precision_decimals
+            if hasattr(self.config, "angle_precision_decimals")
+            else 3,
+        )
+
+        status = str(result.message if hasattr(result, "message") else "Success")
         if status == "Optimization terminated successfully.":
-            status = "Success" # Normalize common scipy message for cleaner UI
-            
+            status = "Success"  # Normalize common scipy message for cleaner UI
+
         # Вычисляем достигнутые параметры на центральной длине волны (или первой в списке)
         from .analysis.metrics import get_state_at_wavelength
-        v_out_best = get_state_at_wavelength(best_angles, self.task, self.task.wavelengths_um[len(self.task.wavelengths_um)//2])
-        from .stokes import jones_to_stokes, get_params_from_stokes
+
+        v_out_best = get_state_at_wavelength(
+            best_angles, self.task, self.task.wavelengths_um[len(self.task.wavelengths_um) // 2]
+        )
+        from .stokes import get_params_from_stokes, jones_to_stokes
+
         achieved_az, achieved_ell = get_params_from_stokes(jones_to_stokes(v_out_best))
-        
+
         # Предупреждение о физической недостижимости
         if result.fun > 0.05:
             logger.warning(
@@ -134,15 +147,12 @@ class PolarizationSolver:
             "success": bool(result.success),
             "termination_why": status,
             "final_loss": float(result.fun),
-            "achieved": {
-                "az": float(achieved_az),
-                "ell": float(achieved_ell)
-            },
+            "achieved": {"az": float(achieved_az), "ell": float(achieved_ell)},
             "input_params": {
                 "intent": intent,
                 "target_az": float(self.task.target_azimuth_deg),
                 "target_ell": float(self.task.target_ellipticity),
-            }
+            },
         }
 
         logger.info(
@@ -151,17 +161,12 @@ class PolarizationSolver:
             f"Min Loss: {result.fun:.6f}. Result Angles: {best_angles.tolist()}"
         )
 
-        return (
-            best_angles,
-            float(result.fun),
-            status,
-            metadata
-        )
+        return (best_angles, float(result.fun), status, metadata)
 
     def update_config(self, new_config: SolverConfig) -> None:
         """
         Обновляет веса оптимизатора без пересоздания экземпляра солвера.
-        
+
         Полезно при динамической смене приоритетов в UI.
 
         Parameters

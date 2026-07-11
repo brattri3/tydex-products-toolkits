@@ -1,9 +1,17 @@
 import numpy as np
-from backend.physics.analysis.tds import compute_fft, calculate_stokes_from_tds
+
 from backend.physics.analysis.ftir import analyze_ftir
+from backend.physics.analysis.tds import calculate_stokes_from_tds, compute_fft
+
 
 class SpectroscopyService:
-    def analyze_tds(self, time_ps: list[float], e45_amplitude: list[float], e315_amplitude: list[float], window_size: int = None):
+    def analyze_tds(
+        self,
+        time_ps: list[float],
+        e45_amplitude: list[float],
+        e315_amplitude: list[float],
+        window_size: int = None,
+    ):
         time_ps_arr = np.array(time_ps)
         e45 = np.array(e45_amplitude)
         e315 = np.array(e315_amplitude)
@@ -18,22 +26,23 @@ class SpectroscopyService:
 
         return {
             "frequency_thz": freq_thz.tolist(),
-            "S0": stokes['S0'].tolist(),
-            "S1": stokes['S1'].tolist(),
-            "S2": stokes['S2'].tolist(),
-            "S3": stokes['S3'].tolist(),
-            "azimuth_deg": stokes['azimuth_deg'].tolist(),
-            "ellipticity_deg": stokes['ellipticity_deg'].tolist()
+            "S0": stokes["S0"].tolist(),
+            "S1": stokes["S1"].tolist(),
+            "S2": stokes["S2"].tolist(),
+            "S3": stokes["S3"].tolist(),
+            "azimuth_deg": stokes["azimuth_deg"].tolist(),
+            "ellipticity_deg": stokes["ellipticity_deg"].tolist(),
         }
 
-    def analyze_ftir(self, frequency_cm1: list[float], i_0: list[float], i_45: list[float], i_90: list[float], i_135: list[float]):
-        res = analyze_ftir(
-            frequency_cm1,
-            i_0,
-            i_45,
-            i_90,
-            i_135
-        )
+    def analyze_ftir(
+        self,
+        frequency_cm1: list[float],
+        i_0: list[float],
+        i_45: list[float],
+        i_90: list[float],
+        i_135: list[float],
+    ):
+        res = analyze_ftir(frequency_cm1, i_0, i_45, i_90, i_135)
         return {
             "frequency_thz": res["frequency_thz"],
             "S0": res["s0"],
@@ -42,5 +51,5 @@ class SpectroscopyService:
             "S3": res["s3_mod"],
             "azimuth_deg": res["azimuth_deg"],
             "ellipticity_deg": res["ellipticity_deg"],
-            "transmission": res["transmission"]
+            "transmission": res["transmission"],
         }

@@ -22,7 +22,12 @@
     "docs:serve": "mkdocs serve -a 127.0.0.1:8001",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "codegraph:init": "codegraph init",
-    "codegraph:sync": "codegraph sync"
+    "codegraph:sync": "codegraph sync",
+    "format:frontend": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "format:backend": "venv/Scripts/python.exe -m ruff format backend/",
+    "lint:backend": "venv/Scripts/python.exe -m ruff check backend/ --fix",
+    "format": "npm run format:frontend && npm run format:backend",
+    "prepare": "husky"
   },
   "dependencies": {
     "clsx": "^2.1.0",
@@ -55,6 +60,10 @@
     "autoprefixer": "^10.4.19",
     "concurrently": "^8.2.2",
     "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "husky": "^9.0.11",
+    "lint-staged": "^15.2.2",
+    "prettier": "^3.2.5",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.6",
     "jsdom": "^29.1.1",
@@ -63,5 +72,18 @@
     "typescript": "^5.2.2",
     "vite": "^5.2.0",
     "vitest": "^4.1.6"
+  },
+  "lint-staged": {
+    "src/**/*.{ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "src/**/*.css": [
+      "prettier --write"
+    ],
+    "backend/**/*.py": [
+      "venv/Scripts/python.exe -m ruff check --fix",
+      "venv/Scripts/python.exe -m ruff format"
+    ]
   }
 }

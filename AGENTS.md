@@ -23,12 +23,8 @@
 - **QA Tester**: `/.agents/qa_tester.md` (Тесты, надежность, баги)
 - **DevOps Specialist**: `/.agents/devops.md` (Развертывание, скрипты, окружение)
 - **Desktop Packager**: `/.agents/packager.md` (Компиляция под exe, десктоп, сборка)
-- **Tech Tutor**: `/.agents/tutor.md` (Обучение, разбор кода, технологии)
-- **Meta Critic**: `/.agents/critic.md` (Контроль качества агентов, оптимизация системы)
 - **General Rules**: `/.agents/general.md` (Общие стандарты и чек-лист)
 - **Documentation Expert**: `/.agents/documentation.md` (Документация, руководства, MkDocs)
-- **Performance Engineer**: `/.agents/performance.md` (Оптимизация, профилирование)
-- **Security Specialist**: `/.agents/security.md` (Безопасность, аудит данных)
 - **UX Designer**: `/.agents/ux_designer.md` (UX-исследования, доступность)
 
 ## 3. СРЕДА И РАБОЧИЙ СТЕК (ENVIRONMENT CONSTRAINTS)

@@ -1,8 +1,7 @@
 import json
 import logging
-from dataclasses import dataclass, field, asdict, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
-from typing import Self
 
 # Настройка логгера
 logging.basicConfig(level=logging.INFO)
@@ -16,6 +15,7 @@ LOCALES_DIR = BASE_DIR / "locales"
 @dataclass
 class OptimizationWeights:
     """Веса функций потерь для оптимизатора."""
+
     ellipticity: float = 1.0
     azimuth: float = 1.0
     purity: float = 1.0
@@ -25,6 +25,7 @@ class OptimizationWeights:
 @dataclass
 class BootstrapConfig:
     """Параметры статистического анализа Монте-Карло."""
+
     n_iterations: int = 200
     angle_error_deg: float = 0.5
     n_sparse_wavelengths: int = 50
@@ -33,6 +34,7 @@ class BootstrapConfig:
 @dataclass
 class SolverSettings:
     """Настройки алгоритма дифференциальной эволюции."""
+
     workers: int = -1
     popsize: int = 20
     tol: float = 1e-3
@@ -43,6 +45,7 @@ class SolverSettings:
 @dataclass
 class UISettings:
     """Константы интерфейса и выбор режима отображения графиков."""
+
     compact_threshold_px: int = 1000
     resize_debounce_px: int = 50
     js_sync_interval_ms: int = 1000
@@ -56,6 +59,7 @@ class UISettings:
 @dataclass
 class QualityThresholds:
     """Пороги оценки качества результатов (Good, Bad)."""
+
     rms_good: float = 0.005
     rms_bad: float = 0.020
 
@@ -68,12 +72,15 @@ class QualityThresholds:
     pur_good: float = 0.010
     pur_bad: float = 0.050
 
+
 @dataclass
 class APISettings:
     """Настройки API сервера."""
+
     request_timeout_s: int = 120
     health_check_interval_s: int = 30
     max_concurrent_requests: int = 5
+
 
 @dataclass
 class AppConfig:
@@ -81,6 +88,7 @@ class AppConfig:
     Глобальная конфигурация приложения.
     Хранит настройки физики, интерфейса и текущее состояние.
     """
+
     # --- ЛОКАЛИЗАЦИЯ ---
     language: str = "en"
 
@@ -98,7 +106,7 @@ class AppConfig:
     # --- ПАРАМЕТРЫ АНАЛИЗА ---
     bandwidth_threshold: float = 0.05
     target_az_dev: float = 0.5  # Допустимое отклонение азимута ±deg
-    target_ell_dev: float = 0.05 # Допустимое отклонение эллиптичности ±
+    target_ell_dev: float = 0.05  # Допустимое отклонение эллиптичности ±
     show_bootstrap_on_run: bool = True
     angle_precision_decimals: int = 3
 
@@ -145,9 +153,9 @@ class AppConfig:
     def load_locales(self) -> None:
         """
         Загружает тексты интерфейса и справку из файлов локализации.
-        
-        Считывает JSON локализацию интерфейса и Markdown справку 
-        из папки `locales/<language>/`. При возникновении ошибки 
+
+        Считывает JSON локализацию интерфейса и Markdown справку
+        из папки `locales/<language>/`. При возникновении ошибки
         чтения записывает сообщение в конфигурационный логгер.
         """
         lang_path = LOCALES_DIR / self.language
@@ -200,7 +208,7 @@ class AppConfig:
         Parameters
         ----------
         priority : str, optional
-            Имя предустановки приоритетов ("accuracy", "stability" или "custom"). 
+            Имя предустановки приоритетов ("accuracy", "stability" или "custom").
             По умолчанию "stability".
 
         Returns
@@ -208,10 +216,9 @@ class AppConfig:
         OptimizationWeights
             Объект весов целевой функции, извлеченный из параметров (конфига).
         """
-        return {
-            "accuracy": self.weights_accuracy,
-            "stability": self.weights_stability
-        }.get(priority, self.weights_custom)
+        return {"accuracy": self.weights_accuracy, "stability": self.weights_stability}.get(
+            priority, self.weights_custom
+        )
 
     def save_to_file(self) -> None:
         """
@@ -224,13 +231,10 @@ class AppConfig:
             data = asdict(self)
             # Удаляем приватные поля кэша
             for key in list(data.keys()):
-                if key.startswith('_'):
+                if key.startswith("_"):
                     data.pop(key)
 
-            CONFIG_FILE.write_text(
-                json.dumps(data, indent=4, ensure_ascii=False),
-                encoding="utf-8"
-            )
+            CONFIG_FILE.write_text(json.dumps(data, indent=4, ensure_ascii=False), encoding="utf-8")
         except Exception as e:
             logger.error(f"Save config failed: {e}")
 
@@ -254,7 +258,7 @@ class AppConfig:
         try:
             data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
             for f in fields(cls):
-                if f.name in data and not f.name.startswith('_'):
+                if f.name in data and not f.name.startswith("_"):
                     val = data[f.name]
 
                     # Специальная обработка вложенных объектов
@@ -286,6 +290,6 @@ class AppConfig:
         """
         default_config = AppConfig()
         for f in fields(self):
-            if not f.name.startswith('_'):
+            if not f.name.startswith("_"):
                 setattr(self, f.name, getattr(default_config, f.name))
         self.save_to_file()

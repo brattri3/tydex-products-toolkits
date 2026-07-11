@@ -18,11 +18,11 @@ def jones_to_stokes(jones_vec: np.ndarray) -> np.ndarray:
         Нормированный вектор Стокса формы (3,) или (N, 3).
     """
     # Гарантируем форму (N, 2)
-    is_single = (jones_vec.ndim == 1)
+    is_single = jones_vec.ndim == 1
     v = jones_vec[np.newaxis, :] if is_single else jones_vec
-    
+
     s0 = np.sum(np.abs(v) ** 2, axis=1)
-    
+
     # Защита от деления на ноль (для вырожденных случаев)
     s0_safe = np.where(s0 < 1e-12, 1.0, s0)
 
@@ -31,17 +31,17 @@ def jones_to_stokes(jones_vec: np.ndarray) -> np.ndarray:
     s3 = (2.0 * np.imag(v[:, 0] * np.conj(v[:, 1]))) / s0_safe
 
     res = np.stack([s1, s2, s3], axis=-1)
-    
+
     # Если s0 был слишком мал, зануляем результат
     res[s0 < 1e-12] = 0.0
-    
+
     return res[0] if is_single else res
 
 
 def get_params_from_stokes(stokes: np.ndarray) -> tuple[float | np.ndarray, float | np.ndarray]:
     """
     Извлекает геометрические параметры из вектора Стокса.
-    
+
     Поддерживает одиночные векторы и стеки векторов.
 
     Parameters
@@ -55,9 +55,9 @@ def get_params_from_stokes(stokes: np.ndarray) -> tuple[float | np.ndarray, floa
         Кортеж (azimuth_deg, ellipticity). Если на входе был одиночный вектор,
         возвращаются числа (float), иначе — массивы (np.ndarray).
     """
-    is_single = (stokes.ndim == 1)
+    is_single = stokes.ndim == 1
     s = stokes[np.newaxis, :] if is_single else stokes
-    
+
     s1, s2, s3 = s[:, 0], s[:, 1], s[:, 2]
 
     # Азимут
@@ -73,7 +73,9 @@ def get_params_from_stokes(stokes: np.ndarray) -> tuple[float | np.ndarray, floa
     return az_deg, ellipticity
 
 
-def create_jones_vector(azimuth_deg: float | np.ndarray, ellipticity: float | np.ndarray) -> np.ndarray:
+def create_jones_vector(
+    azimuth_deg: float | np.ndarray, ellipticity: float | np.ndarray
+) -> np.ndarray:
     """
     Создаёт нормированный вектор Джонса по заданным азимуту и эллиптичности.
 
@@ -94,10 +96,12 @@ def create_jones_vector(azimuth_deg: float | np.ndarray, ellipticity: float | np
     """
     az_arr = np.atleast_1d(azimuth_deg)
     ell_arr = np.atleast_1d(ellipticity)
-    
+
     n = max(az_arr.size, ell_arr.size)
-    if az_arr.size != n: az_arr = np.full(n, az_arr[0])
-    if ell_arr.size != n: ell_arr = np.full(n, ell_arr[0])
+    if az_arr.size != n:
+        az_arr = np.full(n, az_arr[0])
+    if ell_arr.size != n:
+        ell_arr = np.full(n, ell_arr[0])
 
     psi = np.radians(az_arr)
     chi = np.arctan(ell_arr)
@@ -114,7 +118,9 @@ def create_jones_vector(azimuth_deg: float | np.ndarray, ellipticity: float | np
     return vec[0] if np.isscalar(azimuth_deg) and np.isscalar(ellipticity) else vec
 
 
-def get_stokes_from_params(azimuth_deg: float | np.ndarray, ellipticity: float | np.ndarray) -> np.ndarray:
+def get_stokes_from_params(
+    azimuth_deg: float | np.ndarray, ellipticity: float | np.ndarray
+) -> np.ndarray:
     """
     Прямое вычисление вектора Стокса из азимута и эллиптичности.
 
@@ -135,10 +141,12 @@ def get_stokes_from_params(azimuth_deg: float | np.ndarray, ellipticity: float |
     """
     az_arr = np.atleast_1d(azimuth_deg)
     ell_arr = np.atleast_1d(ellipticity)
-    
+
     n = max(az_arr.size, ell_arr.size)
-    if az_arr.size != n: az_arr = np.full(n, az_arr[0])
-    if ell_arr.size != n: ell_arr = np.full(n, ell_arr[0])
+    if az_arr.size != n:
+        az_arr = np.full(n, az_arr[0])
+    if ell_arr.size != n:
+        ell_arr = np.full(n, ell_arr[0])
 
     psi = np.radians(az_arr)
     chi = np.arctan(ell_arr)

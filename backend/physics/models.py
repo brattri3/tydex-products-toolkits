@@ -1,10 +1,19 @@
 from dataclasses import dataclass, field
-import numpy as np
 from typing import Sequence
+
+import numpy as np
+
 from .objectives import (
-    Objective, TargetStateObjective, TargetEllipticityObjective, 
-    TargetAzimuthObjective, PurityObjective, ComponentRetardationObjective, ComponentEOAObjective, CompositeObjective
+    ComponentEOAObjective,
+    ComponentRetardationObjective,
+    CompositeObjective,
+    Objective,
+    PurityObjective,
+    TargetAzimuthObjective,
+    TargetEllipticityObjective,
+    TargetStateObjective,
 )
+
 
 @dataclass(frozen=True)
 class OptimizationTask:
@@ -30,6 +39,7 @@ class OptimizationTask:
     bandwidth_threshold: float
         Порог отклонения эллиптичности (на порядки меньше 1)
     """
+
     thicknesses_um: np.ndarray
     wavelengths_um: np.ndarray
     v_in_jones: np.ndarray
@@ -51,11 +61,12 @@ class OptimizationTask:
         if np.any(np.array(self.wavelengths_um) <= 0):
             raise ValueError("Wavelengths must be strictly positive.")
 
+
 @dataclass
 class SolverConfig:
     """
     Конфигурация параметров для оптимизатора с поддержкой композитных целей.
-    
+
     Attributes
     ----------
     objectives : Sequence[Objective]
@@ -71,6 +82,7 @@ class SolverConfig:
     strategy_name : str
         Имя стратегии оптимизации (для логов).
     """
+
     objectives: Sequence[Objective] = field(default_factory=list)
     use_flatness: bool = False
     use_robustness: bool = False
@@ -92,10 +104,10 @@ class SolverConfig:
                     TargetEllipticityObjective(
                         target_ellipticity=task.target_ellipticity,
                         target_ell_dev=task.target_ell_dev,
-                        weight=1.0
+                        weight=1.0,
                     ),
-                    PurityObjective(weight=0.1)
-                ]
+                    PurityObjective(weight=0.1),
+                ],
             )
 
         # Сценарий 2: Экстремально жесткий допуск на азимут при умеренном на эллиптичность.
@@ -107,15 +119,15 @@ class SolverConfig:
                     TargetAzimuthObjective(
                         target_azimuth_deg=task.target_azimuth_deg,
                         target_az_dev=task.target_az_dev,
-                        weight=1.0
+                        weight=1.0,
                     ),
                     TargetEllipticityObjective(
                         target_ellipticity=task.target_ellipticity,
                         target_ell_dev=task.target_ell_dev,
-                        weight=0.2 # Пониженный приоритет
+                        weight=0.2,  # Пониженный приоритет
                     ),
-                    PurityObjective(weight=0.5)
-                ]
+                    PurityObjective(weight=0.5),
+                ],
             )
 
         # Сценарий 3: По умолчанию используем максимально точный адаптивный пресет
@@ -138,10 +150,10 @@ class SolverConfig:
                     target_ellipticity=task.target_ellipticity,
                     target_az_dev=task.target_az_dev,
                     target_ell_dev=task.target_ell_dev,
-                    weight=1.0
+                    weight=1.0,
                 ),
-                PurityObjective(weight=0.01)
-            ]
+                PurityObjective(weight=0.01),
+            ],
         )
 
     @classmethod
@@ -154,25 +166,25 @@ class SolverConfig:
             strategy_name="stability",
             objectives=[
                 TargetEllipticityObjective(
-                    target_ellipticity=task.target_ellipticity, 
+                    target_ellipticity=task.target_ellipticity,
                     target_ell_dev=task.target_ell_dev,
-                    weight=1.0
+                    weight=1.0,
                 ),
                 TargetAzimuthObjective(
-                    target_azimuth_deg=task.target_azimuth_deg, 
+                    target_azimuth_deg=task.target_azimuth_deg,
                     target_az_dev=task.target_az_dev,
-                    weight=0.4
+                    weight=0.4,
                 ),
-                PurityObjective(weight=1.0)
-            ]
+                PurityObjective(weight=1.0),
+            ],
         )
 
     @classmethod
     def preset_component_synthesis(cls, target_retardation_rad: float, target_eoa_deg: float):
         """
         Пресет: Синтез оптического компонента.
-        
-        Оптимизация для достижения заданной эффективной фазовой задержки 
+
+        Оптимизация для достижения заданной эффективной фазовой задержки
         и заданного угла эффективной оптической оси.
 
         Parameters
@@ -187,11 +199,15 @@ class SolverConfig:
         SolverConfig
             Конфигурация для синтеза компонента.
         """
-        return cls(objectives=[
-            ComponentRetardationObjective(target_retardation_rad=target_retardation_rad, weight=1.0),
-            ComponentEOAObjective(target_eoa_deg=target_eoa_deg, weight=1.0),
-            PurityObjective(weight=1.0)
-        ])
+        return cls(
+            objectives=[
+                ComponentRetardationObjective(
+                    target_retardation_rad=target_retardation_rad, weight=1.0
+                ),
+                ComponentEOAObjective(target_eoa_deg=target_eoa_deg, weight=1.0),
+                PurityObjective(weight=1.0),
+            ]
+        )
 
     def get_composite_objective(self) -> CompositeObjective:
         """
@@ -205,6 +221,9 @@ class SolverConfig:
         final_list = list(self.objectives)
         if self.use_flatness and self.objectives:
             from .objectives import SpectralFlatnessObjective
+
             # Применяем выравнивание к первой (основной) цели
-            final_list.append(SpectralFlatnessObjective(self.objectives[0], weight=self.flatness_weight))
+            final_list.append(
+                SpectralFlatnessObjective(self.objectives[0], weight=self.flatness_weight)
+            )
         return CompositeObjective(objectives=final_list)

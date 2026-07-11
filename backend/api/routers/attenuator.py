@@ -1,37 +1,41 @@
 import traceback
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from backend.api.dependencies import get_attenuator_service
 from backend.api.models import (
-    AttenuatorCalibrateRequest, AttenuatorCalibrateResponse,
-    AttenuatorApplyRequest, AttenuatorApplyResponse,
-    AttenuatorDirectRequest
+    AttenuatorApplyRequest,
+    AttenuatorApplyResponse,
+    AttenuatorCalibrateRequest,
+    AttenuatorCalibrateResponse,
+    AttenuatorDirectRequest,
 )
 from backend.api.services.attenuator import AttenuatorService
-from backend.api.dependencies import get_attenuator_service
 from backend.physics.logger import logger
 
 router = APIRouter(prefix="/attenuator", tags=["Attenuator"])
 
+
 @router.post("/calibrate", response_model=AttenuatorCalibrateResponse)
 async def calibrate_attenuator(
-    req: AttenuatorCalibrateRequest,
-    service: AttenuatorService = Depends(get_attenuator_service)
+    req: AttenuatorCalibrateRequest, service: AttenuatorService = Depends(get_attenuator_service)
 ):
     try:
         result = service.calibrate(
             serial=req.serial,
             freq_target=req.freq_target,
             freq_bandwidth=req.freq_bandwidth,
-            noise_method=req.noise_method
+            noise_method=req.noise_method,
         )
         return AttenuatorCalibrateResponse(**result)
     except Exception as e:
         logger.error(f"Attenuator Calibration Error: {str(e)}\n{traceback.format_exc()}")
         raise HTTPException(status_code=500, detail="Attenuator calibration failed.")
 
+
 @router.post("/apply", response_model=AttenuatorApplyResponse)
 async def apply_attenuator(
-    req: AttenuatorApplyRequest,
-    service: AttenuatorService = Depends(get_attenuator_service)
+    req: AttenuatorApplyRequest, service: AttenuatorService = Depends(get_attenuator_service)
 ):
     try:
         result = service.apply(
@@ -42,7 +46,7 @@ async def apply_attenuator(
             target_metric_value=req.target_metric_value,
             reference_mode=req.reference_mode,
             detector_type=req.detector_type,
-            target_azimuth=req.target_azimuth
+            target_azimuth=req.target_azimuth,
         )
         return AttenuatorApplyResponse(**result)
     except ValueError as ve:
@@ -51,10 +55,10 @@ async def apply_attenuator(
         logger.error(f"Attenuator Apply Error: {str(e)}\n{traceback.format_exc()}")
         raise HTTPException(status_code=500, detail="Attenuator calculation failed.")
 
+
 @router.post("/direct", response_model=AttenuatorApplyResponse)
 async def direct_attenuator(
-    req: AttenuatorDirectRequest,
-    service: AttenuatorService = Depends(get_attenuator_service)
+    req: AttenuatorDirectRequest, service: AttenuatorService = Depends(get_attenuator_service)
 ):
     try:
         result = service.direct(
@@ -64,7 +68,7 @@ async def direct_attenuator(
             alpha1=req.alpha1,
             alpha2=req.alpha2,
             detector_type=req.detector_type,
-            target_azimuth=req.target_azimuth
+            target_azimuth=req.target_azimuth,
         )
         return AttenuatorApplyResponse(**result)
     except ValueError as ve:

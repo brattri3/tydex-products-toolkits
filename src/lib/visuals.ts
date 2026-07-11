@@ -1,9 +1,4 @@
-export function getTriadColor(
-  v: number,
-  vmin: number,
-  vmax: number,
-  isDark: boolean = false,
-) {
+export function getTriadColor(v: number, vmin: number, vmax: number, isDark: boolean = false) {
   let vNorm = vmax <= vmin ? 0.5 : (v - vmin) / (vmax - vmin);
   vNorm = Math.max(0, Math.min(1, vNorm));
   if (!isDark) {

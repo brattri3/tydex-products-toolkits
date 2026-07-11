@@ -1,11 +1,12 @@
 import numpy as np
-import pytest
+
 from backend.physics.stokes import (
-    jones_to_stokes,
-    get_params_from_stokes,
     create_jones_vector,
-    get_stokes_from_params
+    get_params_from_stokes,
+    get_stokes_from_params,
+    jones_to_stokes,
 )
+
 
 def test_jones_to_stokes_single():
     # Linear horizontal
@@ -33,17 +34,15 @@ def test_jones_to_stokes_single():
     s_z = jones_to_stokes(vec_z)
     np.testing.assert_allclose(s_z, [0.0, 0.0, 0.0])
 
+
 def test_jones_to_stokes_stack():
-    vecs = np.array([
-        [1, 0],
-        [0, 1],
-        [1/np.sqrt(2), -1j/np.sqrt(2)]
-    ])
+    vecs = np.array([[1, 0], [0, 1], [1 / np.sqrt(2), -1j / np.sqrt(2)]])
     stokes = jones_to_stokes(vecs)
     assert stokes.shape == (3, 3)
     np.testing.assert_allclose(stokes[0], [1.0, 0.0, 0.0])
     np.testing.assert_allclose(stokes[1], [-1.0, 0.0, 0.0])
     np.testing.assert_allclose(stokes[2], [0.0, 0.0, 1.0])
+
 
 def test_get_params_from_stokes():
     # Linear H: az=0, ell=0
@@ -60,18 +59,16 @@ def test_get_params_from_stokes():
     az, ell = get_params_from_stokes(np.array([0.0, 0.0, 1.0]))
     assert np.isclose(ell, 1.0)
 
+
 def test_get_params_from_stokes_stack():
-    stokes = np.array([
-        [1.0, 0.0, 0.0],
-        [-1.0, 0.0, 0.0],
-        [0.0, 0.0, 1.0]
-    ])
+    stokes = np.array([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     azs, ells = get_params_from_stokes(stokes)
     assert azs.shape == (3,)
     assert ells.shape == (3,)
     assert np.isclose(azs[0], 0.0)
     assert np.isclose(np.abs(azs[1]), 90.0)
     assert np.isclose(ells[2], 1.0)
+
 
 def test_create_jones_vector():
     # Az=0, Ell=0
@@ -88,6 +85,7 @@ def test_create_jones_vector():
     v_rcp = create_jones_vector(0.0, 1.0)
     s_rcp = jones_to_stokes(v_rcp)
     np.testing.assert_allclose(s_rcp, [0.0, 0.0, 1.0], atol=1e-7)
+
 
 def test_get_stokes_from_params():
     # Az=0, Ell=0

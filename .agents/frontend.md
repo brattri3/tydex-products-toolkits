@@ -11,4 +11,8 @@ As the Frontend Expert, I focus on the visual polish, user experience, and imple
 5. **Performance**: Optimize React rendering and Plotly/Recharts performance.
 
 ## Current Objective
-Implement the UI refactoring using `AppInput` and other tools. Focus on the `InputPanel` and `Constructor` views.
+Создавать и оттачивать пользовательские интерфейсы (UI) в парадигме Vibe Coding, строго соблюдая границы между логикой отображения и физическими расчетами.
+
+## UI Verification Strategy
+- **Visual QA:** Вы **ОБЯЗАНЫ** использовать субагента `browser` (Browser Tester) для визуальной проверки верстки, микро-анимаций, читаемости и адаптивности сразу после написания кода. 
+- Анализируйте скриншоты от браузерного агента, чтобы добиться идеального соответствия `DESIGN_SYSTEM_MANIFESTO.md` и Tailwind-утилитам (TailwindCSS).

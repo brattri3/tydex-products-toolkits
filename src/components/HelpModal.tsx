@@ -9,13 +9,15 @@ interface HelpModalProps {
 
 export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'metrics' | 'scenarios' | 'physics' | 'about'>('about');
+  const [activeTab, setActiveTab] = useState<'metrics' | 'scenarios' | 'physics' | 'about'>(
+    'about'
+  );
 
   const tabs = [
     { id: 'about', icon: <Info size={16} />, label: t('help_tab_about') || 'About' },
     { id: 'metrics', icon: <Target size={16} />, label: t('help_tab_metrics') },
     { id: 'scenarios', icon: <BookOpen size={16} />, label: t('help_tab_scenarios') },
-    { id: 'physics', icon: <Shield size={16} />, label: t('help_tab_physics') }
+    { id: 'physics', icon: <Shield size={16} />, label: t('help_tab_physics') },
   ];
 
   const renderContent = () => {
@@ -28,20 +30,29 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
                 <BookOpen size={24} />
               </div>
               <div>
-                <h4 className="font-bold text-dusty-100 dark:text-midnight-100">{t('help_about_title') || 'TYDEX Polarization Toolkit'}</h4>
+                <h4 className="font-bold text-dusty-100 dark:text-midnight-100">
+                  {t('help_about_title') || 'TYDEX Polarization Toolkit'}
+                </h4>
                 <p className="text-xs text-dusty-400 dark:text-teal-hover">v1.1.0</p>
               </div>
             </div>
-            
+
             <p className="text-sm text-dusty-300 dark:text-midnight-300 leading-relaxed">
-              {t('help_about_desc') || "Proprietary software for simulation and optimization of multi-plate polarization rotators."}
+              {t('help_about_desc') ||
+                'Proprietary software for simulation and optimization of multi-plate polarization rotators.'}
             </p>
 
             <div className="mt-4 p-3 bg-dusty-900/50 dark:bg-midnight-900/50 rounded-lg border border-dusty-600 dark:border-midnight-600">
               <p className="text-sm text-dusty-400 dark:text-midnight-400 mb-2">
-                {t('help_about_support') || "Technical support for hardware and optical components:"}
+                {t('help_about_support') ||
+                  'Technical support for hardware and optical components:'}
               </p>
-              <a href="https://tydexoptics.com" target="_blank" rel="noopener noreferrer" className="text-teal hover:underline font-medium text-sm">
+              <a
+                href="https://tydexoptics.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal hover:underline font-medium text-sm"
+              >
                 www.tydexoptics.com
               </a>
             </div>
@@ -57,7 +68,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               </h4>
               <p className="text-sm text-dusty-300 dark:text-midnight-300 leading-relaxed">
                 {t('help_metrics_rms_desc')}
-                <br/><strong>{t('help_metrics_rms_prec')}</strong> &lt; 0.005. <strong>{t('help_metrics_rms_sat')}</strong> &lt; 0.05.
+                <br />
+                <strong>{t('help_metrics_rms_prec')}</strong> &lt; 0.005.{' '}
+                <strong>{t('help_metrics_rms_sat')}</strong> &lt; 0.05.
               </p>
             </section>
             <section>
@@ -85,15 +98,25 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
           <div className="space-y-4">
             <div className="p-3 bg-dusty-900/50 dark:bg-midnight-900/50 rounded-lg border border-dusty-600 dark:border-midnight-600">
               <h4 className="font-bold text-teal text-sm mb-1">{t('help_scen_achromat_title')}</h4>
-              <p className="text-xs text-dusty-400 dark:text-midnight-400">{t('help_scen_achromat_desc')}</p>
+              <p className="text-xs text-dusty-400 dark:text-midnight-400">
+                {t('help_scen_achromat_desc')}
+              </p>
             </div>
             <div className="p-3 bg-dusty-900/50 dark:bg-midnight-900/50 rounded-lg border border-dusty-600 dark:border-midnight-600">
-              <h4 className="font-bold text-emerald-600 dark:text-emerald-500 text-sm mb-1">{t('help_scen_laser_title')}</h4>
-              <p className="text-xs text-dusty-400 dark:text-midnight-400">{t('help_scen_laser_desc')}</p>
+              <h4 className="font-bold text-emerald-600 dark:text-emerald-500 text-sm mb-1">
+                {t('help_scen_laser_title')}
+              </h4>
+              <p className="text-xs text-dusty-400 dark:text-midnight-400">
+                {t('help_scen_laser_desc')}
+              </p>
             </div>
             <div className="p-3 bg-dusty-900/50 dark:bg-midnight-900/50 rounded-lg border border-dusty-600 dark:border-midnight-600">
-              <h4 className="font-bold text-amber-600 dark:text-amber-500 text-sm mb-1">{t('help_scen_mass_title')}</h4>
-              <p className="text-xs text-dusty-400 dark:text-midnight-400">{t('help_scen_mass_desc')}</p>
+              <h4 className="font-bold text-amber-600 dark:text-amber-500 text-sm mb-1">
+                {t('help_scen_mass_title')}
+              </h4>
+              <p className="text-xs text-dusty-400 dark:text-midnight-400">
+                {t('help_scen_mass_desc')}
+              </p>
             </div>
           </div>
         );
@@ -103,14 +126,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
             <p className="text-sm text-dusty-300 dark:text-midnight-300 italic">
               {t('help_phys_quote')}
             </p>
-            <p className="text-sm text-dusty-300 dark:text-midnight-300">
-              {t('help_phys_desc')}
-            </p>
+            <p className="text-sm text-dusty-300 dark:text-midnight-300">{t('help_phys_desc')}</p>
             <div className="flex items-start gap-2 p-3 bg-teal-light dark:bg-midnight-700 rounded-lg text-teal dark:text-teal-hover text-xs">
               <Info size={14} className="mt-0.5 shrink-0" />
-              <div>
-                {t('help_phys_thz')}
-              </div>
+              <div>{t('help_phys_thz')}</div>
             </div>
           </div>
         );
@@ -126,7 +145,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
         onClick={onClose}
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
       />
-      
+
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -137,9 +156,11 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
         <div className="px-6 py-4 border-b border-dusty-600 dark:border-midnight-600 flex items-center justify-between bg-dusty-900/80 dark:bg-midnight-900/80 transition-colors duration-300">
           <div className="flex items-center gap-2">
             <BookOpen className="text-teal" size={20} />
-            <h3 className="font-bold text-dusty-100 dark:text-midnight-100">{t('btn_help')} & Guidance</h3>
+            <h3 className="font-bold text-dusty-100 dark:text-midnight-100">
+              {t('btn_help')} & Guidance
+            </h3>
           </div>
-          <button 
+          <button
             onClick={onClose}
             className="p-2 hover:bg-dusty-700 dark:hover:bg-midnight-700 text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100 rounded-full transition-colors"
           >
@@ -154,13 +175,15 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-all relative ${
-                activeTab === tab.id ? 'text-teal' : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100'
+                activeTab === tab.id
+                  ? 'text-teal'
+                  : 'text-dusty-400 dark:text-midnight-400 hover:text-dusty-100 dark:hover:text-midnight-100'
               }`}
             >
               {tab.icon}
               {tab.label}
               {activeTab === tab.id && (
-                <motion.div 
+                <motion.div
                   layoutId="activeTabHelp"
                   className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal"
                 />

@@ -17,18 +17,18 @@ interface MetricsPanelProps {
   };
 }
 
-const MetricItem = ({ 
-  label, 
-  value, 
-  help, 
+const MetricItem = ({
+  label,
+  value,
+  help,
   unit = '',
-  format = '.5f', 
+  format = '.5f',
   status,
-  target
-}: { 
-  label: string; 
-  value: number | undefined; 
-  help: string; 
+  target,
+}: {
+  label: string;
+  value: number | undefined;
+  help: string;
   unit?: string;
   format?: string;
   status: 'good' | 'warn' | 'bad' | 'idle';
@@ -44,25 +44,27 @@ const MetricItem = ({
   return (
     <div className="flex flex-col gap-0.5 min-w-[100px] flex-1">
       <div className="flex items-center gap-1 w-max">
-        <span className="text-[10px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-wider">{label}</span>
+        <span className="text-[10px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-wider">
+          {label}
+        </span>
         <Tooltip text={help}>
           <HelpCircle size={10} className="text-dusty-500 dark:text-midnight-500" />
         </Tooltip>
       </div>
 
-      <div className={clsx(
-        "text-base font-mono font-bold transition-colors leading-tight",
-        status === 'good' && "text-emerald-600 dark:text-emerald-500",
-        status === 'warn' && "text-amber-500 dark:text-amber-400",
-        status === 'bad' && "text-rose-600 dark:text-rose-500",
-        status === 'idle' && "text-dusty-500 dark:text-midnight-500"
-      )}>
+      <div
+        className={clsx(
+          'text-base font-mono font-bold transition-colors leading-tight',
+          status === 'good' && 'text-emerald-600 dark:text-emerald-500',
+          status === 'warn' && 'text-amber-500 dark:text-amber-400',
+          status === 'bad' && 'text-rose-600 dark:text-rose-500',
+          status === 'idle' && 'text-dusty-500 dark:text-midnight-500'
+        )}
+      >
         {value !== undefined ? formatValue(value) : '---'}
       </div>
-      
-      <div className="text-[9px] font-medium text-dusty-400 dark:text-midnight-400">
-        {target}
-      </div>
+
+      <div className="text-[9px] font-medium text-dusty-400 dark:text-midnight-400">{target}</div>
     </div>
   );
 };
@@ -87,12 +89,18 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics, thresholds 
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm p-4 h-auto transition-colors duration-300">
       <div className="flex items-center justify-between border-b border-dusty-600 dark:border-midnight-600 pb-1.5 mb-3 transition-colors duration-300">
-        <h2 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm italic">{t('lbl_metrics')}</h2>
-        {!metrics && <span className="text-[10px] text-dusty-400 dark:text-midnight-400 animate-pulse">{t('status_idle')}...</span>}
+        <h2 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm italic">
+          {t('lbl_metrics')}
+        </h2>
+        {!metrics && (
+          <span className="text-[10px] text-dusty-400 dark:text-midnight-400 animate-pulse">
+            {t('status_idle')}...
+          </span>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-x-4 gap-y-3 items-start justify-between">
-        <MetricItem 
+        <MetricItem
           label={t('metrics_az_rms')}
           value={metrics?.avg_az_err_deg}
           unit="°"
@@ -101,7 +109,7 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics, thresholds 
           status={getStatus(metrics?.avg_az_err_deg, thresholds.rms_az)}
           target={`target: < ${thresholds.rms_az[0]}°`}
         />
-        <MetricItem 
+        <MetricItem
           label={t('metrics_az_bw')}
           value={metrics?.bandwidth_az}
           unit="%"
@@ -110,7 +118,7 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics, thresholds 
           status={getStatus(metrics?.bandwidth_az, thresholds.bw_az, true)}
           target={`target: > ${thresholds.bw_az[0]}%`}
         />
-        <MetricItem 
+        <MetricItem
           label={t('metrics_ell_rms')}
           value={metrics?.rms_ell}
           format=".5f"
@@ -118,7 +126,7 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics, thresholds 
           status={getStatus(metrics?.rms_ell, thresholds.rms_ell)}
           target={`target: < ${thresholds.rms_ell[0]}`}
         />
-        <MetricItem 
+        <MetricItem
           label={t('metrics_ell_bw')}
           value={metrics?.bandwidth_ell}
           unit="%"
@@ -127,14 +135,14 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics, thresholds 
           status={getStatus(metrics?.bandwidth_ell, thresholds.bw_ell, true)}
           target={`target: > ${thresholds.bw_ell[0]}%`}
         />
-        <MetricItem 
+        <MetricItem
           label={t('metrics_stab')}
           value={metrics?.stability_index}
           help={t('help_stab_desc')}
           status={getStatus(metrics?.stability_index, thresholds.stab)}
           target={`target: < ${thresholds.stab[0]}`}
         />
-        <MetricItem 
+        <MetricItem
           label={t('metrics_purity')}
           value={metrics?.avg_purity}
           format=".3f"

@@ -87,7 +87,7 @@ export interface AppState {
   // License & Pro Mode
   licenseKey?: string;
   proModeEnabled?: boolean;
-  
+
   // Experimental Features
   showExperimentalOverlay: boolean;
   experimentalData: TdsData | null;
