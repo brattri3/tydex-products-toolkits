@@ -18,6 +18,7 @@
 ## 🛠 Обращение с проектом
 
 ### Пользовательская документация
+- [docs/ANTIGRAVITY_WORKFLOW.md](docs/ANTIGRAVITY_WORKFLOW.md) — **ВАЖНО:** Стратегия разработки, роли инструментов Antigravity 2.0 / IDE и синхронизация через Git Worktrees (Vibe Coding).
 - [docs/USER_MANUAL.md](docs/USER_MANUAL.md) — Исчерпывающее руководство по интерфейсу и режимам работы (Сфера Пуанкаре, метрики, входные параметры).
 - [docs/ATTENUATOR_STUDIO.md](docs/ATTENUATOR_STUDIO.md) — Документация модуля прецизионного аттенюатора: алгоритмы калибровки, решение инверсных задач и описание UI.
 - [docs/TUTORIALS.md](docs/TUTORIALS.md) — Обучающие материалы и практические сценарии (use-cases) использования оптимизатора.
