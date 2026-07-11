@@ -92,7 +92,7 @@ def test_api_apply_negative_params():
         "detector_type": "insensitive",
         "target_azimuth": 45.0
     }
-    response = client.post("/api/attenuator/apply", json=req)
+    response = client.post("/api/v1/attenuator/apply", json=req)
     assert response.status_code == 422 # Pydantic validation error
 
 def test_calibrator_with_demo_data():
@@ -119,7 +119,7 @@ def test_api_calibrate():
         "freq_bandwidth": 0.2,
         "noise_method": "dark"
     }
-    response = client.post("/api/attenuator/calibrate", json=req)
+    response = client.post("/api/v1/attenuator/calibrate", json=req)
     assert response.status_code == 200
     data = response.json()
     assert "tp" in data
@@ -142,7 +142,7 @@ def test_api_apply():
         "detector_type": "insensitive",
         "target_azimuth": 45.0
     }
-    response = client.post("/api/attenuator/apply", json=req)
+    response = client.post("/api/v1/attenuator/apply", json=req)
     assert response.status_code == 200
     data = response.json()
     assert "alpha1" in data
@@ -162,7 +162,7 @@ def test_api_direct():
         "detector_type": "sensitive",
         "target_azimuth": 0.0
     }
-    response = client.post("/api/attenuator/direct", json=req)
+    response = client.post("/api/v1/attenuator/direct", json=req)
     assert response.status_code == 200
     data = response.json()
     assert data["alpha1"] == 10.0
