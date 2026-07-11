@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Play, Settings2, HelpCircle } from 'lucide-react';
 import { FormSection, RadioGroup } from './SettingsControls';
 import { AppInput } from './ui/AppInput';
@@ -112,6 +113,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   intensityNoise,
   setIntensityNoise,
 }) => {
+  const { t } = useTranslation();
   const SPEED_OF_LIGHT = 299.792458; // THz * um
 
   // Helpers for dual display
@@ -158,13 +160,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <Settings2 size={13} />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-              1. Frequency & Bandwidth
+              {t('att_frequency_bandwidth')}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AppInput
-              label="Cent. Freq."
+              label={t('att_cent_freq') || 'Cent. Freq.'}
               value={isFreqAlt ? SPEED_OF_LIGHT / freqTarget : freqTarget}
               onChange={(v) => setFreqTarget(isFreqAlt ? SPEED_OF_LIGHT / v : v)}
               unit={isFreqAlt ? 'µm' : 'THz'}
@@ -226,7 +228,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 <Settings2 size={13} />
               </div>
               <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-                2. Source Polarization
+                {t('att_source_pol')}
               </h3>
             </div>
             <div className="group relative">
@@ -276,14 +278,14 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
             </div>
           </div>
 
-          <FormSection title="Polarization Category">
+          <FormSection title={t('att_pol_category') || 'Polarization Category'}>
             <RadioGroup
               value={inputPolMode}
               onChange={setInputPolMode as any}
               options={[
-                { value: 'unpolarized', label: 'Unpolarized' },
-                { value: 'fully_polarized', label: 'Fully' },
-                { value: 'partially_polarized', label: 'Partial' },
+                { value: 'unpolarized', label: t('att_unpolarized') || 'Unpolarized' },
+                { value: 'fully_polarized', label: t('att_fully') || 'Fully' },
+                { value: 'partially_polarized', label: t('att_partial') || 'Partial' },
               ]}
               layout="horizontal"
             />
@@ -293,19 +295,17 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
             <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-500 text-[11px] flex gap-2 animate-in fade-in slide-in-from-top-1">
               <HelpCircle size={14} className="shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold uppercase mb-1">Physical Constraint Violation</p>
-                <p>
-                  The polarized component intensity (√[S₁²+S₂²+S₃²]) cannot exceed the total
-                  intensity (S₀). Current Degree of Polarization P = {pVal.toFixed(2)} is physically
-                  impossible (must be ≤ 1).
+                <p className="font-bold uppercase mb-1">
+                  {t('lbl_phys_violation') || 'Physical Constraint Violation'}
                 </p>
+                <p>{t('lbl_phys_violation_desc', { p: pVal.toFixed(2) })}</p>
               </div>
             </div>
           )}
 
           {inputPolMode === 'unpolarized' && (
             <AppInput
-              label="Intensity"
+              label={t('att_intensity') || 'Intensity'}
               value={isIntensityAlt ? unpolIntensity * 0.1 : unpolIntensity}
               onChange={(v) => setUnpolIntensity(isIntensityAlt ? v * 10 : v)}
               unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
@@ -319,22 +319,22 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               altStep={0.01}
               precision={1}
               altPrecision={2}
-              helperText="Source scalar intensity (max 10^6 W/m²)"
+              helperText={t('att_intensity_help') || 'Source scalar intensity'}
             />
           )}
 
           {inputPolMode === 'partially_polarized' && (
             <div className="flex flex-col gap-4 p-3 bg-dusty-900/40 dark:bg-midnight-900/40 rounded-lg border-l-2 border-l-teal border-y border-r border-dusty-700/50 dark:border-midnight-700/50 shadow-inner">
               <div className="text-[10px] font-bold text-teal uppercase tracking-widest mb-1 opacity-80">
-                Sub-Mode Selection
+                {t('att_sub_mode') || 'Sub-Mode Selection'}
               </div>
               <RadioGroup
                 value={parPolSubMode}
                 onChange={(val: any) => setParPolSubMode(val)}
                 options={[
-                  { value: 'parameterized', label: 'Params' },
-                  { value: 'absolute', label: 'Absolute' },
-                  { value: 'normalized', label: 'Norm.' },
+                  { value: 'parameterized', label: t('att_sub_mode_params') || 'Params' },
+                  { value: 'absolute', label: t('att_sub_mode_absolute') || 'Absolute' },
+                  { value: 'normalized', label: t('att_sub_mode_normalized') || 'Norm.' },
                 ]}
                 size="sm"
               />
@@ -342,7 +342,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               {parPolSubMode === 'parameterized' && (
                 <div className="grid grid-cols-1 gap-3">
                   <AppInput
-                    label="Total Int. (S0)"
+                    label={t('att_total_int') || 'Total Int. (S0)'}
                     value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0}
                     onChange={(v) =>
                       updateParameterized(isIntensityAlt ? v * 10 : v, pVal, psiDeg, chiDeg)
@@ -356,7 +356,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     max={1000000}
                   />
                   <AppInput
-                    label="Deg. of Polarization (P)"
+                    label={t('att_deg_pol') || 'Deg. of Polarization (P)'}
                     value={pVal}
                     onChange={(v) => updateParameterized(stokes.s0, v, psiDeg, chiDeg)}
                     unit="0..1"
@@ -364,11 +364,11 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     max={1}
                     step={0.01}
                     precision={3}
-                    helperText="Proportion of polarized component"
+                    helperText={t('att_deg_pol_help') || 'Proportion of polarized component'}
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <AppInput
-                      label="Azimuth (ψ)"
+                      label={t('att_azimuth_psi') || 'Azimuth (ψ)'}
                       value={isAzimuthAlt ? psiDeg * (Math.PI / 180) : psiDeg}
                       onChange={(v) =>
                         updateParameterized(
@@ -391,7 +391,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                       altPrecision={3}
                     />
                     <AppInput
-                      label="Ellipticity (χ)"
+                      label={t('att_ellipticity_chi') || 'Ellipticity (χ)'}
                       value={isEllipticityAlt ? Math.tan(chiDeg * (Math.PI / 180)) : chiDeg}
                       onChange={(v) =>
                         updateParameterized(
@@ -420,7 +420,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               {parPolSubMode === 'absolute' && (
                 <div className="grid grid-cols-1 gap-3">
                   <AppInput
-                    label="Total Int. (S0)"
+                    label={t('att_total_int') || 'Total Int. (S0)'}
                     value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0}
                     onChange={(v: number) => {
                       const val = isIntensityAlt ? v * 10 : v;
@@ -435,10 +435,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     altPrecision={4}
                     min={1e-8}
                     max={1000000}
-                    helperText="Total intensity: polarized + unpolarized components"
+                    helperText={
+                      t('att_total_int_help') ||
+                      'Total intensity: polarized + unpolarized components'
+                    }
                   />
                   <AppInput
-                    label="Lin. H/V (S1)"
+                    label={t('att_lin_hv') || 'Lin. H/V (S1)'}
                     value={isIntensityAlt ? stokes.s1 * 0.1 : stokes.s1}
                     onChange={(v: number) =>
                       setStokes({ ...stokes, s1: isIntensityAlt ? v * 10 : v })
@@ -452,10 +455,12 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     max={stokes.s0}
                     precision={4}
                     altPrecision={4}
-                    helperText="Difference between Horiz. and Vert. intensities"
+                    helperText={
+                      t('att_lin_hv_help') || 'Difference between Horiz. and Vert. intensities'
+                    }
                   />
                   <AppInput
-                    label="Lin. ±45° (S2)"
+                    label={t('att_lin_diag') || 'Lin. ±45° (S2)'}
                     value={isIntensityAlt ? stokes.s2 * 0.1 : stokes.s2}
                     onChange={(v: number) =>
                       setStokes({ ...stokes, s2: isIntensityAlt ? v * 10 : v })
@@ -469,10 +474,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     max={stokes.s0}
                     precision={4}
                     altPrecision={4}
-                    helperText="Difference between Linear +45° and -45° intensities"
+                    helperText={
+                      t('att_lin_diag_help') ||
+                      'Difference between Linear +45° and -45° intensities'
+                    }
                   />
                   <AppInput
-                    label="Circ. R/L (S3)"
+                    label={t('att_circ_rl') || 'Circ. R/L (S3)'}
                     value={isIntensityAlt ? stokes.s3 * 0.1 : stokes.s3}
                     onChange={(v: number) =>
                       setStokes({ ...stokes, s3: isIntensityAlt ? v * 10 : v })
@@ -486,7 +494,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     max={stokes.s0}
                     precision={4}
                     altPrecision={4}
-                    helperText="Difference between Right and Left circular intensities"
+                    helperText={
+                      t('att_circ_rl_help') ||
+                      'Difference between Right and Left circular intensities'
+                    }
                   />
                 </div>
               )}
@@ -494,7 +505,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               {parPolSubMode === 'normalized' && (
                 <div className="grid grid-cols-1 gap-3">
                   <AppInput
-                    label="Total Int. (S0)"
+                    label={t('att_total_int') || 'Total Int. (S0)'}
                     value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0}
                     onChange={(v) => setStokes({ ...stokes, s0: isIntensityAlt ? v * 10 : v })}
                     unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
@@ -509,7 +520,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                   />
                   <div className="grid grid-cols-1 gap-2">
                     <AppInput
-                      label="Norm. s1"
+                      label={t('att_norm_s1') || 'Norm. s1'}
                       value={stokes.s0 > 0 ? stokes.s1 / stokes.s0 : 0}
                       onChange={(v) => setStokes({ ...stokes, s1: v * stokes.s0 })}
                       unit="-1..1"
@@ -519,7 +530,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                       precision={4}
                     />
                     <AppInput
-                      label="Norm. s2"
+                      label={t('att_norm_s2') || 'Norm. s2'}
                       value={stokes.s0 > 0 ? stokes.s2 / stokes.s0 : 0}
                       onChange={(v) => setStokes({ ...stokes, s2: v * stokes.s0 })}
                       unit="-1..1"
@@ -529,7 +540,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                       precision={4}
                     />
                     <AppInput
-                      label="Norm. s3"
+                      label={t('att_norm_s3') || 'Norm. s3'}
                       value={stokes.s0 > 0 ? stokes.s3 / stokes.s0 : 0}
                       onChange={(v) => setStokes({ ...stokes, s3: v * stokes.s0 })}
                       unit="-1..1"
@@ -547,11 +558,11 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
           {inputPolMode === 'fully_polarized' && (
             <div className="flex flex-col gap-4 p-3 bg-dusty-900/40 dark:bg-midnight-900/40 rounded-lg border-l-2 border-l-teal border-y border-r border-dusty-700/50 dark:border-midnight-700/50 shadow-inner">
               <div className="text-[10px] font-bold text-teal uppercase tracking-widest mb-1 opacity-80">
-                Fully Polarized Values
+                {t('lbl_fully_pol_values') || 'Fully Polarized Values'}
               </div>
               <div className="grid grid-cols-1 gap-3">
                 <AppInput
-                  label="Intensity"
+                  label={t('att_intensity') || 'Intensity'}
                   value={isIntensityAlt ? fullyPol.intensity * 0.1 : fullyPol.intensity}
                   onChange={(v: number) =>
                     setFullyPol({ ...fullyPol, intensity: isIntensityAlt ? v * 10 : v })
@@ -566,7 +577,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <AppInput
-                    label="Azimuth"
+                    label={t('lbl_az_deg') || 'Azimuth'}
                     value={isAzimuthAlt ? fullyPol.azimuth * (Math.PI / 180) : fullyPol.azimuth}
                     onChange={(v: number) =>
                       setFullyPol({ ...fullyPol, azimuth: isAzimuthAlt ? v * (180 / Math.PI) : v })
@@ -582,10 +593,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     altStep={0.001}
                     precision={1}
                     altPrecision={3}
-                    helperText="Orientation of E-field major axis"
+                    helperText={t('lbl_azimuth_help') || 'Orientation of E-field major axis'}
                   />
                   <AppInput
-                    label="Ellipticity"
+                    label={t('lbl_ell_ba') || 'Ellipticity'}
                     value={
                       isEllipticityAlt
                         ? Math.tan(fullyPol.ellipticity * (Math.PI / 180))
@@ -608,7 +619,9 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     altStep={0.001}
                     precision={1}
                     altPrecision={3}
-                    helperText="χ: 0° is linear, ±45° is circular; or ratio a/b"
+                    helperText={
+                      t('lbl_ellipticity_help') || 'χ: 0° is linear, ±45° is circular; or ratio a/b'
+                    }
                   />
                 </div>
               </div>
@@ -623,29 +636,32 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <Settings2 size={13} />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-              3. Setup Peculiarities
+              {t('att_setup_peculiarities')}
             </h3>
           </div>
 
-          <FormSection title="Reference Level">
+          <FormSection title={t('att_ref_level') || 'Reference Level'}>
             <RadioGroup
               value={referenceMode}
               onChange={setReferenceMode as any}
               options={[
-                { value: 'input', label: 'Rel. to Input intensity' },
-                { value: 'parallel', label: 'Rel. to Max possible' },
+                { value: 'input', label: t('att_ref_input') || 'Rel. to Input intensity' },
+                { value: 'parallel', label: t('att_ref_parallel') || 'Rel. to Max possible' },
               ]}
               layout="vertical"
             />
           </FormSection>
 
-          <FormSection title="Detector Type">
+          <FormSection title={t('att_detector_type') || 'Detector Type'}>
             <RadioGroup
               value={detectorType}
               onChange={setDetectorType as any}
               options={[
-                { value: 'sensitive', label: 'Pol. Sensitive (E-field)' },
-                { value: 'insensitive', label: 'Pol. Insensitive (Power)' },
+                { value: 'sensitive', label: t('att_det_sensitive') || 'Pol. Sensitive (E-field)' },
+                {
+                  value: 'insensitive',
+                  label: t('att_det_insensitive') || 'Pol. Insensitive (Power)',
+                },
               ]}
               layout="vertical"
             />
@@ -659,13 +675,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <Settings2 size={13} />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-              3.5. Tolerances & Noise
+              {t('att_tolerances_noise')}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
             <AppInput
-              label="Rotator Tolerance (Δα)"
+              label={t('att_rotator_tol') || 'Rotator Tolerance (Δα)'}
               value={angleTolerance}
               onChange={setAngleTolerance}
               unit="deg"
@@ -673,10 +689,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               max={2.0}
               step={0.01}
               precision={2}
-              helperText="Mechanical rotation mount accuracy"
+              helperText={t('att_rotator_tol_help') || 'Mechanical rotation mount accuracy'}
             />
             <AppInput
-              label="Source Fluctuations"
+              label={t('att_source_fluct') || 'Source Fluctuations'}
               value={intensityNoise}
               onChange={setIntensityNoise}
               unit="%"
@@ -684,7 +700,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               max={10.0}
               step={0.1}
               precision={1}
-              helperText="Relative laser source power noise"
+              helperText={t('att_source_fluct_help') || 'Relative laser source power noise'}
             />
           </div>
         </div>
@@ -696,13 +712,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <Settings2 size={13} />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-              4. Solver Options
+              {t('att_solver_options')}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AppInput
-              label="Goal Atten./Trans."
+              label={t('att_goal_atten') || 'Goal Atten./Trans.'}
               value={targetMetricValue}
               onChange={(v) => setTargetMetricValue(v)}
               unit={isSolverAlt ? '%' : 'dB'}
@@ -733,7 +749,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               helperText={`Secondary: ${secondaryDisplay}`}
             />
             <AppInput
-              label="Target Azimuth"
+              label={t('att_target_azimuth') || 'Target Azimuth'}
               value={isAzimuthAlt ? targetOutputAzimuth * (Math.PI / 180) : targetOutputAzimuth}
               onChange={(v: number) =>
                 setTargetOutputAzimuth(isAzimuthAlt ? v * (180 / Math.PI) : v)
@@ -749,7 +765,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               altStep={0.001}
               precision={1}
               altPrecision={3}
-              helperText="Desired output orientation"
+              helperText={t('att_target_azimuth_help') || 'Desired output orientation'}
             />
           </div>
 
@@ -760,7 +776,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
             className="w-full py-3"
             icon={<Play size={16} fill="currentColor" />}
           >
-            SOLVE INVERSE PROBLEM
+            {t('att_btn_solve') || 'SOLVE INVERSE PROBLEM'}
           </AppButton>
         </div>
 
@@ -771,13 +787,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <Settings2 size={13} />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-              5. Manual Controls
+              {t('att_manual_controls')}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AppInput
-              label="Rotator 1 (α₁)"
+              label={t('att_rotator_1') || 'Rotator 1 (α₁)'}
               value={isManualAlt ? wrapRad(alpha1 * (Math.PI / 180)) : wrapAngle(alpha1)}
               onChange={(v) => {
                 const deg = isManualAlt ? v * (180 / Math.PI) : v;
@@ -795,10 +811,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               precision={1}
               altPrecision={3}
               hideSliderToggle={true}
-              helperText="Input polarizer"
+              helperText={t('att_rotator_1_help') || 'Input polarizer'}
             />
             <AppInput
-              label="Rotator 2 (α₂)"
+              label={t('att_rotator_2') || 'Rotator 2 (α₂)'}
               value={isManualAlt ? wrapRad(alpha2 * (Math.PI / 180)) : wrapAngle(alpha2)}
               onChange={(v) => {
                 const deg = isManualAlt ? v * (180 / Math.PI) : v;
@@ -816,7 +832,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               precision={1}
               altPrecision={3}
               hideSliderToggle={true}
-              helperText="Output polarizer"
+              helperText={t('att_rotator_2_help') || 'Output polarizer'}
             />
           </div>
 
@@ -826,7 +842,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
             variant="outline"
             className="w-full py-3 mt-2"
           >
-            RECALCULATE OUTPUT
+            {t('att_btn_recalculate') || 'RECALCULATE OUTPUT'}
           </AppButton>
         </div>
       </div>

@@ -22,6 +22,7 @@ import {
 import { AttenuatorSettingsPanel } from './components/AttenuatorSettingsPanel';
 import { AttenuatorInputPanel } from './components/AttenuatorInputPanel';
 import { AttenuatorPassportPanel } from './components/AttenuatorPassportPanel';
+import { AttenuatorDirectTaskPanel } from './components/AttenuatorDirectTaskPanel';
 import { Header } from './components/Header';
 import { AppNavigation } from './components/AppNavigation';
 import { AppTabs } from './components/ui/AppTabs';
@@ -48,9 +49,11 @@ export default function Attenuator() {
   // Settings Mode
   const [showSettings, setShowSettings] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis' | 'passport'>('inputs');
+  const [activeTab, setActiveTab] = useState<'inputs' | 'analysis' | 'direct' | 'passport'>(
+    'inputs'
+  );
 
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const currentLang = i18n.language || 'en';
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -386,6 +389,12 @@ export default function Attenuator() {
             {currentLang === 'ru' ? 'Анализ' : 'Analysis'}
           </button>
           <button
+            onClick={() => setActiveTab('direct')}
+            className={`flex-1 py-2 px-1 text-[11px] font-bold rounded-lg transition-all uppercase tracking-wider ${activeTab === 'direct' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
+          >
+            {currentLang === 'ru' ? 'Прямая задача' : 'Direct Task'}
+          </button>
+          <button
             onClick={() => setActiveTab('passport')}
             className={`flex-1 py-2 px-1 text-[11px] font-bold rounded-lg transition-all uppercase tracking-wider ${activeTab === 'passport' ? 'bg-teal text-white shadow-md' : 'text-dusty-400 dark:text-midnight-400'}`}
           >
@@ -466,6 +475,11 @@ export default function Attenuator() {
                     id: 'analysis',
                     label: currentLang === 'ru' ? 'Анализ' : 'Analysis',
                     icon: <LayoutDashboard className="w-4 h-4" />,
+                  },
+                  {
+                    id: 'direct',
+                    label: currentLang === 'ru' ? 'Прямая задача' : 'Direct Task',
+                    icon: <Zap className="w-4 h-4" />,
                   },
                   {
                     id: 'passport',
@@ -799,21 +813,27 @@ export default function Attenuator() {
                 <div className="xl:col-span-1 bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col h-full order-3">
                   <h3 className="text-[10px] font-bold text-dusty-400 uppercase tracking-widest mb-4 flex items-center gap-2 pb-2 border-b border-dusty-700/50">
                     <Settings className="w-3 h-3" />
-                    Device Identification
+                    {t('att_device_id') || 'Device Identification'}
                   </h3>
                   <div className="space-y-4">
                     <div className="flex justify-between items-center group">
-                      <span className="text-[11px] text-dusty-500 uppercase">Model Series</span>
+                      <span className="text-[11px] text-dusty-500 uppercase">
+                        {t('att_model_series') || 'Model Series'}
+                      </span>
                       <span className="text-sm font-bold text-dusty-200">{hwSpec.model}</span>
                     </div>
                     <div className="flex justify-between items-center group">
-                      <span className="text-[11px] text-dusty-500 uppercase">Serial Number</span>
+                      <span className="text-[11px] text-dusty-500 uppercase">
+                        {t('att_serial_number') || 'Serial Number'}
+                      </span>
                       <span className="text-sm font-mono font-bold text-teal">
                         {hwSpec.serial_number}
                       </span>
                     </div>
                     <div className="flex justify-between items-center group">
-                      <span className="text-[11px] text-dusty-500 uppercase">Clear Aperture</span>
+                      <span className="text-[11px] text-dusty-500 uppercase">
+                        {t('att_clear_aperture') || 'Clear Aperture'}
+                      </span>
                       <span className="text-sm font-bold text-dusty-200">
                         {hwSpec.clear_aperture}
                       </span>
@@ -821,7 +841,10 @@ export default function Attenuator() {
                     <div className="mt-4 pt-4 border-t border-dusty-700/50">
                       <div className="flex items-center gap-2 text-[10px] text-dusty-500 italic">
                         <ShieldCheck className="w-3 h-3 text-teal" />
-                        <span>Calibration dataset: {licenseKey.toUpperCase()}</span>
+                        <span>
+                          {t('att_calib_dataset') || 'Calibration dataset'}:{' '}
+                          {licenseKey.toUpperCase()}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -833,10 +856,11 @@ export default function Attenuator() {
                     <div className="flex flex-col gap-1">
                       <h3 className="text-[10px] font-bold text-teal uppercase tracking-widest flex items-center gap-2">
                         <Zap className="w-3 h-3" />
-                        System Performance Specifications
+                        {t('att_specifications') || 'System Performance Specifications'}
                       </h3>
                       <p className="text-[11px] text-dusty-500">
-                        Real-time instrument capabilities based on current setup
+                        {t('att_spec_desc') ||
+                          'Real-time instrument capabilities based on current setup'}
                       </p>
                     </div>
                     <div className="flex bg-dusty-700/50 rounded-lg p-0.5 border border-dusty-600/50 text-[9px] font-mono">
@@ -867,7 +891,7 @@ export default function Attenuator() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <AppStatCard
-                      title="Max Trans."
+                      title={t('att_max_trans') || 'Max Trans.'}
                       value={
                         dashboardDimension === 'percent'
                           ? (dashboardMetrics.tp * 100).toFixed(2)
@@ -879,29 +903,29 @@ export default function Attenuator() {
                       valueClassName="text-teal"
                     />
                     <AppStatCard
-                      title="Extinction Ratio"
+                      title={t('att_extinction') || 'Extinction Ratio'}
                       value={dashboardMetrics.er.toExponential(1)}
-                      description="Polarization contrast"
+                      description={t('att_extinction_desc') || 'Polarization contrast'}
                       className="bg-dusty-900 dark:bg-midnight-900/50 border-dusty-700 dark:border-midnight-700/50"
                       valueClassName="text-teal"
                     />
                     <AppStatCard
-                      title="Min Trans."
+                      title={t('att_min_trans') || 'Min Trans.'}
                       value={
                         dashboardDimension === 'percent'
                           ? (dashboardMetrics.ts * 100).toExponential(2)
                           : (10 * Math.log10(Math.max(dashboardMetrics.ts, 1e-12))).toFixed(1)
                       }
                       unit={dashboardDimension === 'percent' ? '%' : 'dB'}
-                      description="Crossed state leak"
+                      description={t('att_min_trans_desc') || 'Crossed state leak'}
                       className="bg-dusty-900 dark:bg-midnight-900/50 border-dusty-700 dark:border-midnight-700/50"
                       valueClassName="text-teal"
                     />
                     <AppStatCard
-                      title="Dyn. Range"
+                      title={t('att_dyn_range') || 'Dyn. Range'}
                       value={dashboardMetrics.dr.toFixed(1)}
                       unit="dB"
-                      description="Effective range"
+                      description={t('att_dyn_range_desc') || 'Effective range'}
                       className="bg-dusty-900 dark:bg-midnight-900/50 border-dusty-700 dark:border-midnight-700/50"
                       valueClassName="text-white"
                     />
@@ -909,6 +933,28 @@ export default function Attenuator() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* DIRECT TASK TAB */}
+          {activeTab === 'direct' && (
+            <AttenuatorDirectTaskPanel
+              calibratedDs={calibratedDs}
+              alpha1={alpha1}
+              setAlpha1={setAlpha1}
+              alpha2={alpha2}
+              setAlpha2={setAlpha2}
+              detectorType={detectorType}
+              setDetectorType={setDetectorType}
+              targetOutputAzimuth={targetOutputAzimuth}
+              setTargetOutputAzimuth={setTargetOutputAzimuth}
+              angleTolerance={angleTolerance}
+              intensityNoise={intensityNoise}
+              getStokesInput={getStokesInput}
+              isManualAlt={isManualAlt}
+              setIsManualAlt={setIsManualAlt}
+              isAzimuthAlt={isAzimuthAlt}
+              setIsAzimuthAlt={setIsAzimuthAlt}
+            />
           )}
 
           {/* PASSPORT TAB */}

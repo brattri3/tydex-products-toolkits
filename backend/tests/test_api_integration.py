@@ -10,7 +10,7 @@ def client():
 
 
 def test_health_check(client):
-    response = client.get("/api/health")
+    response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": "1.0.0"}
 
@@ -27,7 +27,7 @@ def test_calculate_direct(client):
         "priority": "accuracy",
         "with_bootstrap": False,
     }
-    response = client.post("/api/calculate", json=payload)
+    response = client.post("/api/v1/calculate", json=payload)
     assert response.status_code == 200
     data = response.json()
 
@@ -58,7 +58,7 @@ def test_calculate_inverse(client):
         "priority": "accuracy",
         "with_bootstrap": False,
     }
-    response = client.post("/api/calculate", json=payload)
+    response = client.post("/api/v1/calculate", json=payload)
     assert response.status_code == 200
     data = response.json()
 
@@ -78,14 +78,14 @@ def test_calculate_direct_invalid_angles(client):
         "mode": "achromatic",
         "priority": "accuracy",
     }
-    response = client.post("/api/calculate", json=payload)
+    response = client.post("/api/v1/calculate", json=payload)
     assert response.status_code == 400
 
 
 def test_reachability(client):
     """Тест облака достижимости."""
     payload = {"az_in": 0.0, "ell_in": 0.0, "wavelength": 162.5, "n_samples": 100}
-    response = client.post("/api/reachability", json=payload)
+    response = client.post("/api/v1/reachability", json=payload)
     assert response.status_code == 200
     data = response.json()
 
