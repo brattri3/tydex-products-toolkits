@@ -2,9 +2,17 @@ import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AttenuatorCalibrateResponse } from '../types';
 import hardwareSpecs from '../data/hardware_models.json';
-import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, 
-  Tooltip, Legend, ResponsiveContainer, ReferenceLine, ReferenceArea 
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  ReferenceLine,
+  ReferenceArea,
 } from 'recharts';
 
 interface AttenuatorPassportPanelProps {
@@ -24,7 +32,7 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
   freqTarget,
   freqBandwidth,
   isFreqAlt,
-  licenseKey
+  licenseKey,
 }) => {
   const { i18n } = useTranslation();
   const currentLang = i18n.language || 'en';
@@ -34,7 +42,7 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
 
   // Scale state for Parallel / Crossed Transmittance plot (Linear (%) vs. Decibels (dB))
   const [transScale, setTransScale] = useState<'percent' | 'decibel'>('decibel');
-  
+
   // Scale state for Direct spectral measurements plot (Linear (%) vs. Decibels (dB))
   const [directScale, setDirectScale] = useState<'percent' | 'decibel'>('decibel');
 
@@ -81,13 +89,13 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
     }
     const keys = Object.keys(calibratedDs.spectra);
-    const parsedAngles = keys.map(k => parseFloat(k)).filter(n => !isNaN(n));
+    const parsedAngles = keys.map((k) => parseFloat(k)).filter((n) => !isNaN(n));
     if (parsedAngles.length === 0) {
       return [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
     }
     // Extract unique absolute values to average corresponding +/- pairs
     const absSet = new Set<number>();
-    parsedAngles.forEach(ang => {
+    parsedAngles.forEach((ang) => {
       absSet.add(Math.abs(ang));
     });
     return Array.from(absSet).sort((a, b) => a - b);
@@ -104,26 +112,26 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         const f = 0.1 + (1.9 * i) / steps;
         // Basic modeling of spectral response + noise level around -45 to -55 dB
         const point: any = { freq: parseFloat(f.toFixed(3)) };
-        angles.forEach(angle => {
-          const theta = angle * Math.PI / 180;
+        angles.forEach((angle) => {
+          const theta = (angle * Math.PI) / 180;
           const tpCoeff = 0.85 - 0.05 * f;
           const tsCoeff = 0.001 + 0.0005 * f;
           const transRatio = tpCoeff * Math.pow(Math.cos(theta), 2) + tsCoeff;
-          
+
           const dbVal = 10 * Math.log10(Math.max(1e-6, transRatio));
           const noiseAdd = Math.sin(f * 5 + angle) * 0.4;
           const dbWithNoise = dbVal + noiseAdd;
           const pctVal = Math.pow(10, dbWithNoise / 10) * 100;
-          
+
           point[`a${angle}_db`] = parseFloat(dbWithNoise.toFixed(2));
           point[`a${angle}_pct`] = parseFloat(pctVal.toFixed(4));
         });
-        
+
         // Mock noise floor
         const noiseDb = -45.0 - 5.0 * Math.sin(f * 3) + 10.0 * (f - 0.1);
         point.noise_db = parseFloat(noiseDb.toFixed(2));
         point.noise_pct = parseFloat((Math.pow(10, noiseDb / 10) * 100).toFixed(6));
-        
+
         mockPoints.push(point);
       }
       return mockPoints;
@@ -132,26 +140,26 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
     // Dynamic grouping of actual measurements from Menlo spectrometer raw files
     const { freqs, spectra, dr_spectrum } = calibratedDs;
     const angles = anglesToRender;
-    
+
     return freqs.map((f, i) => {
       const point: any = { freq: parseFloat(f.toFixed(3)) };
-      
-      angles.forEach(angle => {
+
+      angles.forEach((angle) => {
         // Find all keys whose absolute value matches current angle target
         const keys = Object.keys(spectra);
-        const matchingKeys = keys.filter(k => {
+        const matchingKeys = keys.filter((k) => {
           const val = parseFloat(k);
           return !isNaN(val) && Math.abs(Math.abs(val) - angle) < 0.55;
         });
-        
+
         let dbVal = -40;
         let pctVal = 0.01;
-        
+
         if (matchingKeys.length > 0) {
           let linearSum = 0;
           let count = 0;
-          
-          matchingKeys.forEach(key => {
+
+          matchingKeys.forEach((key) => {
             const specArr = spectra[key] || [];
             const keyDb = specArr[i];
             if (keyDb !== undefined) {
@@ -160,24 +168,24 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
               count++;
             }
           });
-          
+
           if (count > 0) {
             const linearAvg = linearSum / count;
             dbVal = 10 * Math.log10(Math.max(1e-12, linearAvg));
             pctVal = linearAvg * 100;
           }
         }
-        
+
         point[`a${angle}_db`] = parseFloat(dbVal.toFixed(2));
         point[`a${angle}_pct`] = parseFloat(pctVal.toFixed(4));
       });
-      
+
       // Real noise floor from dr_spectrum
       const dbNoise = dr_spectrum && dr_spectrum[i] !== undefined ? dr_spectrum[i] : -45;
       const pctNoise = Math.pow(10, dbNoise / 10) * 100;
       point.noise_db = parseFloat(dbNoise.toFixed(2));
       point.noise_pct = parseFloat(pctNoise.toFixed(6));
-      
+
       return point;
     });
   }, [calibratedDs, anglesToRender]);
@@ -191,7 +199,7 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         const f = 0.1 + (1.9 * i) / steps;
         const tpPct = isInfrared ? 85 - 3 * f : 92 - 1.5 * f;
         const tsPct = isInfrared ? 0.09 + 0.015 * f : 0.01 + 0.008 * f;
-        
+
         const tpDb = 10 * Math.log10(tpPct / 100);
         const tsDb = 10 * Math.log10(tsPct / 100);
 
@@ -207,8 +215,8 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
     }
 
     const { freqs, spectra } = calibratedDs;
-    const tpSpectrum = spectra["0"] || [];
-    const tsSpectrum = spectra["90"] || [];
+    const tpSpectrum = spectra['0'] || [];
+    const tsSpectrum = spectra['90'] || [];
 
     return freqs.map((f, i) => {
       const tpDb = tpSpectrum[i] ?? -1;
@@ -246,12 +254,12 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         }
       });
 
-      const dbTp = spectra["0"] ? spectra["0"][bestIdx] : -1;
-      const dbTs = spectra["90"] ? spectra["90"][bestIdx] : -40;
+      const dbTp = spectra['0'] ? spectra['0'][bestIdx] : -1;
+      const dbTs = spectra['90'] ? spectra['90'][bestIdx] : -40;
 
       return {
         tp: Math.pow(10, dbTp / 10),
-        ts: Math.pow(10, dbTs / 10)
+        ts: Math.pow(10, dbTs / 10),
       };
     };
 
@@ -263,7 +271,7 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       central: getTpts(f0),
       lower: getTpts(f1),
       upper: getTpts(f2),
-      alpha0: (calibratedDs?.alpha0 ?? 0) * Math.PI / 180
+      alpha0: ((calibratedDs?.alpha0 ?? 0) * Math.PI) / 180,
     };
   }, [calibratedDs, freqTarget, freqBandwidth, spec]);
 
@@ -273,15 +281,15 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
     const { central, lower, upper, alpha0 } = physicsParams;
 
     for (let angleDeg = 0; angleDeg <= 90; angleDeg += 3) {
-      const theta = angleDeg * Math.PI / 180;
-      
+      const theta = (angleDeg * Math.PI) / 180;
+
       const tCentral = central.tp * Math.pow(Math.cos(theta - alpha0), 2) + central.ts;
       const tLower = lower.tp * Math.pow(Math.cos(theta - alpha0), 2) + lower.ts;
       const tUpper = upper.tp * Math.pow(Math.cos(theta - alpha0), 2) + upper.ts;
 
       dataPoints.push({
         angle: angleDeg,
-        Central: parseFloat((tCentral * 100).toFixed(3)), 
+        Central: parseFloat((tCentral * 100).toFixed(3)),
         lowerBound: parseFloat((Math.min(tLower, tUpper) * 100).toFixed(3)),
         upperBound: parseFloat((Math.max(tLower, tUpper) * 100).toFixed(3)),
       });
@@ -291,57 +299,61 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
 
   // Physical specification table fields
   const physicalFields = [
-    { 
-      label: currentLang === 'ru' ? 'Тип / Модель прибора' : 'Device Model', 
-      val: spec.model 
+    {
+      label: currentLang === 'ru' ? 'Тип / Модель прибора' : 'Device Model',
+      val: spec.model,
     },
-    { 
-      label: currentLang === 'ru' ? 'Серийный номер прибора' : 'Unit Serial Number', 
-      val: isDemo ? 'TGC-DEMO-SERIES' : spec.serial_number 
+    {
+      label: currentLang === 'ru' ? 'Серийный номер прибора' : 'Unit Serial Number',
+      val: isDemo ? 'TGC-DEMO-SERIES' : spec.serial_number,
     },
-    { 
-      label: currentLang === 'ru' ? 'Артикул производителя' : 'Part Number Identifier', 
-      val: spec.part_number 
+    {
+      label: currentLang === 'ru' ? 'Артикул производителя' : 'Part Number Identifier',
+      val: spec.part_number,
     },
-    { 
-      label: currentLang === 'ru' ? 'Материал рабочей структуры' : 'Wavelength Grid Material', 
-      val: spec.material 
+    {
+      label: currentLang === 'ru' ? 'Материал рабочей структуры' : 'Wavelength Grid Material',
+      val: spec.material,
     },
-    { 
-      label: currentLang === 'ru' ? 'Шаг проводников структуры' : 'Grid Pitch Period', 
-      val: spec.wire_diameter_period 
+    {
+      label: currentLang === 'ru' ? 'Шаг проводников структуры' : 'Grid Pitch Period',
+      val: spec.wire_diameter_period,
     },
-    { 
-      label: currentLang === 'ru' ? 'Световой диаметр апертуры' : 'Clear Optical Aperture', 
-      val: spec.clear_aperture 
+    {
+      label: currentLang === 'ru' ? 'Световой диаметр апертуры' : 'Clear Optical Aperture',
+      val: spec.clear_aperture,
     },
-    { 
-      label: currentLang === 'ru' ? 'Рабочий диапазон длин волн' : 'Wavelength Region', 
-      val: spec.operating_range_mkm 
+    {
+      label: currentLang === 'ru' ? 'Рабочий диапазон длин волн' : 'Wavelength Region',
+      val: spec.operating_range_mkm,
     },
-    { 
-      label: currentLang === 'ru' ? 'Макс. ослабление в скрещенном положении (измеренное)' : 'Measured Extinction Limit', 
-      val: spec.measured_ts_pct ? `${(parseFloat(spec.measured_ts_pct)).toFixed(4)}%` : '0.0050%'
-    }
+    {
+      label:
+        currentLang === 'ru'
+          ? 'Макс. ослабление в скрещенном положении (измеренное)'
+          : 'Measured Extinction Limit',
+      val: spec.measured_ts_pct ? `${parseFloat(spec.measured_ts_pct).toFixed(4)}%` : '0.0050%',
+    },
   ];
-
-
 
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border-2 border-dusty-600 dark:border-midnight-600 rounded-xl p-4 sm:p-6 md:p-8 text-dusty-100 dark:text-midnight-100 font-sans max-w-5xl mx-auto flex flex-col gap-6 w-full shadow-lg print:shadow-none print:bg-transparent print:border-none">
-      
       {/* DOCUMENT HEADER */}
       <div className="border-b border-dusty-600 dark:border-midnight-650 pb-5">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <span className="text-[10px] tracking-widest text-teal font-extrabold uppercase block">
-              {currentLang === 'ru' ? 'ТЕХНИЧЕСКИЙ ОТЧЕТ ИСПЫТАНИЙ ПРИБОРА' : 'TECHNICAL TEST REPORT'}
+              {currentLang === 'ru'
+                ? 'ТЕХНИЧЕСКИЙ ОТЧЕТ ИСПЫТАНИЙ ПРИБОРА'
+                : 'TECHNICAL TEST REPORT'}
             </span>
             <span className="text-xs font-bold tracking-wider text-dusty-300 dark:text-midnight-400 font-mono block mt-0.5">
               TYDEX® COMPLIANCE SHEET
             </span>
             <h1 className="text-lg sm:text-xl font-black mt-2 tracking-tight text-white">
-              {currentLang === 'ru' ? 'Технический паспорт и спецификация аттенюатора' : 'Technical Data Sheet & Device Specification'}
+              {currentLang === 'ru'
+                ? 'Технический паспорт и спецификация аттенюатора'
+                : 'Technical Data Sheet & Device Specification'}
             </h1>
           </div>
           <div className="text-[11px] font-mono bg-dusty-900/80 dark:bg-midnight-950 px-3 py-1.5 border border-dusty-600 dark:border-midnight-700 rounded-lg flex flex-col">
@@ -367,21 +379,36 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       {/* TABLE 1: SPECIFICATION OF THE SUPPLIED HARDWARE */}
       <div className="flex flex-col gap-1.5 w-full">
         <span className="text-[10px] sm:text-xs font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-wider block">
-          {currentLang === 'ru' ? 'Индивидуальные параметры поставляемого прибора' : 'Individual Parameters of the Delivered Device'}
+          {currentLang === 'ru'
+            ? 'Индивидуальные параметры поставляемого прибора'
+            : 'Individual Parameters of the Delivered Device'}
         </span>
         <div className="w-full overflow-x-auto border border-dusty-700/60 dark:border-midnight-700 rounded-lg bg-dusty-900/20 dark:bg-midnight-950/20">
           <table className="w-full text-left text-xs border-collapse min-w-[500px]">
             <thead>
               <tr className="bg-dusty-900/60 dark:bg-midnight-900/60 border-b border-dusty-700/60 dark:border-midnight-700 text-dusty-300 dark:text-midnight-300 font-bold">
-                <th className="py-2.5 px-4 w-1/2">{currentLang === 'ru' ? 'Параметр структуры и оптики' : 'Mechanical & Optical Specifications'}</th>
-                <th className="py-2.5 px-4 w-1/2">{currentLang === 'ru' ? 'Значение по паспорту серии' : 'Delivered Hardware Value'}</th>
+                <th className="py-2.5 px-4 w-1/2">
+                  {currentLang === 'ru'
+                    ? 'Параметр структуры и оптики'
+                    : 'Mechanical & Optical Specifications'}
+                </th>
+                <th className="py-2.5 px-4 w-1/2">
+                  {currentLang === 'ru' ? 'Значение по паспорту серии' : 'Delivered Hardware Value'}
+                </th>
               </tr>
             </thead>
             <tbody>
               {physicalFields.map((field, idx) => (
-                <tr key={idx} className="border-b last:border-0 border-dusty-700/30 dark:border-midnight-700/30 hover:bg-dusty-900/40 dark:hover:bg-midnight-950/40">
-                  <td className="py-2 px-4 font-medium text-dusty-300 dark:text-midnight-300">{field.label}</td>
-                  <td className="py-2 px-4 font-bold text-teal dark:text-teal-light font-mono text-xs">{field.val}</td>
+                <tr
+                  key={idx}
+                  className="border-b last:border-0 border-dusty-700/30 dark:border-midnight-700/30 hover:bg-dusty-900/40 dark:hover:bg-midnight-950/40"
+                >
+                  <td className="py-2 px-4 font-medium text-dusty-300 dark:text-midnight-300">
+                    {field.label}
+                  </td>
+                  <td className="py-2 px-4 font-bold text-teal dark:text-teal-light font-mono text-xs">
+                    {field.val}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -392,7 +419,9 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       {/* SECTOR 1: DIRECT MEASUREMENTS ON MENLO SPECTROMETER (TEXT AND THEN PLOT) */}
       <div className="flex flex-col gap-3 font-sans mt-4">
         <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider border-b border-dusty-600 dark:border-midnight-650 pb-2">
-          {currentLang === 'ru' ? '1. Прямые измерения спектрального затухания' : '1. Spectral Scans of Absolute Decibel Attenuation'}
+          {currentLang === 'ru'
+            ? '1. Прямые измерения спектрального затухания'
+            : '1. Spectral Scans of Absolute Decibel Attenuation'}
         </h3>
         <p className="text-xs text-dusty-200 dark:text-midnight-300 leading-relaxed text-justify">
           {currentLang === 'ru'
@@ -403,24 +432,26 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         <div className="border border-dusty-600 dark:border-midnight-700 p-3 sm:p-4 rounded-xl bg-dusty-900/40 dark:bg-midnight-950/40 mt-1">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-dusty-700/60 dark:border-midnight-750 pb-3 mb-2">
             <span className="text-xs font-bold text-teal dark:text-teal-light uppercase tracking-wider">
-              {currentLang === 'ru' ? 'Выбор метода представления:' : 'Transmittance Scale Display Mode:'}
+              {currentLang === 'ru'
+                ? 'Выбор метода представления:'
+                : 'Transmittance Scale Display Mode:'}
             </span>
             <div className="flex gap-1.5 p-0.5 bg-dusty-950/80 dark:bg-midnight-900 border border-dusty-700 dark:border-midnight-750 rounded-lg">
-              <button 
+              <button
                 onClick={() => setDirectScale('percent')}
                 className={`px-3 py-1 rounded-md text-[9px] font-black uppercase transition-all duration-150 ${
-                  directScale === 'percent' 
-                    ? 'bg-teal text-white shadow-md' 
+                  directScale === 'percent'
+                    ? 'bg-teal text-white shadow-md'
                     : 'text-dusty-405 hover:text-white dark:text-midnight-400 dark:hover:text-white'
                 }`}
               >
                 {currentLang === 'ru' ? 'Проценты (%)' : 'Linear Percent (%)'}
               </button>
-              <button 
+              <button
                 onClick={() => setDirectScale('decibel')}
                 className={`px-3 py-1 rounded-md text-[9px] font-black uppercase transition-all duration-150 ${
-                  directScale === 'decibel' 
-                    ? 'bg-teal text-white shadow-md' 
+                  directScale === 'decibel'
+                    ? 'bg-teal text-white shadow-md'
                     : 'text-dusty-405 hover:text-white dark:text-midnight-400 dark:hover:text-white'
                 }`}
               >
@@ -431,90 +462,142 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
 
           <div className="h-[250px] sm:h-[300px] w-full mt-2">
             <ResponsiveContainer width="100%" height="100%" debounce={30}>
-              <LineChart data={directSpectralChartData} margin={{ top: 10, right: 10, left: -25, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
-                <XAxis 
-                  dataKey="freq" 
-                  type="number" 
-                  domain={[0.1, 2.0]} 
-                  ticks={[0.1, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0]} 
-                  stroke="currentColor" 
-                  tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                  label={{ value: 'Frequency (THz)', position: 'insideBottom', offset: -1, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+              <LineChart
+                data={directSpectralChartData}
+                margin={{ top: 10, right: 10, left: -25, bottom: 5 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="currentColor"
+                  className="opacity-10 dark:opacity-20"
+                  vertical={false}
                 />
-                <YAxis 
-                  domain={directScale === 'percent' ? [0, 100] : [-55, 5]} 
-                  ticks={directScale === 'percent' ? [0, 20, 40, 60, 80, 100] : [-50, -40, -30, -20, -10, 0]}
-                  stroke="currentColor" 
-                  tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                  label={{ 
-                    value: directScale === 'percent' ? (currentLang === 'ru' ? 'Пропускание (%)' : 'Transmittance (%)') : (currentLang === 'ru' ? 'Ослабление (дБ)' : 'Attenuation (dB)'), 
-                    angle: -90, 
-                    position: 'insideLeft', 
-                    offset: 15, 
-                    fontSize: 10, 
-                    fill: 'currentColor', 
-                    opacity: 0.7 
-                  }} 
+                <XAxis
+                  dataKey="freq"
+                  type="number"
+                  domain={[0.1, 2.0]}
+                  ticks={[0.1, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0]}
+                  stroke="currentColor"
+                  tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                  label={{
+                    value: 'Frequency (THz)',
+                    position: 'insideBottom',
+                    offset: -1,
+                    fontSize: 10,
+                    fill: 'currentColor',
+                    opacity: 0.7,
+                  }}
                 />
-                <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', color: '#f3f4f6', fontSize: '11px', borderRadius: '8px' }} />
-                <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }} iconType="circle" />
+                <YAxis
+                  domain={directScale === 'percent' ? [0, 100] : [-55, 5]}
+                  ticks={
+                    directScale === 'percent'
+                      ? [0, 20, 40, 60, 80, 100]
+                      : [-50, -40, -30, -20, -10, 0]
+                  }
+                  stroke="currentColor"
+                  tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                  label={{
+                    value:
+                      directScale === 'percent'
+                        ? currentLang === 'ru'
+                          ? 'Пропускание (%)'
+                          : 'Transmittance (%)'
+                        : currentLang === 'ru'
+                          ? 'Ослабление (дБ)'
+                          : 'Attenuation (dB)',
+                    angle: -90,
+                    position: 'insideLeft',
+                    offset: 15,
+                    fontSize: 10,
+                    fill: 'currentColor',
+                    opacity: 0.7,
+                  }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#111827',
+                    borderColor: '#374151',
+                    color: '#f3f4f6',
+                    fontSize: '11px',
+                    borderRadius: '8px',
+                  }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }}
+                  iconType="circle"
+                />
 
                 {/* Dynamic Locator for Central Frequency and Wavelength with semi-transparent Bandwidth spectrum band */}
-                <ReferenceArea 
-                  x1={Math.max(0.1, freqTarget - freqBandwidth / 2)} 
-                  x2={Math.min(2.0, freqTarget + freqBandwidth / 2)} 
-                  fill="#14b8a6" 
-                  fillOpacity={0.12} 
-                  isFront={false} 
+                <ReferenceArea
+                  x1={Math.max(0.1, freqTarget - freqBandwidth / 2)}
+                  x2={Math.min(2.0, freqTarget + freqBandwidth / 2)}
+                  fill="#14b8a6"
+                  fillOpacity={0.12}
+                  isFront={false}
                 />
-                <ReferenceLine 
-                  x={freqTarget} 
-                  stroke="#14b8a6" 
-                  strokeWidth={2} 
-                  strokeDasharray="4 3" 
+                <ReferenceLine
+                  x={freqTarget}
+                  stroke="#14b8a6"
+                  strokeWidth={2}
+                  strokeDasharray="4 3"
                   isFront={true}
-                  label={{ 
-                    value: isFreqAlt 
-                      ? `λ₀: ${formattedCentral} (${currentLang === 'ru' ? 'полоса' : 'BW'}: ${formattedBandwidth})` 
-                      : `f₀: ${freqTarget.toFixed(2)} THz (${currentLang === 'ru' ? 'полоса' : 'BW'}: ${freqBandwidth.toFixed(2)} THz)`, 
-                    fill: '#14b8a6', 
-                    fontSize: 10, 
-                    fontFamily: 'monospace', 
-                    position: 'insideTopRight', 
+                  label={{
+                    value: isFreqAlt
+                      ? `λ₀: ${formattedCentral} (${currentLang === 'ru' ? 'полоса' : 'BW'}: ${formattedBandwidth})`
+                      : `f₀: ${freqTarget.toFixed(2)} THz (${currentLang === 'ru' ? 'полоса' : 'BW'}: ${freqBandwidth.toFixed(2)} THz)`,
+                    fill: '#14b8a6',
+                    fontSize: 10,
+                    fontFamily: 'monospace',
+                    position: 'insideTopRight',
                     fontWeight: 'bold',
-                    offset: 8
-                  }} 
+                    offset: 8,
+                  }}
                 />
 
                 {anglesToRender.map((angle, kIdx) => {
-                  const lineColors = ["#ef4444", "#f97316", "#f59e0b", "#10b981", "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899", "#14b8a6", "#22c55e", "#a855f7"];
+                  const lineColors = [
+                    '#ef4444',
+                    '#f97316',
+                    '#f59e0b',
+                    '#10b981',
+                    '#06b6d4',
+                    '#3b82f6',
+                    '#6366f1',
+                    '#8b5cf6',
+                    '#ec4899',
+                    '#14b8a6',
+                    '#22c55e',
+                    '#a855f7',
+                  ];
                   const color = lineColors[kIdx % lineColors.length];
                   const isOrthogonal = Math.abs(angle - 90) < 1.0;
                   return (
-                    <Line 
+                    <Line
                       key={angle}
-                      type="monotone" 
-                      dataKey={`${directScale === 'percent' ? `a${angle}_pct` : `a${angle}_db`}`} 
-                      stroke={color} 
-                      name={`θ = ${angle}°`} 
-                      dot={false} 
-                      isAnimationActive={false} 
-                      strokeWidth={isOrthogonal ? 2.0 : 1.2} 
+                      type="monotone"
+                      dataKey={`${directScale === 'percent' ? `a${angle}_pct` : `a${angle}_db`}`}
+                      stroke={color}
+                      name={`θ = ${angle}°`}
+                      dot={false}
+                      isAnimationActive={false}
+                      strokeWidth={isOrthogonal ? 2.0 : 1.2}
                     />
                   );
                 })}
 
                 {/* Noise Floor line dashed representation */}
-                <Line 
-                  type="monotone" 
-                  dataKey={directScale === 'percent' ? "noise_pct" : "noise_db"} 
-                  stroke="#64748b" 
-                  name={currentLang === 'ru' ? "Предел шума (Noise Floor)" : "Noise Floor"}
-                  strokeDasharray="4 4" 
-                  dot={false} 
-                  isAnimationActive={false} 
-                  strokeWidth={1.5} 
+                <Line
+                  type="monotone"
+                  dataKey={directScale === 'percent' ? 'noise_pct' : 'noise_db'}
+                  stroke="#64748b"
+                  name={currentLang === 'ru' ? 'Предел шума (Noise Floor)' : 'Noise Floor'}
+                  strokeDasharray="4 4"
+                  dot={false}
+                  isAnimationActive={false}
+                  strokeWidth={1.5}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -530,7 +613,9 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       {/* SECTOR 2: PARALLEL VS CROSSED TRANSMISSION DATA & DENSITY SPECTRUM */}
       <div className="flex flex-col gap-3 font-sans mt-2">
         <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider border-b border-dusty-600 dark:border-midnight-650 pb-2">
-          {currentLang === 'ru' ? '2. Предельные коэффициенты ортогонального и параллельного пропускания' : '2. Parallel (Tp) and Orthogonal (Ts) Coeff Transmittance Limits'}
+          {currentLang === 'ru'
+            ? '2. Предельные коэффициенты ортогонального и параллельного пропускания'
+            : '2. Parallel (Tp) and Orthogonal (Ts) Coeff Transmittance Limits'}
         </h3>
         <p className="text-xs text-dusty-200 dark:text-midnight-300 leading-relaxed text-justify">
           {currentLang === 'ru'
@@ -541,24 +626,26 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         <div className="border border-dusty-600 dark:border-midnight-700 p-3 sm:p-4 rounded-xl bg-dusty-900/40 dark:bg-midnight-950/40 mt-1">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-dusty-700/60 dark:border-midnight-750 pb-3 mb-2">
             <span className="text-xs font-bold text-teal dark:text-teal-light uppercase tracking-wider">
-              {currentLang === 'ru' ? 'Выбор метода представления:' : 'Transmittance Scale Display Mode:'}
+              {currentLang === 'ru'
+                ? 'Выбор метода представления:'
+                : 'Transmittance Scale Display Mode:'}
             </span>
             <div className="flex gap-1.5 p-0.5 bg-dusty-950/80 dark:bg-midnight-900 border border-dusty-700 dark:border-midnight-750 rounded-lg">
-              <button 
+              <button
                 onClick={() => setTransScale('percent')}
                 className={`px-3 py-1 rounded-md text-[9px] font-black uppercase transition-all duration-150 ${
-                  transScale === 'percent' 
-                    ? 'bg-teal text-white shadow-md' 
+                  transScale === 'percent'
+                    ? 'bg-teal text-white shadow-md'
                     : 'text-dusty-405 hover:text-white dark:text-midnight-400 dark:hover:text-white'
                 }`}
               >
                 {currentLang === 'ru' ? 'Проценты (%)' : 'Linear Percent (%)'}
               </button>
-              <button 
+              <button
                 onClick={() => setTransScale('decibel')}
                 className={`px-3 py-1 rounded-md text-[9px] font-black uppercase transition-all duration-150 ${
-                  transScale === 'decibel' 
-                    ? 'bg-teal text-white shadow-md' 
+                  transScale === 'decibel'
+                    ? 'bg-teal text-white shadow-md'
                     : 'text-dusty-405 hover:text-white dark:text-midnight-400 dark:hover:text-white'
                 }`}
               >
@@ -570,46 +657,119 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
           <div className="h-[250px] sm:h-[300px] w-full mt-2">
             <ResponsiveContainer width="100%" height="100%" debounce={30}>
               <LineChart data={pvsChartData} margin={{ top: 10, right: 10, left: -25, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
-                <XAxis 
-                  dataKey="freq" 
-                  type="number" 
-                  domain={[0.1, 2.0]} 
-                  ticks={[0.1, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0]} 
-                  stroke="currentColor" 
-                  tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                  label={{ value: 'Frequency (THz)', position: 'insideBottom', offset: -1, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="currentColor"
+                  className="opacity-10 dark:opacity-20"
+                  vertical={false}
                 />
-                
+                <XAxis
+                  dataKey="freq"
+                  type="number"
+                  domain={[0.1, 2.0]}
+                  ticks={[0.1, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0]}
+                  stroke="currentColor"
+                  tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                  label={{
+                    value: 'Frequency (THz)',
+                    position: 'insideBottom',
+                    offset: -1,
+                    fontSize: 10,
+                    fill: 'currentColor',
+                    opacity: 0.7,
+                  }}
+                />
+
                 {transScale === 'percent' ? (
-                  <YAxis 
-                    domain={[0, 100]} 
-                    stroke="currentColor" 
-                    tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                    label={{ value: 'Transmittance (%)', angle: -90, position: 'insideLeft', offset: 15, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+                  <YAxis
+                    domain={[0, 100]}
+                    stroke="currentColor"
+                    tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                    label={{
+                      value: 'Transmittance (%)',
+                      angle: -90,
+                      position: 'insideLeft',
+                      offset: 15,
+                      fontSize: 10,
+                      fill: 'currentColor',
+                      opacity: 0.7,
+                    }}
                   />
                 ) : (
-                  <YAxis 
-                    domain={[-65, 5]} 
+                  <YAxis
+                    domain={[-65, 5]}
                     ticks={[-60, -50, -40, -30, -20, -10, 0]}
-                    stroke="currentColor" 
-                    tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                    label={{ value: 'Transmittance Level (dB)', angle: -90, position: 'insideLeft', offset: 15, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+                    stroke="currentColor"
+                    tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                    label={{
+                      value: 'Transmittance Level (dB)',
+                      angle: -90,
+                      position: 'insideLeft',
+                      offset: 15,
+                      fontSize: 10,
+                      fill: 'currentColor',
+                      opacity: 0.7,
+                    }}
                   />
                 )}
-                
-                <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', color: '#f3f4f6', fontSize: '11px', borderRadius: '8px' }} />
-                <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }} iconType="circle" />
+
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#111827',
+                    borderColor: '#374151',
+                    color: '#f3f4f6',
+                    fontSize: '11px',
+                    borderRadius: '8px',
+                  }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }}
+                  iconType="circle"
+                />
 
                 {transScale === 'percent' ? (
                   <>
-                    <Line type="monotone" dataKey="Tp_pct" stroke="#38bdf8" name="Tp (%) Parallel State" dot={false} isAnimationActive={false} strokeWidth={1.8} />
-                    <Line type="monotone" dataKey="Ts_pct" stroke="#f43f5e" name="Ts (%) Crossed State" dot={false} isAnimationActive={false} strokeWidth={1.5} />
+                    <Line
+                      type="monotone"
+                      dataKey="Tp_pct"
+                      stroke="#38bdf8"
+                      name="Tp (%) Parallel State"
+                      dot={false}
+                      isAnimationActive={false}
+                      strokeWidth={1.8}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="Ts_pct"
+                      stroke="#f43f5e"
+                      name="Ts (%) Crossed State"
+                      dot={false}
+                      isAnimationActive={false}
+                      strokeWidth={1.5}
+                    />
                   </>
                 ) : (
                   <>
-                    <Line type="monotone" dataKey="Tp_db" stroke="#38bdf8" name="Tp (dB) Parallel State" dot={false} isAnimationActive={false} strokeWidth={1.8} />
-                    <Line type="monotone" dataKey="Ts_db" stroke="#f43f5e" name="Ts (dB) Crossed State" dot={false} isAnimationActive={false} strokeWidth={1.5} />
+                    <Line
+                      type="monotone"
+                      dataKey="Tp_db"
+                      stroke="#38bdf8"
+                      name="Tp (dB) Parallel State"
+                      dot={false}
+                      isAnimationActive={false}
+                      strokeWidth={1.8}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="Ts_db"
+                      stroke="#f43f5e"
+                      name="Ts (dB) Crossed State"
+                      dot={false}
+                      isAnimationActive={false}
+                      strokeWidth={1.5}
+                    />
                   </>
                 )}
               </LineChart>
@@ -626,7 +786,9 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
       {/* SECTOR 3: CALCULATED MALUS COHERENT LAW PLOT */}
       <div className="flex flex-col gap-3 font-sans mt-2">
         <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider border-b border-dusty-600 dark:border-midnight-650 pb-2">
-          {currentLang === 'ru' ? '3. Интегральные угловые зависимости в заданной полосе' : '3. Wavelength-Averaged Malus Angular Transmittance Profile'}
+          {currentLang === 'ru'
+            ? '3. Интегральные угловые зависимости в заданной полосе'
+            : '3. Wavelength-Averaged Malus Angular Transmittance Profile'}
         </h3>
         <p className="text-xs text-dusty-200 dark:text-midnight-300 leading-relaxed text-justify">
           {currentLang === 'ru'
@@ -637,29 +799,91 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
         <div className="border border-dusty-600 dark:border-midnight-700 p-3 sm:p-4 rounded-xl bg-dusty-900/40 dark:bg-midnight-950/40 mt-1">
           <div className="h-[250px] sm:h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%" debounce={30}>
-              <LineChart data={malusChartData} margin={{ top: 10, right: 10, left: -25, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="opacity-10 dark:opacity-20" vertical={false} />
-                <XAxis 
-                  dataKey="angle" 
-                  type="number" 
-                  domain={[0, 90]} 
-                  ticks={[0, 15, 30, 45, 60, 75, 90]} 
-                  stroke="currentColor" 
-                  tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                  label={{ value: 'Rotation Angle θ (°)', position: 'insideBottom', offset: -1, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+              <LineChart
+                data={malusChartData}
+                margin={{ top: 10, right: 10, left: -25, bottom: 5 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="currentColor"
+                  className="opacity-10 dark:opacity-20"
+                  vertical={false}
                 />
-                <YAxis 
-                  domain={[0, 100]} 
-                  stroke="currentColor" 
-                  tick={{fontSize: 9, fontFamily: 'monospace', fill: 'currentColor'}} 
-                  label={{ value: 'Intensity T(θ) (%)', angle: -90, position: 'insideLeft', offset: 15, fontSize: 10, fill: 'currentColor', opacity: 0.7 }} 
+                <XAxis
+                  dataKey="angle"
+                  type="number"
+                  domain={[0, 90]}
+                  ticks={[0, 15, 30, 45, 60, 75, 90]}
+                  stroke="currentColor"
+                  tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                  label={{
+                    value: 'Rotation Angle θ (°)',
+                    position: 'insideBottom',
+                    offset: -1,
+                    fontSize: 10,
+                    fill: 'currentColor',
+                    opacity: 0.7,
+                  }}
                 />
-                <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', color: '#f3f4f6', fontSize: '11px', borderRadius: '8px' }} />
-                <Legend verticalAlign="top" align="right" wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }} iconType="circle" />
+                <YAxis
+                  domain={[0, 100]}
+                  stroke="currentColor"
+                  tick={{ fontSize: 9, fontFamily: 'monospace', fill: 'currentColor' }}
+                  label={{
+                    value: 'Intensity T(θ) (%)',
+                    angle: -90,
+                    position: 'insideLeft',
+                    offset: 15,
+                    fontSize: 10,
+                    fill: 'currentColor',
+                    opacity: 0.7,
+                  }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#111827',
+                    borderColor: '#374151',
+                    color: '#f3f4f6',
+                    fontSize: '11px',
+                    borderRadius: '8px',
+                  }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  wrapperStyle={{ paddingBottom: '14px', fontSize: '9px', fontFamily: 'monospace' }}
+                  iconType="circle"
+                />
 
-                <Line type="monotone" dataKey="Central" stroke="#38bdf8" name="T(θ) (%) Averaged Transmission" dot={false} isAnimationActive={false} strokeWidth={2.2} />
-                <Line type="monotone" dataKey="lowerBound" stroke="#475569" strokeDasharray="3 3" name="Dispersion Lower Boundary" dot={false} isAnimationActive={false} strokeWidth={1.2} />
-                <Line type="monotone" dataKey="upperBound" stroke="#475569" strokeDasharray="3 3" name="Dispersion Upper Boundary" dot={false} isAnimationActive={false} strokeWidth={1.2} />
+                <Line
+                  type="monotone"
+                  dataKey="Central"
+                  stroke="#38bdf8"
+                  name="T(θ) (%) Averaged Transmission"
+                  dot={false}
+                  isAnimationActive={false}
+                  strokeWidth={2.2}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="lowerBound"
+                  stroke="#475569"
+                  strokeDasharray="3 3"
+                  name="Dispersion Lower Boundary"
+                  dot={false}
+                  isAnimationActive={false}
+                  strokeWidth={1.2}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="upperBound"
+                  stroke="#475569"
+                  strokeDasharray="3 3"
+                  name="Dispersion Upper Boundary"
+                  dot={false}
+                  isAnimationActive={false}
+                  strokeWidth={1.2}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -679,7 +903,6 @@ export const AttenuatorPassportPanel: React.FC<AttenuatorPassportPanelProps> = (
             : 'Engineering Notes: Angular signal attenuation values are strict subject to the initial inline calibration alignment (maximum allowed angular offset: ±0.5° relative to the incident source polarization). Diffraction-induced wavefront ripples and sub-millimeter interference fringes are compensated algorithmically.'}
         </p>
       </div>
-
     </div>
   );
 };

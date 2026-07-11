@@ -9,17 +9,17 @@ export interface AttenuatorInputPanelProps {
   setFreqTarget: (val: number) => void;
   freqBandwidth: number;
   setFreqBandwidth: (val: number) => void;
-  
+
   inputPolMode: 'unpolarized' | 'partially_polarized' | 'fully_polarized';
   setInputPolMode: (val: 'unpolarized' | 'partially_polarized' | 'fully_polarized') => void;
-  
+
   unpolIntensity: number;
   setUnpolIntensity: (val: number) => void;
-  
-  stokes: { s0: number, s1: number, s2: number, s3: number };
+
+  stokes: { s0: number; s1: number; s2: number; s3: number };
   setStokes: (val: any) => void;
-  
-  fullyPol: { intensity: number, azimuth: number, ellipticity: number };
+
+  fullyPol: { intensity: number; azimuth: number; ellipticity: number };
   setFullyPol: (val: any) => void;
 
   parPolSubMode: 'parameterized' | 'absolute' | 'normalized';
@@ -27,7 +27,7 @@ export interface AttenuatorInputPanelProps {
 
   targetMetricValue: number;
   setTargetMetricValue: (val: number) => void;
-  
+
   referenceMode: 'input' | 'parallel';
   setReferenceMode: (val: 'input' | 'parallel') => void;
 
@@ -44,7 +44,7 @@ export interface AttenuatorInputPanelProps {
   setAlpha1: (val: number) => void;
   alpha2: number;
   setAlpha2: (val: number) => void;
-  
+
   isFreqAlt: boolean;
   setIsFreqAlt: (val: boolean) => void;
   isIntensityAlt: boolean;
@@ -66,50 +66,75 @@ export interface AttenuatorInputPanelProps {
 }
 
 export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
-  freqTarget, setFreqTarget,
-  freqBandwidth, setFreqBandwidth,
-  inputPolMode, setInputPolMode,
-  unpolIntensity, setUnpolIntensity,
-  stokes, setStokes,
-  fullyPol, setFullyPol,
-  parPolSubMode, setParPolSubMode,
-  targetMetricValue, setTargetMetricValue,
-  referenceMode, setReferenceMode,
-  detectorType, setDetectorType,
-  targetOutputAzimuth, setTargetOutputAzimuth,
-  onCalculateOptimizer, disabledOptimizer,
-  alpha1, setAlpha1,
-  alpha2, setAlpha2,
-  isFreqAlt, setIsFreqAlt,
-  isIntensityAlt, setIsIntensityAlt,
-  isSolverAlt, setIsSolverAlt,
-  isManualAlt, setIsManualAlt,
-  isEllipticityAlt, setIsEllipticityAlt,
-  isAzimuthAlt, setIsAzimuthAlt,
+  freqTarget,
+  setFreqTarget,
+  freqBandwidth,
+  setFreqBandwidth,
+  inputPolMode,
+  setInputPolMode,
+  unpolIntensity,
+  setUnpolIntensity,
+  stokes,
+  setStokes,
+  fullyPol,
+  setFullyPol,
+  parPolSubMode,
+  setParPolSubMode,
+  targetMetricValue,
+  setTargetMetricValue,
+  referenceMode,
+  setReferenceMode,
+  detectorType,
+  setDetectorType,
+  targetOutputAzimuth,
+  setTargetOutputAzimuth,
+  onCalculateOptimizer,
+  disabledOptimizer,
+  alpha1,
+  setAlpha1,
+  alpha2,
+  setAlpha2,
+  isFreqAlt,
+  setIsFreqAlt,
+  isIntensityAlt,
+  setIsIntensityAlt,
+  isSolverAlt,
+  setIsSolverAlt,
+  isManualAlt,
+  setIsManualAlt,
+  isEllipticityAlt,
+  setIsEllipticityAlt,
+  isAzimuthAlt,
+  setIsAzimuthAlt,
   onCalculateDirect,
-  angleTolerance, setAngleTolerance,
-  intensityNoise, setIntensityNoise,
+  angleTolerance,
+  setAngleTolerance,
+  intensityNoise,
+  setIntensityNoise,
 }) => {
   const SPEED_OF_LIGHT = 299.792458; // THz * um
 
   // Helpers for dual display
-  const attVal = isSolverAlt ? (targetMetricValue > 0 ? 10 * Math.log10(targetMetricValue / 100) : -75) : targetMetricValue;
+  const attVal = isSolverAlt
+    ? targetMetricValue > 0
+      ? 10 * Math.log10(targetMetricValue / 100)
+      : -75
+    : targetMetricValue;
   const transVal = isSolverAlt ? targetMetricValue : Math.pow(10, targetMetricValue / 10) * 100;
-  const secondaryDisplay = isSolverAlt 
-    ? `${attVal.toFixed(2)} dB` 
-    : `${transVal.toFixed(4)} %`;
+  const secondaryDisplay = isSolverAlt ? `${attVal.toFixed(2)} dB` : `${transVal.toFixed(4)} %`;
 
   const wrapAngle = (a: number) => ((a % 360) + 360) % 360;
   const wrapRad = (r: number) => ((r % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 
   // Partial Polarization Math
-  const sPol = Math.sqrt(stokes.s1**2 + stokes.s2**2 + stokes.s3**2);
+  const sPol = Math.sqrt(stokes.s1 ** 2 + stokes.s2 ** 2 + stokes.s3 ** 2);
   const pVal = stokes.s0 > 0 ? sPol / stokes.s0 : 0;
-  const isPhysicallyInvalid = pVal > 1.0001; 
+  const isPhysicallyInvalid = pVal > 1.0001;
   // psi = 0.5 * atan2(S2, S1)
   const psiDeg = 0.5 * Math.atan2(stokes.s2, stokes.s1) * (180 / Math.PI);
   // chi = 0.5 * asin(S3 / sPol)
-  const chiDeg = sPol > 0 ? 0.5 * Math.asin(Math.min(1, Math.max(-1, stokes.s3 / sPol))) * (180 / Math.PI) : 0;
+  const chiDeg =
+    sPol > 0 ? 0.5 * Math.asin(Math.min(1, Math.max(-1, stokes.s3 / sPol))) * (180 / Math.PI) : 0;
 
   const updateParameterized = (newS0: number, newP: number, newPsi: number, newChi: number) => {
     const sp = newS0 * newP;
@@ -119,61 +144,75 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
       s0: newS0,
       s1: sp * Math.cos(psiRad2) * Math.cos(chiRad2),
       s2: sp * Math.sin(psiRad2) * Math.cos(chiRad2),
-      s3: sp * Math.sin(chiRad2)
+      s3: sp * Math.sin(chiRad2),
     });
   };
 
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm flex flex-col h-full overflow-hidden transition-colors duration-300">
       <div className="flex-1 overflow-y-auto px-3.5 py-3 sm:px-5 sm:py-4 flex flex-col gap-4 sm:gap-6">
-        
         {/* BLOCK 1: HARDWARE SETTINGS & BANDWIDTH */}
         <div className="flex flex-col gap-3 sm:gap-4">
           <div className="flex items-center gap-2 mb-1 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
-             <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-                <Settings2 size={13} />
-             </div>
-             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">1. Frequency & Bandwidth</h3>
+            <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+              <Settings2 size={13} />
+            </div>
+            <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+              1. Frequency & Bandwidth
+            </h3>
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AppInput 
-              label="Cent. Freq." 
-              value={isFreqAlt ? SPEED_OF_LIGHT / freqTarget : freqTarget} 
+            <AppInput
+              label="Cent. Freq."
+              value={isFreqAlt ? SPEED_OF_LIGHT / freqTarget : freqTarget}
               onChange={(v) => setFreqTarget(isFreqAlt ? SPEED_OF_LIGHT / v : v)}
-              unit={isFreqAlt ? "µm" : "THz"}
+              unit={isFreqAlt ? 'µm' : 'THz'}
               onUnitChange={() => setIsFreqAlt(!isFreqAlt)}
               isAltUnit={isFreqAlt}
-              min={0.1} max={10.0} 
-              altMin={30} altMax={3000}
-              step={0.05} altStep={10}
-              precision={2} altPrecision={1}
+              min={0.1}
+              max={10.0}
+              altMin={30}
+              altMax={3000}
+              step={0.05}
+              altStep={10}
+              precision={2}
+              altPrecision={1}
               helperText="Operating central frequency"
             />
-            <AppInput 
-              label="Bandwidth" 
-              value={isFreqAlt ? (SPEED_OF_LIGHT / (freqTarget - freqBandwidth / 2)) - (SPEED_OF_LIGHT / (freqTarget + freqBandwidth / 2)) : freqBandwidth} 
+            <AppInput
+              label="Bandwidth"
+              value={
+                isFreqAlt
+                  ? SPEED_OF_LIGHT / (freqTarget - freqBandwidth / 2) -
+                    SPEED_OF_LIGHT / (freqTarget + freqBandwidth / 2)
+                  : freqBandwidth
+              }
               onChange={(v) => {
-                  if (isFreqAlt) {
-                      // If user input is wavelength width dL, convert back to dF.
-                      // dF = c/L1 - c/L2 = c/(L-dL/2) - c/(L+dL/2)
-                      const L = SPEED_OF_LIGHT / freqTarget;
-                      const L1 = L - v/2;
-                      const L2 = L + v/2;
-                      if (L1 > 0) {
-                        setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
-                      }
-                  } else {
-                      setFreqBandwidth(v);
+                if (isFreqAlt) {
+                  // If user input is wavelength width dL, convert back to dF.
+                  // dF = c/L1 - c/L2 = c/(L-dL/2) - c/(L+dL/2)
+                  const L = SPEED_OF_LIGHT / freqTarget;
+                  const L1 = L - v / 2;
+                  const L2 = L + v / 2;
+                  if (L1 > 0) {
+                    setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
                   }
+                } else {
+                  setFreqBandwidth(v);
+                }
               }}
-              unit={isFreqAlt ? "µm" : "THz"}
+              unit={isFreqAlt ? 'µm' : 'THz'}
               onUnitChange={() => setIsFreqAlt(!isFreqAlt)}
               isAltUnit={isFreqAlt}
-              min={0.01} max={1.0}
-              altMin={0.1} altMax={200}
-              step={0.01} altStep={0.1}
-              precision={2} altPrecision={1}
+              min={0.01}
+              max={1.0}
+              altMin={0.1}
+              altMax={200}
+              step={0.01}
+              altStep={0.1}
+              precision={2}
+              altPrecision={1}
               helperText="Analysis window width"
             />
           </div>
@@ -184,38 +223,67 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
           <div className="flex items-center justify-between mb-1 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-                  <Settings2 size={13} />
+                <Settings2 size={13} />
               </div>
-              <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">2. Source Polarization</h3>
+              <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+                2. Source Polarization
+              </h3>
             </div>
             <div className="group relative">
-              <HelpCircle size={14} className="text-dusty-400 cursor-help hover:text-teal transition-colors" />
+              <HelpCircle
+                size={14}
+                className="text-dusty-400 cursor-help hover:text-teal transition-colors"
+              />
               <div className="absolute right-0 top-6 w-72 p-3 bg-midnight-900 border border-midnight-600 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 text-[11px] text-dusty-300 leading-relaxed pointer-events-none">
-                <p className="font-bold mb-1 text-dusty-100 uppercase underline decoration-teal/30">Stokes Vector (S):</p>
+                <p className="font-bold mb-1 text-dusty-100 uppercase underline decoration-teal/30">
+                  Stokes Vector (S):
+                </p>
                 <ul className="list-disc pl-4 space-y-1 mb-2">
-                  <li><span className="text-teal font-medium">S₀:</span> Total intensity.</li>
-                  <li><span className="text-teal font-medium">S₁:</span> Lin. H(+) vs V(-) (range ±S₀).</li>
-                  <li><span className="text-teal font-medium">S₂:</span> Lin. +45°(+) vs -45°(-) (range ±S₀).</li>
-                  <li><span className="text-teal font-medium">S₃:</span> Right(+) vs Left(-) circular (range ±S₀).</li>
+                  <li>
+                    <span className="text-teal font-medium">S₀:</span> Total intensity.
+                  </li>
+                  <li>
+                    <span className="text-teal font-medium">S₁:</span> Lin. H(+) vs V(-) (range
+                    ±S₀).
+                  </li>
+                  <li>
+                    <span className="text-teal font-medium">S₂:</span> Lin. +45°(+) vs -45°(-)
+                    (range ±S₀).
+                  </li>
+                  <li>
+                    <span className="text-teal font-medium">S₃:</span> Right(+) vs Left(-) circular
+                    (range ±S₀).
+                  </li>
                 </ul>
-                <p className="font-bold mb-1 text-dusty-100 uppercase underline decoration-teal/30">Sub-modes:</p>
+                <p className="font-bold mb-1 text-dusty-100 uppercase underline decoration-teal/30">
+                  Sub-modes:
+                </p>
                 <ul className="list-disc pl-4 space-y-1">
-                  <li><span className="text-teal font-medium">Parameterized:</span> Input P (0-1), ψ (-90..90°), and χ (-45..45°).</li>
-                  <li><span className="text-teal font-medium">Absolute:</span> Direct input of S parameters in intensity units.</li>
-                  <li><span className="text-teal font-medium">Normalized:</span> Input dimensionless sᵢ = Sᵢ/S₀ (range -1..1).</li>
+                  <li>
+                    <span className="text-teal font-medium">Parameterized:</span> Input P (0-1), ψ
+                    (-90..90°), and χ (-45..45°).
+                  </li>
+                  <li>
+                    <span className="text-teal font-medium">Absolute:</span> Direct input of S
+                    parameters in intensity units.
+                  </li>
+                  <li>
+                    <span className="text-teal font-medium">Normalized:</span> Input dimensionless
+                    sᵢ = Sᵢ/S₀ (range -1..1).
+                  </li>
                 </ul>
               </div>
             </div>
           </div>
 
           <FormSection title="Polarization Category">
-            <RadioGroup 
-              value={inputPolMode} 
+            <RadioGroup
+              value={inputPolMode}
               onChange={setInputPolMode as any}
               options={[
                 { value: 'unpolarized', label: 'Unpolarized' },
                 { value: 'fully_polarized', label: 'Fully' },
-                { value: 'partially_polarized', label: 'Partial' }
+                { value: 'partially_polarized', label: 'Partial' },
               ]}
               layout="horizontal"
             />
@@ -226,87 +294,124 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <HelpCircle size={14} className="shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold uppercase mb-1">Physical Constraint Violation</p>
-                <p>The polarized component intensity (√[S₁²+S₂²+S₃²]) cannot exceed the total intensity (S₀). Current Degree of Polarization P = {pVal.toFixed(2)} is physically impossible (must be ≤ 1).</p>
+                <p>
+                  The polarized component intensity (√[S₁²+S₂²+S₃²]) cannot exceed the total
+                  intensity (S₀). Current Degree of Polarization P = {pVal.toFixed(2)} is physically
+                  impossible (must be ≤ 1).
+                </p>
               </div>
             </div>
           )}
 
           {inputPolMode === 'unpolarized' && (
-            <AppInput 
-              label="Intensity" 
-              value={isIntensityAlt ? unpolIntensity * 0.1 : unpolIntensity} 
-              onChange={(v) => setUnpolIntensity(isIntensityAlt ? v * 10 : v)} 
-              unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+            <AppInput
+              label="Intensity"
+              value={isIntensityAlt ? unpolIntensity * 0.1 : unpolIntensity}
+              onChange={(v) => setUnpolIntensity(isIntensityAlt ? v * 10 : v)}
+              unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
               onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
               isAltUnit={isIntensityAlt}
-              min={1e-8} max={1000000}
-              altMin={1e-9} altMax={100000}
-              step={0.1} altStep={0.01}
-              precision={1} altPrecision={2}
+              min={1e-8}
+              max={1000000}
+              altMin={1e-9}
+              altMax={100000}
+              step={0.1}
+              altStep={0.01}
+              precision={1}
+              altPrecision={2}
               helperText="Source scalar intensity (max 10^6 W/m²)"
             />
           )}
 
           {inputPolMode === 'partially_polarized' && (
             <div className="flex flex-col gap-4 p-3 bg-dusty-900/40 dark:bg-midnight-900/40 rounded-lg border-l-2 border-l-teal border-y border-r border-dusty-700/50 dark:border-midnight-700/50 shadow-inner">
-               <div className="text-[10px] font-bold text-teal uppercase tracking-widest mb-1 opacity-80">Sub-Mode Selection</div>
-               <RadioGroup 
+              <div className="text-[10px] font-bold text-teal uppercase tracking-widest mb-1 opacity-80">
+                Sub-Mode Selection
+              </div>
+              <RadioGroup
                 value={parPolSubMode}
                 onChange={(val: any) => setParPolSubMode(val)}
                 options={[
                   { value: 'parameterized', label: 'Params' },
                   { value: 'absolute', label: 'Absolute' },
-                  { value: 'normalized', label: 'Norm.' }
+                  { value: 'normalized', label: 'Norm.' },
                 ]}
                 size="sm"
               />
 
               {parPolSubMode === 'parameterized' && (
                 <div className="grid grid-cols-1 gap-3">
-                  <AppInput 
-                    label="Total Int. (S0)" 
-                    value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0} 
-                    onChange={(v) => updateParameterized(isIntensityAlt ? v * 10 : v, pVal, psiDeg, chiDeg)} 
-                    unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+                  <AppInput
+                    label="Total Int. (S0)"
+                    value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0}
+                    onChange={(v) =>
+                      updateParameterized(isIntensityAlt ? v * 10 : v, pVal, psiDeg, chiDeg)
+                    }
+                    unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
                     onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
                     isAltUnit={isIntensityAlt}
-                    step={0.1} altStep={0.01}
-                    min={1e-8} max={1000000}
+                    step={0.1}
+                    altStep={0.01}
+                    min={1e-8}
+                    max={1000000}
                   />
-                  <AppInput 
-                    label="Deg. of Polarization (P)" 
-                    value={pVal} 
-                    onChange={(v) => updateParameterized(stokes.s0, v, psiDeg, chiDeg)} 
+                  <AppInput
+                    label="Deg. of Polarization (P)"
+                    value={pVal}
+                    onChange={(v) => updateParameterized(stokes.s0, v, psiDeg, chiDeg)}
                     unit="0..1"
-                    min={0} max={1}
-                    step={0.01} 
+                    min={0}
+                    max={1}
+                    step={0.01}
                     precision={3}
                     helperText="Proportion of polarized component"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <AppInput 
-                      label="Azimuth (ψ)" 
-                      value={isAzimuthAlt ? psiDeg * (Math.PI / 180) : psiDeg} 
-                      onChange={(v) => updateParameterized(stokes.s0, pVal, isAzimuthAlt ? v * (180 / Math.PI) : v, chiDeg)} 
-                      unit={isAzimuthAlt ? "rad" : "deg"}
+                    <AppInput
+                      label="Azimuth (ψ)"
+                      value={isAzimuthAlt ? psiDeg * (Math.PI / 180) : psiDeg}
+                      onChange={(v) =>
+                        updateParameterized(
+                          stokes.s0,
+                          pVal,
+                          isAzimuthAlt ? v * (180 / Math.PI) : v,
+                          chiDeg
+                        )
+                      }
+                      unit={isAzimuthAlt ? 'rad' : 'deg'}
                       onUnitChange={() => setIsAzimuthAlt(!isAzimuthAlt)}
                       isAltUnit={isAzimuthAlt}
-                      min={-90} max={90}
-                      altMin={-1.571} altMax={1.571}
-                      step={0.1} altStep={0.001}
-                      precision={1} altPrecision={3}
+                      min={-90}
+                      max={90}
+                      altMin={-1.571}
+                      altMax={1.571}
+                      step={0.1}
+                      altStep={0.001}
+                      precision={1}
+                      altPrecision={3}
                     />
-                    <AppInput 
-                      label="Ellipticity (χ)" 
-                      value={isEllipticityAlt ? Math.tan(chiDeg * (Math.PI / 180)) : chiDeg} 
-                      onChange={(v) => updateParameterized(stokes.s0, pVal, psiDeg, isEllipticityAlt ? Math.atan(v) * (180 / Math.PI) : v)} 
-                      unit={isEllipticityAlt ? "a/b" : "deg"}
+                    <AppInput
+                      label="Ellipticity (χ)"
+                      value={isEllipticityAlt ? Math.tan(chiDeg * (Math.PI / 180)) : chiDeg}
+                      onChange={(v) =>
+                        updateParameterized(
+                          stokes.s0,
+                          pVal,
+                          psiDeg,
+                          isEllipticityAlt ? Math.atan(v) * (180 / Math.PI) : v
+                        )
+                      }
+                      unit={isEllipticityAlt ? 'a/b' : 'deg'}
                       onUnitChange={() => setIsEllipticityAlt(!isEllipticityAlt)}
                       isAltUnit={isEllipticityAlt}
-                      min={-45} max={45}
-                      altMin={-1} altMax={1}
-                      step={0.1} altStep={0.001}
-                      precision={1} altPrecision={3}
+                      min={-45}
+                      max={45}
+                      altMin={-1}
+                      altMax={1}
+                      step={0.1}
+                      altStep={0.001}
+                      precision={1}
+                      altPrecision={3}
                     />
                   </div>
                 </div>
@@ -314,55 +419,73 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
               {parPolSubMode === 'absolute' && (
                 <div className="grid grid-cols-1 gap-3">
-                  <AppInput 
-                    label="Total Int. (S0)" 
-                    value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0} 
+                  <AppInput
+                    label="Total Int. (S0)"
+                    value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0}
                     onChange={(v: number) => {
                       const val = isIntensityAlt ? v * 10 : v;
-                      setStokes({...stokes, s0: Math.max(0, val)});
-                    }} 
-                    unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+                      setStokes({ ...stokes, s0: Math.max(0, val) });
+                    }}
+                    unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
                     onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
                     isAltUnit={isIntensityAlt}
-                    step={0.01} altStep={0.01}
-                    precision={4} altPrecision={4}
-                    min={1e-8} max={1000000}
+                    step={0.01}
+                    altStep={0.01}
+                    precision={4}
+                    altPrecision={4}
+                    min={1e-8}
+                    max={1000000}
                     helperText="Total intensity: polarized + unpolarized components"
                   />
-                  <AppInput 
-                    label="Lin. H/V (S1)" 
-                    value={isIntensityAlt ? stokes.s1 * 0.1 : stokes.s1} 
-                    onChange={(v: number) => setStokes({...stokes, s1: isIntensityAlt ? v * 10 : v})} 
-                    unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+                  <AppInput
+                    label="Lin. H/V (S1)"
+                    value={isIntensityAlt ? stokes.s1 * 0.1 : stokes.s1}
+                    onChange={(v: number) =>
+                      setStokes({ ...stokes, s1: isIntensityAlt ? v * 10 : v })
+                    }
+                    unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
                     onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
                     isAltUnit={isIntensityAlt}
-                    step={0.01} altStep={0.01}
-                    min={-stokes.s0} max={stokes.s0}
-                    precision={4} altPrecision={4}
+                    step={0.01}
+                    altStep={0.01}
+                    min={-stokes.s0}
+                    max={stokes.s0}
+                    precision={4}
+                    altPrecision={4}
                     helperText="Difference between Horiz. and Vert. intensities"
                   />
-                  <AppInput 
-                    label="Lin. ±45° (S2)" 
-                    value={isIntensityAlt ? stokes.s2 * 0.1 : stokes.s2} 
-                    onChange={(v: number) => setStokes({...stokes, s2: isIntensityAlt ? v * 10 : v})} 
-                    unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+                  <AppInput
+                    label="Lin. ±45° (S2)"
+                    value={isIntensityAlt ? stokes.s2 * 0.1 : stokes.s2}
+                    onChange={(v: number) =>
+                      setStokes({ ...stokes, s2: isIntensityAlt ? v * 10 : v })
+                    }
+                    unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
                     onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
                     isAltUnit={isIntensityAlt}
-                    step={0.01} altStep={0.01}
-                    min={-stokes.s0} max={stokes.s0}
-                    precision={4} altPrecision={4}
+                    step={0.01}
+                    altStep={0.01}
+                    min={-stokes.s0}
+                    max={stokes.s0}
+                    precision={4}
+                    altPrecision={4}
                     helperText="Difference between Linear +45° and -45° intensities"
                   />
-                  <AppInput 
-                    label="Circ. R/L (S3)" 
-                    value={isIntensityAlt ? stokes.s3 * 0.1 : stokes.s3} 
-                    onChange={(v: number) => setStokes({...stokes, s3: isIntensityAlt ? v * 10 : v})} 
-                    unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+                  <AppInput
+                    label="Circ. R/L (S3)"
+                    value={isIntensityAlt ? stokes.s3 * 0.1 : stokes.s3}
+                    onChange={(v: number) =>
+                      setStokes({ ...stokes, s3: isIntensityAlt ? v * 10 : v })
+                    }
+                    unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
                     onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
                     isAltUnit={isIntensityAlt}
-                    step={0.01} altStep={0.01}
-                    min={-stokes.s0} max={stokes.s0}
-                    precision={4} altPrecision={4}
+                    step={0.01}
+                    altStep={0.01}
+                    min={-stokes.s0}
+                    max={stokes.s0}
+                    precision={4}
+                    altPrecision={4}
                     helperText="Difference between Right and Left circular intensities"
                   />
                 </div>
@@ -370,43 +493,49 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
               {parPolSubMode === 'normalized' && (
                 <div className="grid grid-cols-1 gap-3">
-                  <AppInput 
-                    label="Total Int. (S0)" 
-                    value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0} 
-                    onChange={(v) => setStokes({...stokes, s0: isIntensityAlt ? v * 10 : v})} 
-                    unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
+                  <AppInput
+                    label="Total Int. (S0)"
+                    value={isIntensityAlt ? stokes.s0 * 0.1 : stokes.s0}
+                    onChange={(v) => setStokes({ ...stokes, s0: isIntensityAlt ? v * 10 : v })}
+                    unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
                     onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
                     isAltUnit={isIntensityAlt}
-                    step={0.01} altStep={0.01}
-                    precision={4} altPrecision={4}
-                    min={1e-8} max={1000000}
+                    step={0.01}
+                    altStep={0.01}
+                    precision={4}
+                    altPrecision={4}
+                    min={1e-8}
+                    max={1000000}
                   />
                   <div className="grid grid-cols-1 gap-2">
-                    <AppInput 
-                      label="Norm. s1" 
-                      value={stokes.s0 > 0 ? stokes.s1 / stokes.s0 : 0} 
-                      onChange={(v) => setStokes({...stokes, s1: v * stokes.s0})} 
+                    <AppInput
+                      label="Norm. s1"
+                      value={stokes.s0 > 0 ? stokes.s1 / stokes.s0 : 0}
+                      onChange={(v) => setStokes({ ...stokes, s1: v * stokes.s0 })}
                       unit="-1..1"
-                      min={-1} max={1}
-                      step={0.01} 
+                      min={-1}
+                      max={1}
+                      step={0.01}
                       precision={4}
                     />
-                    <AppInput 
-                      label="Norm. s2" 
-                      value={stokes.s0 > 0 ? stokes.s2 / stokes.s0 : 0} 
-                      onChange={(v) => setStokes({...stokes, s2: v * stokes.s0})} 
+                    <AppInput
+                      label="Norm. s2"
+                      value={stokes.s0 > 0 ? stokes.s2 / stokes.s0 : 0}
+                      onChange={(v) => setStokes({ ...stokes, s2: v * stokes.s0 })}
                       unit="-1..1"
-                      min={-1} max={1}
-                      step={0.01} 
+                      min={-1}
+                      max={1}
+                      step={0.01}
                       precision={4}
                     />
-                    <AppInput 
-                      label="Norm. s3" 
-                      value={stokes.s0 > 0 ? stokes.s3 / stokes.s0 : 0} 
-                      onChange={(v) => setStokes({...stokes, s3: v * stokes.s0})} 
+                    <AppInput
+                      label="Norm. s3"
+                      value={stokes.s0 > 0 ? stokes.s3 / stokes.s0 : 0}
+                      onChange={(v) => setStokes({ ...stokes, s3: v * stokes.s0 })}
                       unit="-1..1"
-                      min={-1} max={1}
-                      step={0.01} 
+                      min={-1}
+                      max={1}
+                      step={0.01}
                       precision={4}
                     />
                   </div>
@@ -417,79 +546,106 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
           {inputPolMode === 'fully_polarized' && (
             <div className="flex flex-col gap-4 p-3 bg-dusty-900/40 dark:bg-midnight-900/40 rounded-lg border-l-2 border-l-teal border-y border-r border-dusty-700/50 dark:border-midnight-700/50 shadow-inner">
-              <div className="text-[10px] font-bold text-teal uppercase tracking-widest mb-1 opacity-80">Fully Polarized Values</div>
+              <div className="text-[10px] font-bold text-teal uppercase tracking-widest mb-1 opacity-80">
+                Fully Polarized Values
+              </div>
               <div className="grid grid-cols-1 gap-3">
-              <AppInput 
-                label="Intensity" 
-                value={isIntensityAlt ? fullyPol.intensity * 0.1 : fullyPol.intensity} 
-                onChange={(v: number) => setFullyPol({...fullyPol, intensity: isIntensityAlt ? v * 10 : v})} 
-                unit={isIntensityAlt ? "mW/cm²" : "W/m²"}
-                onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
-                isAltUnit={isIntensityAlt}
-                step={0.1} altStep={0.01}
-                min={1e-8} max={1000000}
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <AppInput 
-                  label="Azimuth" 
-                  value={isAzimuthAlt ? fullyPol.azimuth * (Math.PI / 180) : fullyPol.azimuth} 
-                  onChange={(v: number) => setFullyPol({...fullyPol, azimuth: isAzimuthAlt ? v * (180 / Math.PI) : v})} 
-                  unit={isAzimuthAlt ? "rad" : "deg"}
-                  onUnitChange={() => setIsAzimuthAlt(!isAzimuthAlt)}
-                  isAltUnit={isAzimuthAlt}
-                  min={-90} max={90}
-                  altMin={-1.571} altMax={1.571}
-                  step={0.1} altStep={0.001}
-                  precision={1} altPrecision={3}
-                  helperText="Orientation of E-field major axis"
+                <AppInput
+                  label="Intensity"
+                  value={isIntensityAlt ? fullyPol.intensity * 0.1 : fullyPol.intensity}
+                  onChange={(v: number) =>
+                    setFullyPol({ ...fullyPol, intensity: isIntensityAlt ? v * 10 : v })
+                  }
+                  unit={isIntensityAlt ? 'mW/cm²' : 'W/m²'}
+                  onUnitChange={() => setIsIntensityAlt(!isIntensityAlt)}
+                  isAltUnit={isIntensityAlt}
+                  step={0.1}
+                  altStep={0.01}
+                  min={1e-8}
+                  max={1000000}
                 />
-                <AppInput 
-                  label="Ellipticity" 
-                  value={isEllipticityAlt ? Math.tan(fullyPol.ellipticity * (Math.PI / 180)) : fullyPol.ellipticity} 
-                  onChange={(v: number) => setFullyPol({...fullyPol, ellipticity: isEllipticityAlt ? Math.atan(v) * (180 / Math.PI) : v})} 
-                  unit={isEllipticityAlt ? "a/b" : "deg"}
-                  onUnitChange={() => setIsEllipticityAlt(!isEllipticityAlt)}
-                  isAltUnit={isEllipticityAlt}
-                  min={-45} max={45}
-                  altMin={-1} altMax={1}
-                  step={0.1} altStep={0.001}
-                  precision={1} altPrecision={3}
-                  helperText="χ: 0° is linear, ±45° is circular; or ratio a/b"
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <AppInput
+                    label="Azimuth"
+                    value={isAzimuthAlt ? fullyPol.azimuth * (Math.PI / 180) : fullyPol.azimuth}
+                    onChange={(v: number) =>
+                      setFullyPol({ ...fullyPol, azimuth: isAzimuthAlt ? v * (180 / Math.PI) : v })
+                    }
+                    unit={isAzimuthAlt ? 'rad' : 'deg'}
+                    onUnitChange={() => setIsAzimuthAlt(!isAzimuthAlt)}
+                    isAltUnit={isAzimuthAlt}
+                    min={-90}
+                    max={90}
+                    altMin={-1.571}
+                    altMax={1.571}
+                    step={0.1}
+                    altStep={0.001}
+                    precision={1}
+                    altPrecision={3}
+                    helperText="Orientation of E-field major axis"
+                  />
+                  <AppInput
+                    label="Ellipticity"
+                    value={
+                      isEllipticityAlt
+                        ? Math.tan(fullyPol.ellipticity * (Math.PI / 180))
+                        : fullyPol.ellipticity
+                    }
+                    onChange={(v: number) =>
+                      setFullyPol({
+                        ...fullyPol,
+                        ellipticity: isEllipticityAlt ? Math.atan(v) * (180 / Math.PI) : v,
+                      })
+                    }
+                    unit={isEllipticityAlt ? 'a/b' : 'deg'}
+                    onUnitChange={() => setIsEllipticityAlt(!isEllipticityAlt)}
+                    isAltUnit={isEllipticityAlt}
+                    min={-45}
+                    max={45}
+                    altMin={-1}
+                    altMax={1}
+                    step={0.1}
+                    altStep={0.001}
+                    precision={1}
+                    altPrecision={3}
+                    helperText="χ: 0° is linear, ±45° is circular; or ratio a/b"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
         </div>
 
         {/* BLOCK 3: EXPERIMENTAL SETTINGS */}
         <div className="flex flex-col gap-3 sm:gap-4">
           <div className="flex items-center gap-2 mb-1 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50 mt-1 sm:mt-4">
-             <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-                <Settings2 size={13} />
-             </div>
-             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">3. Setup Peculiarities</h3>
+            <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+              <Settings2 size={13} />
+            </div>
+            <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+              3. Setup Peculiarities
+            </h3>
           </div>
 
           <FormSection title="Reference Level">
-            <RadioGroup 
-              value={referenceMode} 
+            <RadioGroup
+              value={referenceMode}
               onChange={setReferenceMode as any}
               options={[
                 { value: 'input', label: 'Rel. to Input intensity' },
-                { value: 'parallel', label: 'Rel. to Max possible' }
+                { value: 'parallel', label: 'Rel. to Max possible' },
               ]}
               layout="vertical"
             />
           </FormSection>
 
           <FormSection title="Detector Type">
-            <RadioGroup 
-              value={detectorType} 
+            <RadioGroup
+              value={detectorType}
               onChange={setDetectorType as any}
               options={[
                 { value: 'sensitive', label: 'Pol. Sensitive (E-field)' },
-                { value: 'insensitive', label: 'Pol. Insensitive (Power)' }
+                { value: 'insensitive', label: 'Pol. Insensitive (Power)' },
               ]}
               layout="vertical"
             />
@@ -499,85 +655,102 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
         {/* BLOCK 3.5: SYSTEM TOLERANCES & UNCERTAINTIES */}
         <div className="flex flex-col gap-3 sm:gap-4">
           <div className="flex items-center gap-2 mb-1 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50 mt-1 sm:mt-4">
-             <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-                <Settings2 size={13} />
-             </div>
-             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">3.5. Tolerances & Noise</h3>
+            <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+              <Settings2 size={13} />
+            </div>
+            <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+              3.5. Tolerances & Noise
+            </h3>
           </div>
-          
+
           <div className="grid grid-cols-1 gap-3">
-             <AppInput 
-               label="Rotator Tolerance (Δα)" 
-               value={angleTolerance} 
-               onChange={setAngleTolerance} 
-               unit="deg"
-               min={0.0} max={2.0}
-               step={0.01}
-               precision={2}
-               helperText="Mechanical rotation mount accuracy"
-             />
-             <AppInput 
-               label="Source Fluctuations" 
-               value={intensityNoise} 
-               onChange={setIntensityNoise} 
-               unit="%"
-               min={0.0} max={10.0}
-               step={0.1}
-               precision={1}
-               helperText="Relative laser source power noise"
-             />
+            <AppInput
+              label="Rotator Tolerance (Δα)"
+              value={angleTolerance}
+              onChange={setAngleTolerance}
+              unit="deg"
+              min={0.0}
+              max={2.0}
+              step={0.01}
+              precision={2}
+              helperText="Mechanical rotation mount accuracy"
+            />
+            <AppInput
+              label="Source Fluctuations"
+              value={intensityNoise}
+              onChange={setIntensityNoise}
+              unit="%"
+              min={0.0}
+              max={10.0}
+              step={0.1}
+              precision={1}
+              helperText="Relative laser source power noise"
+            />
           </div>
         </div>
 
         {/* BLOCK 4: SOLVER OPTIONS */}
         <div className="flex flex-col gap-3 sm:gap-4">
           <div className="flex items-center gap-2 mb-1 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50 mt-1 sm:mt-4">
-             <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
-                <Settings2 size={13} />
-             </div>
-             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">4. Solver Options</h3>
+            <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+              <Settings2 size={13} />
+            </div>
+            <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+              4. Solver Options
+            </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-             <AppInput 
-               label="Goal Atten./Trans."
-               value={targetMetricValue}
-               onChange={(v) => setTargetMetricValue(v)}
-               unit={isSolverAlt ? '%' : 'dB'}
-               onUnitChange={() => {
-                 if (isSolverAlt) {
-                   // From % to dB
-                   const nextDb = targetMetricValue > 0 ? 10 * Math.log10(targetMetricValue / 100) : -75;
-                   setTargetMetricValue(Number(nextDb.toFixed(2)));
-                   setIsSolverAlt(false);
-                 } else {
-                   // From dB to %
-                   const nextPct = Math.pow(10, targetMetricValue / 10) * 100;
-                   setTargetMetricValue(Number(nextPct.toFixed(4)));
-                   setIsSolverAlt(true);
-                 }
-               }}
-               isAltUnit={isSolverAlt}
-               min={-75} max={0}
-               altMin={0} altMax={100}
-               step={0.1} altStep={0.01}
-               precision={2} altPrecision={4}
-               hideSliderToggle={true}
-               helperText={`Secondary: ${secondaryDisplay}`}
-             />
-             <AppInput 
-                label="Target Azimuth" 
-                value={isAzimuthAlt ? targetOutputAzimuth * (Math.PI / 180) : targetOutputAzimuth} 
-                onChange={(v: number) => setTargetOutputAzimuth(isAzimuthAlt ? v * (180 / Math.PI) : v)} 
-                unit={isAzimuthAlt ? "rad" : "deg"}
-                onUnitChange={() => setIsAzimuthAlt(!isAzimuthAlt)}
-                isAltUnit={isAzimuthAlt}
-                min={-90} max={90}
-                altMin={-1.571} altMax={1.571}
-                step={0.1} altStep={0.001}
-                precision={1} altPrecision={3}
-                helperText="Desired output orientation"
-              />
+            <AppInput
+              label="Goal Atten./Trans."
+              value={targetMetricValue}
+              onChange={(v) => setTargetMetricValue(v)}
+              unit={isSolverAlt ? '%' : 'dB'}
+              onUnitChange={() => {
+                if (isSolverAlt) {
+                  // From % to dB
+                  const nextDb =
+                    targetMetricValue > 0 ? 10 * Math.log10(targetMetricValue / 100) : -75;
+                  setTargetMetricValue(Number(nextDb.toFixed(2)));
+                  setIsSolverAlt(false);
+                } else {
+                  // From dB to %
+                  const nextPct = Math.pow(10, targetMetricValue / 10) * 100;
+                  setTargetMetricValue(Number(nextPct.toFixed(4)));
+                  setIsSolverAlt(true);
+                }
+              }}
+              isAltUnit={isSolverAlt}
+              min={-75}
+              max={0}
+              altMin={0}
+              altMax={100}
+              step={0.1}
+              altStep={0.01}
+              precision={2}
+              altPrecision={4}
+              hideSliderToggle={true}
+              helperText={`Secondary: ${secondaryDisplay}`}
+            />
+            <AppInput
+              label="Target Azimuth"
+              value={isAzimuthAlt ? targetOutputAzimuth * (Math.PI / 180) : targetOutputAzimuth}
+              onChange={(v: number) =>
+                setTargetOutputAzimuth(isAzimuthAlt ? v * (180 / Math.PI) : v)
+              }
+              unit={isAzimuthAlt ? 'rad' : 'deg'}
+              onUnitChange={() => setIsAzimuthAlt(!isAzimuthAlt)}
+              isAltUnit={isAzimuthAlt}
+              min={-90}
+              max={90}
+              altMin={-1.571}
+              altMax={1.571}
+              step={0.1}
+              altStep={0.001}
+              precision={1}
+              altPrecision={3}
+              helperText="Desired output orientation"
+            />
           </div>
 
           <AppButton
@@ -594,44 +767,54 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
         {/* BLOCK 5: DIRECT CONTROL */}
         <div className="flex flex-col gap-3 sm:gap-4 pb-8">
           <div className="flex items-center gap-2 mb-1 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50 mt-1 sm:mt-4">
-             <div className="w-5 h-5 flex items-center justify-center bg-dusty-600/30 rounded text-dusty-300 dark:text-midnight-400">
-                <Settings2 size={13} />
-             </div>
-             <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">5. Manual Controls</h3>
+            <div className="w-5 h-5 flex items-center justify-center bg-dusty-600/30 rounded text-dusty-300 dark:text-midnight-400">
+              <Settings2 size={13} />
+            </div>
+            <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+              5. Manual Controls
+            </h3>
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AppInput 
-              label="Rotator 1 (α₁)" 
-              value={isManualAlt ? wrapRad(alpha1 * (Math.PI / 180)) : wrapAngle(alpha1)} 
+            <AppInput
+              label="Rotator 1 (α₁)"
+              value={isManualAlt ? wrapRad(alpha1 * (Math.PI / 180)) : wrapAngle(alpha1)}
               onChange={(v) => {
-                  const deg = isManualAlt ? v * (180 / Math.PI) : v;
-                  setAlpha1(wrapAngle(deg));
+                const deg = isManualAlt ? v * (180 / Math.PI) : v;
+                setAlpha1(wrapAngle(deg));
               }}
-              unit={isManualAlt ? "rad" : "deg"}
+              unit={isManualAlt ? 'rad' : 'deg'}
               onUnitChange={() => setIsManualAlt(!isManualAlt)}
               isAltUnit={isManualAlt}
-              min={-9999} max={9999} 
-              altMin={-999} altMax={999}
-              step={0.1} altStep={0.001}
-              precision={1} altPrecision={3}
+              min={-9999}
+              max={9999}
+              altMin={-999}
+              altMax={999}
+              step={0.1}
+              altStep={0.001}
+              precision={1}
+              altPrecision={3}
               hideSliderToggle={true}
               helperText="Input polarizer"
             />
-            <AppInput 
-              label="Rotator 2 (α₂)" 
-              value={isManualAlt ? wrapRad(alpha2 * (Math.PI / 180)) : wrapAngle(alpha2)} 
+            <AppInput
+              label="Rotator 2 (α₂)"
+              value={isManualAlt ? wrapRad(alpha2 * (Math.PI / 180)) : wrapAngle(alpha2)}
               onChange={(v) => {
-                  const deg = isManualAlt ? v * (180 / Math.PI) : v;
-                  setAlpha2(wrapAngle(deg));
+                const deg = isManualAlt ? v * (180 / Math.PI) : v;
+                setAlpha2(wrapAngle(deg));
               }}
-              unit={isManualAlt ? "rad" : "deg"}
+              unit={isManualAlt ? 'rad' : 'deg'}
               onUnitChange={() => setIsManualAlt(!isManualAlt)}
               isAltUnit={isManualAlt}
-              min={-9999} max={9999}
-              altMin={-999} altMax={999}
-              step={0.1} altStep={0.001}
-              precision={1} altPrecision={3}
+              min={-9999}
+              max={9999}
+              altMin={-999}
+              altMax={999}
+              step={0.1}
+              altStep={0.001}
+              precision={1}
+              altPrecision={3}
               hideSliderToggle={true}
               helperText="Output polarizer"
             />
@@ -646,7 +829,6 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
             RECALCULATE OUTPUT
           </AppButton>
         </div>
-
       </div>
     </div>
   );

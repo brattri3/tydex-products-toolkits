@@ -6,7 +6,7 @@ export function getPolarizerMatrix(tp: number, ts: number): number[][] {
     [m00, m01, 0, 0],
     [m01, m00, 0, 0],
     [0, 0, m22, 0],
-    [0, 0, 0, m22]
+    [0, 0, 0, m22],
   ];
 }
 
@@ -18,12 +18,14 @@ export function getRotationMatrix(thetaDeg: number): number[][] {
     [1, 0, 0, 0],
     [0, c, s, 0],
     [0, -s, c, 0],
-    [0, 0, 0, 1]
+    [0, 0, 0, 1],
   ];
 }
 
 export function multiplyMatrices(A: number[][], B: number[][]): number[][] {
-  const C = Array(4).fill(0).map(() => Array(4).fill(0));
+  const C = Array(4)
+    .fill(0)
+    .map(() => Array(4).fill(0));
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 4; j++) {
       let sum = 0;
@@ -102,10 +104,42 @@ export function propagateUncertainty(
   const I_nom = S_nom[0];
 
   // Evaluate extreme alignment scenarios
-  const S_uu = forwardAdvancedTS(S_in, a1 + angleTolerance, a2 + angleTolerance, tp, ts, detectorType, targetAzimuth);
-  const S_ud = forwardAdvancedTS(S_in, a1 + angleTolerance, a2 - angleTolerance, tp, ts, detectorType, targetAzimuth);
-  const S_du = forwardAdvancedTS(S_in, a1 - angleTolerance, a2 + angleTolerance, tp, ts, detectorType, targetAzimuth);
-  const S_dd = forwardAdvancedTS(S_in, a1 - angleTolerance, a2 - angleTolerance, tp, ts, detectorType, targetAzimuth);
+  const S_uu = forwardAdvancedTS(
+    S_in,
+    a1 + angleTolerance,
+    a2 + angleTolerance,
+    tp,
+    ts,
+    detectorType,
+    targetAzimuth
+  );
+  const S_ud = forwardAdvancedTS(
+    S_in,
+    a1 + angleTolerance,
+    a2 - angleTolerance,
+    tp,
+    ts,
+    detectorType,
+    targetAzimuth
+  );
+  const S_du = forwardAdvancedTS(
+    S_in,
+    a1 - angleTolerance,
+    a2 + angleTolerance,
+    tp,
+    ts,
+    detectorType,
+    targetAzimuth
+  );
+  const S_dd = forwardAdvancedTS(
+    S_in,
+    a1 - angleTolerance,
+    a2 - angleTolerance,
+    tp,
+    ts,
+    detectorType,
+    targetAzimuth
+  );
 
   const dI_uu = Math.abs(S_uu[0] - I_nom);
   const dI_ud = Math.abs(S_ud[0] - I_nom);

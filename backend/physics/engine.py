@@ -1,20 +1,26 @@
 from __future__ import annotations
+
 import numpy as np
+
 try:
     from numpy.typing import NDArray
 except ImportError:
     NDArray = np.ndarray
 from dataclasses import dataclass
-from typing import Final, Any
+from typing import Any, Final
 
-from .logger import logger, log_execution_time
-from .models import OptimizationTask, SolverConfig
+from .analysis.metrics import (
+    calculate_full_metrics,
+    calculate_reachability_cloud,
+    get_spectral_arrays,
+)
+from .analysis.statistics import calculate_bootstrap_uncertainty
 from .config import AppConfig
+from .logger import log_execution_time, logger
+from .materials import WL_MAX, WL_MIN, get_birefringence
+from .models import OptimizationTask, SolverConfig
 from .solver import PolarizationSolver
 from .stokes import create_jones_vector
-from .analysis.metrics import calculate_full_metrics, get_spectral_arrays, calculate_reachability_cloud
-from .analysis.statistics import calculate_bootstrap_uncertainty
-from .materials import WL_MIN, WL_MAX, get_birefringence
 
 # Константы для исключения "магических чисел"
 MONO_WL_STEP: Final[float] = 1.0
@@ -45,6 +51,7 @@ class EngineResult:
     solver_metadata : dict[str, Any] | None
         Расширенные данные о процессе оптимизации.
     """
+
     angles: NDArray
     task: OptimizationTask
     metrics: dict[str, float | NDArray]
@@ -96,19 +103,21 @@ class PolarizationEngine:
         tuple[float, float]
             Расширенный (или оригинальный) диапазон (start, end).
         """
-        if opt_mode == 'mono':
+        if opt_mode == "mono":
             return max(WL_MIN, wl_start - MONO_WL_STEP), min(WL_MAX, wl_start + MONO_WL_STEP)
         return wl_start, wl_end
 
-    def _create_base_task(self,
-                          wavelengths: NDArray,
-                          v_in: NDArray,
-                          target_az: float,
-                          target_ell: float,
-                          analysis_range: tuple[float, float],
-                          target_az_dev: float | None = None,
-                          target_ell_dev: float | None = None,
-                          thicknesses: list[float] | None = None) -> OptimizationTask:
+    def _create_base_task(
+        self,
+        wavelengths: NDArray,
+        v_in: NDArray,
+        target_az: float,
+        target_ell: float,
+        analysis_range: tuple[float, float],
+        target_az_dev: float | None = None,
+        target_ell_dev: float | None = None,
+        thicknesses: list[float] | None = None,
+    ) -> OptimizationTask:
         """
         Внутренняя фабрика для создания объектов OptimizationTask.
         Централизует логику сборки параметров задачи и пре-расчет материалов.
@@ -136,36 +145,43 @@ class PolarizationEngine:
             Собранный объект задачи оптимизации.
         """
         return OptimizationTask(
-            thicknesses_um=np.array(thicknesses if thicknesses is not None else self.config.thicknesses_um, dtype=np.float64),
+            thicknesses_um=np.array(
+                thicknesses if thicknesses is not None else self.config.thicknesses_um,
+                dtype=np.float64,
+            ),
             wavelengths_um=wavelengths,
             v_in_jones=v_in,
             analysis_range=analysis_range,
             target_azimuth_deg=target_az,
             target_ellipticity=target_ell,
             target_az_dev=target_az_dev if target_az_dev is not None else self.config.target_az_dev,
-            target_ell_dev=target_ell_dev if target_ell_dev is not None else self.config.target_ell_dev,
-            bandwidth_threshold=target_ell_dev if target_ell_dev is not None else self.config.bandwidth_threshold,
-            dn_values=get_birefringence(wavelengths)
+            target_ell_dev=target_ell_dev
+            if target_ell_dev is not None
+            else self.config.target_ell_dev,
+            bandwidth_threshold=target_ell_dev
+            if target_ell_dev is not None
+            else self.config.bandwidth_threshold,
+            dn_values=get_birefringence(wavelengths),
         )
 
     def run_direct_task(
-            self,
-            angles_deg: NDArray,
-            az_in: float,
-            ell_in: float,
-            wl_start: float,
-            wl_end: float,
-            target_az: float = 0.0,
-            target_ell: float = 0.0,
-            target_az_dev: float | None = None,
-            target_ell_dev: float | None = None,
-            opt_mode: str = "achromatic",
-            with_bootstrap: bool = False,
-            bootstrap_iters: int | None = None,
-            angle_error: float | None = None,
-            sparse_pts: int | None = None,
-            plot_range: tuple[float, float, int] | None = None,
-            thicknesses: list[float] | None = None
+        self,
+        angles_deg: NDArray,
+        az_in: float,
+        ell_in: float,
+        wl_start: float,
+        wl_end: float,
+        target_az: float = 0.0,
+        target_ell: float = 0.0,
+        target_az_dev: float | None = None,
+        target_ell_dev: float | None = None,
+        opt_mode: str = "achromatic",
+        with_bootstrap: bool = False,
+        bootstrap_iters: int | None = None,
+        angle_error: float | None = None,
+        sparse_pts: int | None = None,
+        plot_range: tuple[float, float, int] | None = None,
+        thicknesses: list[float] | None = None,
     ) -> EngineResult:
         """
         Выполняет прямой расчёт характеристик системы при заданных углах.
@@ -200,47 +216,62 @@ class PolarizationEngine:
         """
         working_thicknesses = thicknesses if thicknesses is not None else self.config.thicknesses_um
         if len(angles_deg) != len(working_thicknesses):
-            raise ValueError(f"Mismatch: {len(angles_deg)} angles vs {len(working_thicknesses)} thickness plates.")
+            raise ValueError(
+                f"Mismatch: {len(angles_deg)} angles vs {len(working_thicknesses)} thickness plates."
+            )
         # Физическое ограничение точности входных углов
-        angles_deg = np.round(np.array(angles_deg, dtype=np.float64), decimals=self.config.angle_precision_decimals)
-        
-        logger.info(f"Direct Calculation: angles={angles_deg.tolist()}, wl={wl_start}-{wl_end}, mode={opt_mode}")
+        angles_deg = np.round(
+            np.array(angles_deg, dtype=np.float64), decimals=self.config.angle_precision_decimals
+        )
+
+        logger.info(
+            f"Direct Calculation: angles={angles_deg.tolist()}, wl={wl_start}-{wl_end}, mode={opt_mode}"
+        )
         v_in = create_jones_vector(az_in, ell_in)
         analysis_range = self._get_analysis_range(wl_start, wl_end, opt_mode)
 
-        n_pts = MONO_POINTS if opt_mode == 'mono' else int(self.config.default_opt_wl_points)
+        n_pts = MONO_POINTS if opt_mode == "mono" else int(self.config.default_opt_wl_points)
         wavelengths = np.linspace(analysis_range[0], analysis_range[1], n_pts)
 
         task = self._create_base_task(
-            wavelengths, v_in, target_az, target_ell, analysis_range,
-            target_az_dev=target_az_dev, target_ell_dev=target_ell_dev,
-            thicknesses=thicknesses
+            wavelengths,
+            v_in,
+            target_az,
+            target_ell,
+            analysis_range,
+            target_az_dev=target_az_dev,
+            target_ell_dev=target_ell_dev,
+            thicknesses=thicknesses,
         )
         return self._perform_analysis(
-            task, angles_deg, with_bootstrap, 
-            bootstrap_iters=bootstrap_iters, angle_error=angle_error, sparse_pts=sparse_pts,
-            plot_range=plot_range
+            task,
+            angles_deg,
+            with_bootstrap,
+            bootstrap_iters=bootstrap_iters,
+            angle_error=angle_error,
+            sparse_pts=sparse_pts,
+            plot_range=plot_range,
         )
 
     def run_inverse_task(
-            self,
-            target_az: float,
-            target_ell: float,
-            az_in: float,
-            ell_in: float,
-            wl_start: float,
-            wl_end: float,
-            target_az_dev: float | None = None,
-            target_ell_dev: float | None = None,
-            priority: str = "auto",
-            opt_mode: str = "achromatic",
-            with_bootstrap: bool = False,
-            bootstrap_iters: int | None = None,
-            angle_error: float | None = None,
-            sparse_pts: int | None = None,
-            weights: dict[str, float] | None = None,
-            plot_range: tuple[float, float, int] | None = None,
-            thicknesses: list[float] | None = None
+        self,
+        target_az: float,
+        target_ell: float,
+        az_in: float,
+        ell_in: float,
+        wl_start: float,
+        wl_end: float,
+        target_az_dev: float | None = None,
+        target_ell_dev: float | None = None,
+        priority: str = "auto",
+        opt_mode: str = "achromatic",
+        with_bootstrap: bool = False,
+        bootstrap_iters: int | None = None,
+        angle_error: float | None = None,
+        sparse_pts: int | None = None,
+        weights: dict[str, float] | None = None,
+        plot_range: tuple[float, float, int] | None = None,
+        thicknesses: list[float] | None = None,
     ) -> EngineResult:
         """
         Решает обратную задачу: поиск оптимальных углов для достижения цели.
@@ -278,13 +309,21 @@ class PolarizationEngine:
         v_in = create_jones_vector(az_in, ell_in)
 
         # 1. Подготовка сетки для оптимизатора
-        solver_wls = (np.array([wl_start]) if opt_mode == 'mono'
-                      else np.linspace(wl_start, wl_end, int(self.config.default_opt_wl_points)))
+        solver_wls = (
+            np.array([wl_start])
+            if opt_mode == "mono"
+            else np.linspace(wl_start, wl_end, int(self.config.default_opt_wl_points))
+        )
 
         solver_task = self._create_base_task(
-            solver_wls, v_in, target_az, target_ell, (wl_start, wl_end),
-            target_az_dev=target_az_dev, target_ell_dev=target_ell_dev,
-            thicknesses=thicknesses
+            solver_wls,
+            v_in,
+            target_az,
+            target_ell,
+            (wl_start, wl_end),
+            target_az_dev=target_az_dev,
+            target_ell_dev=target_ell_dev,
+            thicknesses=thicknesses,
         )
 
         # 2. Оптимизация
@@ -297,21 +336,28 @@ class PolarizationEngine:
         else:
             # Custom или ручное управление: используем адаптивные веса, умноженные на пользовательские коэффициенты
             w = weights or {}
-            from .objectives import TargetEllipticityObjective, TargetAzimuthObjective, PurityObjective
-            solver_cfg = SolverConfig(objectives=[
-                TargetEllipticityObjective(
-                    target_ellipticity=target_ell, 
-                    target_ell_dev=solver_task.target_ell_dev,
-                    weight=w.get("ell", 1.0)
-                ),
-                TargetAzimuthObjective(
-                    target_azimuth_deg=target_az, 
-                    target_az_dev=solver_task.target_az_dev,
-                    weight=w.get("az", 0.4)
-                ),
-                PurityObjective(weight=w.get("purity", 0.1))
-            ])
-        
+            from .objectives import (
+                PurityObjective,
+                TargetAzimuthObjective,
+                TargetEllipticityObjective,
+            )
+
+            solver_cfg = SolverConfig(
+                objectives=[
+                    TargetEllipticityObjective(
+                        target_ellipticity=target_ell,
+                        target_ell_dev=solver_task.target_ell_dev,
+                        weight=w.get("ell", 1.0),
+                    ),
+                    TargetAzimuthObjective(
+                        target_azimuth_deg=target_az,
+                        target_az_dev=solver_task.target_az_dev,
+                        weight=w.get("az", 0.4),
+                    ),
+                    PurityObjective(weight=w.get("purity", 0.1)),
+                ]
+            )
+
         # Накладываем модификаторы, если они переданы
         if weights:
             if weights.get("flatness", 0) > 0:
@@ -327,37 +373,43 @@ class PolarizationEngine:
         # 3. Анализ результата
         if metadata is None:
             metadata = {}
-        
+
         metadata["strategy"] = getattr(solver_cfg, "strategy_name", "custom")
         # Извлекаем веса из целей для наглядности в логах
         metadata["applied_weights"] = {
-             obj.__class__.__name__.replace("Objective", ""): float(obj.weight) 
-             for obj in solver_cfg.objectives
+            obj.__class__.__name__.replace("Objective", ""): float(obj.weight)
+            for obj in solver_cfg.objectives
         }
 
         analysis_range = self._get_analysis_range(wl_start, wl_end, opt_mode)
-        n_pts = MONO_POINTS if opt_mode == 'mono' else len(solver_wls)
+        n_pts = MONO_POINTS if opt_mode == "mono" else len(solver_wls)
         analysis_wls = np.linspace(analysis_range[0], analysis_range[1], n_pts)
 
         analysis_task = self._create_base_task(
-            analysis_wls, v_in, target_az, target_ell, analysis_range,
-            target_az_dev=target_az_dev, target_ell_dev=target_ell_dev,
-            thicknesses=thicknesses
+            analysis_wls,
+            v_in,
+            target_az,
+            target_ell,
+            analysis_range,
+            target_az_dev=target_az_dev,
+            target_ell_dev=target_ell_dev,
+            thicknesses=thicknesses,
         )
 
         result = self._perform_analysis(
-            analysis_task, angles, with_bootstrap, 
-            solver_metadata=metadata, plot_range=plot_range,
-            bootstrap_iters=bootstrap_iters, angle_error=angle_error, sparse_pts=sparse_pts
+            analysis_task,
+            angles,
+            with_bootstrap,
+            solver_metadata=metadata,
+            plot_range=plot_range,
+            bootstrap_iters=bootstrap_iters,
+            angle_error=angle_error,
+            sparse_pts=sparse_pts,
         )
         return result
 
     def calculate_reachability(
-            self,
-            az_in: float,
-            ell_in: float,
-            wavelength_um: float,
-            n_samples: int = 2000
+        self, az_in: float, ell_in: float, wavelength_um: float, n_samples: int = 2000
     ) -> NDArray:
         """
         Рассчитывает облако достижимых состояний для визуализации на сфере Пуанкаре.
@@ -381,23 +433,22 @@ class PolarizationEngine:
         v_in = create_jones_vector(az_in, ell_in)
         # Создаем фиктивную задачу для параметров
         task = self._create_base_task(
-            np.array([wavelength_um]), 
-            v_in, 
-            0.0, 0.0, 
-            (wavelength_um, wavelength_um)
+            np.array([wavelength_um]), v_in, 0.0, 0.0, (wavelength_um, wavelength_um)
         )
         return calculate_reachability_cloud(task, n_samples=n_samples, wavelength_um=wavelength_um)
 
     @log_execution_time
-    def _perform_analysis(self,
-                          task: OptimizationTask,
-                          angles: NDArray[np.float64],
-                          with_bootstrap: bool,
-                          solver_metadata: dict[str, Any] | None = None,
-                          plot_range: tuple[float, float, int] | None = None,
-                          bootstrap_iters: int | None = None,
-                          angle_error: float | None = None,
-                          sparse_pts: int | None = None) -> EngineResult:
+    def _perform_analysis(
+        self,
+        task: OptimizationTask,
+        angles: NDArray[np.float64],
+        with_bootstrap: bool,
+        solver_metadata: dict[str, Any] | None = None,
+        plot_range: tuple[float, float, int] | None = None,
+        bootstrap_iters: int | None = None,
+        angle_error: float | None = None,
+        sparse_pts: int | None = None,
+    ) -> EngineResult:
         """
         Внутренний конвейер обработки данных: метрики -> спектры -> статистика.
 
@@ -426,16 +477,18 @@ class PolarizationEngine:
             wl_plot = np.linspace(
                 float(self.config.default_plot_wl_start),
                 float(self.config.default_plot_wl_end),
-                int(self.config.default_plot_wl_points)
+                int(self.config.default_plot_wl_points),
             )
 
         # 2. Расчет основных метрик (по рабочей зоне 'task')
         metrics = calculate_full_metrics(angles, task)
-        
-        logger.info(f"Analysis Results - RMS Ell: {metrics.get('rms_ell'):.6f}, "
-                    f"Purity: {metrics.get('avg_purity'):.6f}, "
-                    f"Stability: {metrics.get('stability_index'):.6f}, "
-                    f"BW: {metrics.get('bandwidth_pct'):.1f}%")
+
+        logger.info(
+            f"Analysis Results - RMS Ell: {metrics.get('rms_ell'):.6f}, "
+            f"Purity: {metrics.get('avg_purity'):.6f}, "
+            f"Stability: {metrics.get('stability_index'):.6f}, "
+            f"BW: {metrics.get('bandwidth_pct'):.1f}%"
+        )
 
         # 3. Расчет спектров для графиков (по всей сетке 'wl_plot')
         # Создаем временную задачу для спектров, чтобы не менять основную
@@ -450,9 +503,15 @@ class PolarizationEngine:
                 angles_deg=angles,
                 task=task,
                 wl_grid=wl_plot,
-                n_iterations=bootstrap_iters if bootstrap_iters is not None else int(self.config.bootstrap.n_iterations),
-                angle_error=angle_error if angle_error is not None else float(self.config.bootstrap.angle_error_deg),
-                n_sparse=sparse_pts if sparse_pts is not None else int(self.config.bootstrap.n_sparse_wavelengths)
+                n_iterations=bootstrap_iters
+                if bootstrap_iters is not None
+                else int(self.config.bootstrap.n_iterations),
+                angle_error=angle_error
+                if angle_error is not None
+                else float(self.config.bootstrap.angle_error_deg),
+                n_sparse=sparse_pts
+                if sparse_pts is not None
+                else int(self.config.bootstrap.n_sparse_wavelengths),
             )
 
         return EngineResult(
@@ -462,6 +521,8 @@ class PolarizationEngine:
             spec_data=spec_data,
             uncertainty=uncertainty,
             wl_plot=wl_plot,
-            solver_message=solver_metadata.get("termination_why", "Success") if solver_metadata else "Success",
-            solver_metadata=solver_metadata
+            solver_message=solver_metadata.get("termination_why", "Success")
+            if solver_metadata
+            else "Success",
+            solver_metadata=solver_metadata,
         )

@@ -1,13 +1,15 @@
 from __future__ import annotations
+
 import numpy as np
+
 try:
     from numpy.typing import NDArray
 except ImportError:
     NDArray = np.ndarray
 
-from ..stokes import jones_to_stokes, get_params_from_stokes
+from ..jones import calculate_eoa, calculate_retardation, get_system_matrix
 from ..models import OptimizationTask
-from ..jones import get_system_matrix, calculate_retardation, calculate_eoa
+from ..stokes import get_params_from_stokes, jones_to_stokes
 
 
 def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[str, float]:
@@ -19,7 +21,7 @@ def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[
     angles_deg : NDArray
         Массив углов установки фазовых пластин в градусах.
     task : OptimizationTask
-        Объект задачи оптимизации, содержащий параметры целевой функции, 
+        Объект задачи оптимизации, содержащий параметры целевой функции,
         входной вектор и спектральную сетку.
 
     Returns
@@ -29,26 +31,21 @@ def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[
     """
     angles_rad = np.radians(angles_deg)
     wls = task.wavelengths_um
-    
+
     if len(wls) == 0:
         raise ValueError("Wavelength array cannot be empty")
-    
+
     # 1. Рассчитываем систему сразу для ВСЕХ длин волн спектра
-    m_sys_stack = get_system_matrix(
-        task.thicknesses_um, 
-        angles_rad, 
-        wls,
-        dn_precalc=task.dn_values
-    )
-    
+    m_sys_stack = get_system_matrix(task.thicknesses_um, angles_rad, wls, dn_precalc=task.dn_values)
+
     # Пропускаем входной вектор через стек матриц: (N, 2, 2) @ (2,) -> (N, 2)
     # Используем einsum для гарантированно корректного векторизованного умножения
-    v_out_stack = np.einsum('nij,j->ni', m_sys_stack, task.v_in_jones)
-    
+    v_out_stack = np.einsum("nij,j->ni", m_sys_stack, task.v_in_jones)
+
     # Преобразуем сразу весь стек векторов в параметры Стокса
     stokes_stack = jones_to_stokes(v_out_stack)
     azs, ells = get_params_from_stokes(stokes_stack)
-    
+
     # Purity: (N,)
     purity_vals = np.abs(m_sys_stack[:, 0, 1] - m_sys_stack[:, 1, 0])
 
@@ -67,26 +64,29 @@ def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[
 
     # 3. Базовые метрики
     err_ell = (working_ells - task.target_ellipticity) ** 2
-    
+
     # Расчет ошибки азимута с учетом периодичности 180 град
     # Ошибка = 2 - 2*cos(2*(psi - target_psi))
     target_az_rad = np.radians(task.target_azimuth_deg)
     working_az_rad = np.radians(working_azs)
-    err_az = (np.sin(2 * working_az_rad) - np.sin(2 * target_az_rad))**2 + \
-             (np.cos(2 * working_az_rad) - np.cos(2 * target_az_rad))**2
-    
+    err_az = (np.sin(2 * working_az_rad) - np.sin(2 * target_az_rad)) ** 2 + (
+        np.cos(2 * working_az_rad) - np.cos(2 * target_az_rad)
+    ) ** 2
+
     rms_ell = float(np.sqrt(np.mean(err_ell)))
-    rms_az = float(np.sqrt(np.mean(err_az))) # Это метрика [0, 2]
-    
+    rms_az = float(np.sqrt(np.mean(err_az)))  # Это метрика [0, 2]
+
     # Средняя угловая ошибка в градусах
-    avg_az_err_deg = float(np.degrees(0.5 * np.arccos(np.clip(1.0 - 0.5 * np.mean(err_az), -1.0, 1.0))))
+    avg_az_err_deg = float(
+        np.degrees(0.5 * np.arccos(np.clip(1.0 - 0.5 * np.mean(err_az), -1.0, 1.0)))
+    )
 
     avg_purity = float(np.mean(working_purities))
 
     # Полоса (Bandwidth) - раздельная для Эллиптичности и Азимута
     good_points_ell = np.abs(working_ells - task.target_ellipticity) < task.target_ell_dev
-    
-    # Для экстремально малых допусков азимута (< 0.1°) применяем мягкий порог 
+
+    # Для экстремально малых допусков азимута (< 0.1°) применяем мягкий порог
     # (аппроксимация сигмоидой) для снижения шумов дискретизации на сетке.
     az_diff_deg = np.abs(np.degrees(0.5 * np.arccos(np.clip(1.0 - 0.5 * err_az, -1.0, 1.0))))
     if task.target_az_dev < 0.1:
@@ -95,7 +95,7 @@ def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[
         good_points_az = 1.0 / (1.0 + np.exp((az_diff_deg - task.target_az_dev) / width))
     else:
         good_points_az = az_diff_deg < task.target_az_dev
-    
+
     bandwidth_ell = float(np.sum(good_points_ell) / len(working_ells) * 100)
     bandwidth_az = float(np.sum(good_points_az) / len(working_ells) * 100)
 
@@ -107,18 +107,15 @@ def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[
     for i in range(len(angles_deg)):
         perturbed_rad = angles_rad.copy()
         perturbed_rad[i] += error_step_rad
-        
+
         m_pert_stack = get_system_matrix(
-            task.thicknesses_um, 
-            perturbed_rad, 
-            working_wls,
-            dn_precalc=task.dn_values[mask]
+            task.thicknesses_um, perturbed_rad, working_wls, dn_precalc=task.dn_values[mask]
         )
-        v_pert_out = np.einsum('nij,j->ni', m_pert_stack, task.v_in_jones)
+        v_pert_out = np.einsum("nij,j->ni", m_pert_stack, task.v_in_jones)
         _, p_ells = get_params_from_stokes(jones_to_stokes(v_pert_out))
 
         p_rms = np.sqrt(np.mean((p_ells - task.target_ellipticity) ** 2))
-        stability_penalty += (p_rms - rms_ell)
+        stability_penalty += p_rms - rms_ell
 
     return {
         "rms_ell": rms_ell,
@@ -127,15 +124,13 @@ def calculate_full_metrics(angles_deg: NDArray, task: OptimizationTask) -> dict[
         "avg_purity": avg_purity,
         "bandwidth_ell": bandwidth_ell,
         "bandwidth_az": bandwidth_az,
-        "bandwidth_pct": (bandwidth_ell + bandwidth_az) / 2.0, # Совместимость со старым API
-        "stability_index": float(max(0.0, stability_penalty / len(angles_deg)))
+        "bandwidth_pct": (bandwidth_ell + bandwidth_az) / 2.0,  # Совместимость со старым API
+        "stability_index": float(max(0.0, stability_penalty / len(angles_deg))),
     }
 
 
 def calculate_reachability_cloud(
-        task: OptimizationTask,
-        n_samples: int = 2000,
-        wavelength_um: float | None = None
+    task: OptimizationTask, n_samples: int = 2000, wavelength_um: float | None = None
 ) -> NDArray:
     """
     Генерирует облако достижимых состояний на сфере Пуанкаре (метод Монте-Карло).
@@ -143,7 +138,7 @@ def calculate_reachability_cloud(
     Parameters
     ----------
     task : OptimizationTask
-        Задача оптимизации, описывающая конфигурацию системы 
+        Задача оптимизации, описывающая конфигурацию системы
         (материал, толщины пластин, входная поляризация).
     n_samples : int, optional
         Количество случайных симуляций (точек облака). По умолчанию 2000.
@@ -156,39 +151,43 @@ def calculate_reachability_cloud(
     NDArray
         Стек параметров Стокса (s1, s2, s3) размерностью (n_samples, 3).
     """
-    wl = wavelength_um if wavelength_um is not None else task.wavelengths_um[len(task.wavelengths_um)//2]
-    
+    wl = (
+        wavelength_um
+        if wavelength_um is not None
+        else task.wavelengths_um[len(task.wavelengths_um) // 2]
+    )
+
     # Генерируем случайные углы для N попыток
     rand_angles_deg = np.random.uniform(0, 180, size=(n_samples, len(task.thicknesses_um)))
     rand_angles_rad = np.radians(rand_angles_deg)
-    
+
     # Векторизованный расчет dn
     from ..materials import get_birefringence
+
     dn = get_birefringence(wl)
     phase_coeff = (2.0 * np.pi * dn) / wl
-    
+
     # Инициализируем стек матриц (N, 2, 2) единичными
     res_stack = np.zeros((n_samples, 2, 2), dtype=np.complex128)
     res_stack[:, 0, 0] = 1.0
     res_stack[:, 1, 1] = 1.0
-    
+
     # Перемножаем матрицы пластин для всех случайных наборов углов
     from ..jones import get_jones_matrix
+
     for i, d in enumerate(task.thicknesses_um):
         delta = phase_coeff * d
         m_plate = get_jones_matrix(delta, rand_angles_rad[:, i])
         res_stack = m_plate @ res_stack
-        
-    v_out_stack = np.einsum('nij,j->ni', res_stack, task.v_in_jones)
+
+    v_out_stack = np.einsum("nij,j->ni", res_stack, task.v_in_jones)
     stokes_stack = jones_to_stokes(v_out_stack)
-    
+
     return stokes_stack
 
 
 def get_spectral_arrays(
-        angles_deg: NDArray,
-        task: OptimizationTask,
-        wl_grid: NDArray
+    angles_deg: NDArray, task: OptimizationTask, wl_grid: NDArray
 ) -> dict[str, NDArray | list[dict]]:
     """
     Генерирует массивы спектральных параметров для визуализации без использования циклов.
@@ -209,24 +208,24 @@ def get_spectral_arrays(
         эллиптичность, азимут, задержку, EOA) а также путь по сфере Пуанкаре.
     """
     angles_rad = np.radians(angles_deg)
-    
+
     # Один вызов для всего спектра
     m_stack = get_system_matrix(task.thicknesses_um, angles_rad, wl_grid)
-    
+
     # Выходные параметры поляризации
-    v_out_stack = np.einsum('nij,j->ni', m_stack, task.v_in_jones)
+    v_out_stack = np.einsum("nij,j->ni", m_stack, task.v_in_jones)
     stokes_stack = jones_to_stokes(v_out_stack)
     az_arr, ell_arr = get_params_from_stokes(stokes_stack)
-    
+
     # Инварианты системы
     ret_arr = calculate_retardation(m_stack)
     eoa_arr = calculate_eoa(m_stack)
-    
+
     # Расчет потерь (Transmission %) по эмпирической модели из статьи
     nu = 299.792458 / wl_grid  # THz
     n_eff = 2.11 + 0.0003 * nu
     alpha_eff = 0.0225 * nu**2  # cm^-1
-    R = ((n_eff - 1.0) / (n_eff + 1.0))**2
+    R = ((n_eff - 1.0) / (n_eff + 1.0)) ** 2
     T_fresnel = (1.0 - R) ** (2 * len(task.thicknesses_um))
     T_abs = np.exp(-alpha_eff * (np.sum(task.thicknesses_um) * 1e-4))
     transmission_arr = T_fresnel * T_abs * 100.0
@@ -235,17 +234,18 @@ def get_spectral_arrays(
     poincare_path = []
     if len(task.analysis_range) == 2:
         wl_center = (task.analysis_range[0] + task.analysis_range[1]) / 2.0
-        from ..materials import get_birefringence
         from ..jones import get_jones_matrix
+        from ..materials import get_birefringence
+
         dn = get_birefringence(wl_center)
         # S0
         s0_az_arr, s0_ell_arr = get_params_from_stokes(jones_to_stokes(task.v_in_jones))
         s0_az = float(np.atleast_1d(s0_az_arr)[0])
         s0_ell = float(np.atleast_1d(s0_ell_arr)[0])
         poincare_path.append({"az": s0_az, "ell": s0_ell, "type": "boundary"})
-        
+
         current_v = task.v_in_jones.copy()
-        
+
         for d, ang_rad in zip(task.thicknesses_um, angles_rad):
             ret = 2.0 * np.pi * dn * d / wl_center
             # Промежуточные шаги внутри пластинки для плавной отрисовки
@@ -270,15 +270,11 @@ def get_spectral_arrays(
         "retardation": np.degrees(ret_arr),
         "eoa": np.degrees(eoa_arr) % 180.0,
         "transmission": transmission_arr,
-        "poincare_path": poincare_path
+        "poincare_path": poincare_path,
     }
 
 
-def get_state_at_wavelength(
-        angles_deg: NDArray,
-        task: OptimizationTask,
-        wl: float
-) -> NDArray:
+def get_state_at_wavelength(angles_deg: NDArray, task: OptimizationTask, wl: float) -> NDArray:
     """
     Рассчитывает комплексный вектор Джонса на выходе системы для конкретной длины волны.
 

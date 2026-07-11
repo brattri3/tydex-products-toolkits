@@ -13,7 +13,7 @@
     @apply bg-dusty-900 text-dusty-100 dark:bg-midnight-900 dark:text-midnight-100;
     caret-color: currentcolor;
   }
-  
+
   /* Make text selection clear */
   ::selection {
     @apply bg-teal-light text-teal dark:bg-teal-dark dark:text-teal;

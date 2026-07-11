@@ -7,7 +7,7 @@ import { AppState } from '../types';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: 'en' }
+    i18n: { language: 'en' },
   }),
 }));
 
@@ -58,7 +58,7 @@ describe('InputPanel', () => {
     displayUnit: 'um',
     azimuthUnit: 'deg',
     plateAngleUnit: 'deg',
-    ellipticityUnit: 'a/b'
+    ellipticityUnit: 'a/b',
   };
 
   const setup = (props = {}) => {
@@ -91,13 +91,13 @@ describe('InputPanel', () => {
     fireEvent.click(button);
     expect(onCalculate).toHaveBeenCalledTimes(1);
   });
-  
+
   it('calls onChange when values are updated', () => {
     const { onChange } = setup();
     const inputs = screen.getAllByRole('spinbutton'); // get input type="number"
     expect(inputs.length).toBeGreaterThan(0);
     fireEvent.change(inputs[0], { target: { value: '10' } });
-    
+
     expect(onChange).toHaveBeenCalled();
   });
 });

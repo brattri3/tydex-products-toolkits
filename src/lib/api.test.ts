@@ -27,7 +27,7 @@ describe('apiRequest', () => {
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ success: true })
+        json: async () => ({ success: true }),
       } as Response);
 
     const result = await apiRequest('/api/test', { method: 'GET' }, { retries: 1, retryDelay: 10 });
@@ -39,10 +39,12 @@ describe('apiRequest', () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,
       status: 400,
-      json: async () => ({ error: 'Bad Request' })
+      json: async () => ({ error: 'Bad Request' }),
     } as Response);
 
-    await expect(apiRequest('/api/test', { method: 'GET' }, { retries: 1 })).rejects.toThrow('Bad Request');
+    await expect(apiRequest('/api/test', { method: 'GET' }, { retries: 1 })).rejects.toThrow(
+      'Bad Request'
+    );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -51,11 +53,11 @@ describe('apiRequest', () => {
       .mockResolvedValueOnce({
         ok: false,
         status: 500,
-        json: async () => ({ error: 'Server Error' })
+        json: async () => ({ error: 'Server Error' }),
       } as Response)
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ success: true })
+        json: async () => ({ success: true }),
       } as Response);
 
     const result = await apiRequest('/api/test', { method: 'GET' }, { retries: 1, retryDelay: 10 });

@@ -10,7 +10,7 @@ export const Tooltip: React.FC<TooltipProps> = ({ text, children }) => {
 
   return (
     <div className="relative flex items-center group">
-      <div 
+      <div
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
         className="flex items-center"

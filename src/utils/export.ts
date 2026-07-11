@@ -13,12 +13,18 @@ export function downloadCSV(filename: string, content: string) {
   }
 }
 
-export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key: string) => string, lang?: string, state?: any) {
+export function generateSpectralDataCSV(
+  plots: any,
+  uncertainty?: any,
+  t?: (key: string) => string,
+  lang?: string,
+  state?: any
+) {
   if (!plots || !plots.wavelengths) return '';
-  
+
   const isRu = lang ? lang.startsWith('ru') : true;
   const delimiter = isRu ? ';' : ',';
-  
+
   const getHeader = (key: string, def: string) => {
     if (t) {
       const trans = t(key);
@@ -34,9 +40,9 @@ export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key:
     getHeader('csv_header_azimuth', isRu ? 'Азимут' : 'Azimuth'),
     getHeader('csv_header_ellipticity', isRu ? 'Эллиптичность' : 'Ellipticity'),
     getHeader('csv_header_retardation', isRu ? 'Ретардация' : 'Retardation'),
-    getHeader('csv_header_eoa', isRu ? 'Эффективная ось' : 'EOA')
+    getHeader('csv_header_eoa', isRu ? 'Эффективная ось' : 'EOA'),
   ];
-  
+
   if (hasUncertainty) {
     if (uncertainty.azimuth?.min) {
       headers.push(
@@ -69,7 +75,10 @@ export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key:
 
   if (exp && expLen > 0) {
     headers.push(
-      getHeader('csv_header_exp_wavelength', isRu ? 'Эксп. Длина волны мкм' : 'Exp Wavelength (um)'),
+      getHeader(
+        'csv_header_exp_wavelength',
+        isRu ? 'Эксп. Длина волны мкм' : 'Exp Wavelength (um)'
+      ),
       getHeader('csv_header_exp_frequency', isRu ? 'Эксп. Частота ТГц' : 'Exp Frequency (THz)'),
       getHeader('csv_header_exp_azimuth', isRu ? 'Эксп. Азимут' : 'Exp Azimuth'),
       getHeader('csv_header_exp_ellipticity', isRu ? 'Эксп. Эллиптичность' : 'Exp Ellipticity'),
@@ -96,7 +105,7 @@ export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key:
     if (mode === '0_180') {
       return ((val % 180) + 180) % 180;
     } else {
-      const unmodded = ((val + 90) % 180 + 180) % 180 - 90;
+      const unmodded = ((((val + 90) % 180) + 180) % 180) - 90;
       return unmodded === -90 && val > 0 ? 90 : unmodded;
     }
   };
@@ -115,16 +124,23 @@ export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key:
     if (i < len) {
       const wl = plots.wavelengths[i];
       const freq = 299.792458 / wl;
-      
+
       const wlStr = formatFloat(wl);
       const freqStr = formatFloat(freq);
-      const azStr = (plots.azimuth && plots.azimuth[i] !== undefined) ? formatFloat(plots.azimuth[i]) : '';
-      const ellStr = (plots.ellipticity && plots.ellipticity[i] !== undefined) ? formatFloat(plots.ellipticity[i]) : '';
-      const retStr = (plots.retardation && plots.retardation[i] !== undefined) ? formatFloat(plots.retardation[i]) : '';
-      const eoaStr = (plots.eoa && plots.eoa[i] !== undefined) ? formatFloat(plots.eoa[i]) : '';
-      
+      const azStr =
+        plots.azimuth && plots.azimuth[i] !== undefined ? formatFloat(plots.azimuth[i]) : '';
+      const ellStr =
+        plots.ellipticity && plots.ellipticity[i] !== undefined
+          ? formatFloat(plots.ellipticity[i])
+          : '';
+      const retStr =
+        plots.retardation && plots.retardation[i] !== undefined
+          ? formatFloat(plots.retardation[i])
+          : '';
+      const eoaStr = plots.eoa && plots.eoa[i] !== undefined ? formatFloat(plots.eoa[i]) : '';
+
       row.push(wlStr, freqStr, azStr, ellStr, retStr, eoaStr);
-      
+
       if (hasUncertainty) {
         let uIdx = i;
         if (uncertainty.wl[i] !== wl) {
@@ -133,20 +149,29 @@ export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key:
             uIdx = foundIdx;
           }
         }
-        
+
         const formatVal = (arr: number[] | undefined, idx: number) => {
           if (!arr || arr[idx] === undefined) return '';
           return formatFloat(arr[idx]);
         };
-        
+
         if (uncertainty.azimuth?.min) {
-          row.push(formatVal(uncertainty.azimuth.min, uIdx), formatVal(uncertainty.azimuth.max, uIdx));
+          row.push(
+            formatVal(uncertainty.azimuth.min, uIdx),
+            formatVal(uncertainty.azimuth.max, uIdx)
+          );
         }
         if (uncertainty.ellipticity?.min) {
-          row.push(formatVal(uncertainty.ellipticity.min, uIdx), formatVal(uncertainty.ellipticity.max, uIdx));
+          row.push(
+            formatVal(uncertainty.ellipticity.min, uIdx),
+            formatVal(uncertainty.ellipticity.max, uIdx)
+          );
         }
         if (uncertainty.retardation?.min) {
-          row.push(formatVal(uncertainty.retardation.min, uIdx), formatVal(uncertainty.retardation.max, uIdx));
+          row.push(
+            formatVal(uncertainty.retardation.min, uIdx),
+            formatVal(uncertainty.retardation.max, uIdx)
+          );
         }
         if (uncertainty.eoa?.min) {
           row.push(formatVal(uncertainty.eoa.min, uIdx), formatVal(uncertainty.eoa.max, uIdx));
@@ -176,24 +201,26 @@ export function generateSpectralDataCSV(plots: any, uncertainty?: any, t?: (key:
         if (state?.expAzimuthUnfold && thz > singularityThz) {
           rawAz = 180 - rawAz;
         }
-        rawAz += (state?.expAzimuthOffset || 0);
+        rawAz += state?.expAzimuthOffset || 0;
         // We match PlotPanel's default wrapped azimuth mode '-90_90'
         const adjustedAz = wrapAngle(rawAz, '-90_90') as number;
         // Transform ellipticity to tan form to match theoretical values
-        const adjustedEll = Math.tan(rawEll * Math.PI / 180);
+        const adjustedEll = Math.tan((rawEll * Math.PI) / 180);
 
         row.push(
           formatFloat(wl),
           formatFloat(thz),
           formatFloat(adjustedAz),
           formatFloat(adjustedEll),
-          exp.transmission && exp.transmission[i] !== undefined ? formatFloat(exp.transmission[i]) : ''
+          exp.transmission && exp.transmission[i] !== undefined
+            ? formatFloat(exp.transmission[i])
+            : ''
         );
       } else {
         row.push('', '', '', '', '');
       }
     }
-    
+
     rows.push(row.join(delimiter));
   }
 

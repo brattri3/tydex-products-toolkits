@@ -1,16 +1,19 @@
 import pytest
 from fastapi.testclient import TestClient
+
 from backend.main import app
-import numpy as np
+
 
 @pytest.fixture
 def client():
     return TestClient(app)
 
+
 def test_health_check(client):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": "1.0.0"}
+
 
 def test_calculate_direct(client):
     """Тест прямой задачи: передаем углы, получаем расчет."""
@@ -22,12 +25,12 @@ def test_calculate_direct(client):
         "current_angles": [15, 15, 15],
         "mode": "achromatic",
         "priority": "accuracy",
-        "with_bootstrap": False
+        "with_bootstrap": False,
     }
     response = client.post("/api/calculate", json=payload)
     assert response.status_code == 200
     data = response.json()
-    
+
     assert "angles" in data
     assert len(data["angles"]) == 3
     assert "plots" in data
@@ -41,6 +44,7 @@ def test_calculate_direct(client):
     assert "rms_ell" in data["metrics"]
     assert data["solver_message"] == "Success"
 
+
 def test_calculate_inverse(client):
     """Тест обратной задачи: поиск углов."""
     payload = {
@@ -49,18 +53,19 @@ def test_calculate_inverse(client):
         "az_in": 0.0,
         "ell_in": 0.0,
         "target_az": 0.0,
-        "target_ell": 1.0, # Круговая
+        "target_ell": 1.0,  # Круговая
         "mode": "mono",
         "priority": "accuracy",
-        "with_bootstrap": False
+        "with_bootstrap": False,
     }
     response = client.post("/api/calculate", json=payload)
     assert response.status_code == 200
     data = response.json()
-    
+
     assert len(data["angles"]) == 3
     # Проверяем, что эллиптичность близка к 1 в метриках (или хотя бы рассчитана)
     assert "rms_ell" in data["metrics"]
+
 
 def test_calculate_direct_invalid_angles(client):
     """Test API rejects mismatched angles."""
@@ -69,25 +74,21 @@ def test_calculate_direct_invalid_angles(client):
         "wl_end": 170.0,
         "az_in": 0.0,
         "ell_in": 0.0,
-        "current_angles": [15, 15], # Config has 3 by default
+        "current_angles": [15, 15],  # Config has 3 by default
         "mode": "achromatic",
-        "priority": "accuracy"
+        "priority": "accuracy",
     }
     response = client.post("/api/calculate", json=payload)
     assert response.status_code == 400
 
+
 def test_reachability(client):
     """Тест облака достижимости."""
-    payload = {
-        "az_in": 0.0,
-        "ell_in": 0.0,
-        "wavelength": 162.5,
-        "n_samples": 100
-    }
+    payload = {"az_in": 0.0, "ell_in": 0.0, "wavelength": 162.5, "n_samples": 100}
     response = client.post("/api/reachability", json=payload)
     assert response.status_code == 200
     data = response.json()
-    
+
     assert "points" in data
     assert len(data["points"]) > 0
-    assert len(data["points"][0]) == 3 # x, y, z
+    assert len(data["points"][0]) == 3  # x, y, z

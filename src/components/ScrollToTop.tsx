@@ -9,7 +9,7 @@ export const ScrollToTop: React.FC = () => {
     window.scrollTo({
       top: 0,
       left: 0,
-      behavior: 'auto'
+      behavior: 'auto',
     });
 
     // Handle any elements that might have internal scrolls

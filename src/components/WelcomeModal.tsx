@@ -9,11 +9,11 @@ interface WelcomeModalProps {
   onOpenSettings?: () => void;
 }
 
-export const WelcomeModal: React.FC<WelcomeModalProps> = ({ 
-  theme = 'light', 
-  toggleTheme, 
+export const WelcomeModal: React.FC<WelcomeModalProps> = ({
+  theme = 'light',
+  toggleTheme,
   changeLanguage,
-  onOpenSettings
+  onOpenSettings,
 }) => {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -30,34 +30,32 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm md:p-4">
-      <div 
-        className="bg-dusty-900 dark:bg-midnight-900 md:border border-dusty-600 dark:border-midnight-600 md:rounded-2xl shadow-2xl w-full h-full md:h-auto md:max-h-[90vh] md:max-w-3xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200 relative"
-      >
+      <div className="bg-dusty-900 dark:bg-midnight-900 md:border border-dusty-600 dark:border-midnight-600 md:rounded-2xl shadow-2xl w-full h-full md:h-auto md:max-h-[90vh] md:max-w-3xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200 relative">
         <div className="flex-1 overflow-y-auto flex flex-col md:flex-row">
           {/* Left side graphical banner */}
           <div className="bg-gradient-to-br from-teal/10 to-blue-500/10 dark:from-teal/20 dark:to-blue-500/20 w-full md:w-56 flex-shrink-0 p-6 flex flex-col justify-between items-center relative overflow-hidden md:border-r border-dusty-600 dark:border-midnight-600">
             <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03] dark:opacity-10"></div>
-            
+
             {/* Desktop View: Separated Vertical Logo */}
             <div className="hidden md:flex flex-col items-center mt-6 w-full relative z-10">
               {/* Icon portion (left side of logo) */}
               <div className="w-24 h-24 mb-4 relative flex items-center justify-center">
-                <img 
-                  src="/logos/logo-icon.png" 
-                  alt="TYDEX Icon" 
+                <img
+                  src="/logos/logo-icon.png"
+                  alt="TYDEX Icon"
                   className="w-full h-full object-contain"
                 />
               </div>
-              
+
               {/* Text portion (right side of logo) */}
               <div className="w-32 h-8 mb-2 relative flex items-center justify-center">
-                <img 
-                  src="/logos/logo-text.png" 
-                  alt="TYDEX Text" 
+                <img
+                  src="/logos/logo-text.png"
+                  alt="TYDEX Text"
                   className="w-full h-full object-contain"
                 />
               </div>
-              
+
               <p className="text-sm text-black dark:text-midnight-400 font-bold mt-2 text-center relative z-10 tracking-tight leading-tight">
                 {t('welcome_top_subtitle') || 'Polarization Toolkit'}
               </p>
@@ -66,9 +64,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             {/* Mobile View: Original Horizontal Logo */}
             <div className="flex md:hidden flex-col items-center mt-2 mb-2 w-full relative z-10">
               <div className="w-48 h-12 flex items-center justify-center relative bg-transparent border-0">
-                <img 
-                  src="/logos/logo_horizon.png" 
-                  alt="TYDEX Logo" 
+                <img
+                  src="/logos/logo_horizon.png"
+                  alt="TYDEX Logo"
                   className="w-full h-full object-contain object-center"
                 />
               </div>
@@ -92,12 +90,16 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               >
                 RU
               </button>
-              
+
               <div className="w-px h-4 ml-1 mr-1 bg-dusty-400 dark:bg-midnight-600 opacity-50"></div>
-              
+
               <button
                 onClick={toggleTheme}
-                title={theme === 'light' ? t('lbl_theme_dark') || 'Dark Theme' : t('lbl_theme_light') || 'Light Theme'}
+                title={
+                  theme === 'light'
+                    ? t('lbl_theme_dark') || 'Dark Theme'
+                    : t('lbl_theme_light') || 'Light Theme'
+                }
                 className="p-1.5 text-dusty-500 dark:text-midnight-400 hover:text-teal dark:hover:text-teal rounded-lg transition-colors"
               >
                 {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
@@ -113,13 +115,17 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   {t('hello_welcome') || 'TYDEX Toolkit'}
                 </h3>
               </div>
-              
+
               <p className="text-sm text-dusty-300 dark:text-midnight-300 mb-4 leading-relaxed">
-                {t('welcome_desc_new') || "This program is a utility application for TYDEX equipment. It is designed for simulating and optimizing multi-plate polarization rotators for wideband applications such as Terahertz generation and interferometry."}
+                {t('welcome_desc_new') ||
+                  'This program is a utility application for TYDEX equipment. It is designed for simulating and optimizing multi-plate polarization rotators for wideband applications such as Terahertz generation and interferometry.'}
               </p>
 
               <div className="mb-6 bg-dusty-800/30 dark:bg-midnight-800/30 p-4 rounded-xl border border-dusty-700/50 dark:border-midnight-700/50">
-                <p className="text-sm font-semibold text-teal mb-2">{t('welcome_pro_benefits') || "Purchasing a TYDEX Polarization Converter unlocks the Pro version. Each device is individually calibrated. By entering your device serial number, you unlock:"}</p>
+                <p className="text-sm font-semibold text-teal mb-2">
+                  {t('welcome_pro_benefits') ||
+                    'Purchasing a TYDEX Polarization Converter unlocks the Pro version. Each device is individually calibrated. By entering your device serial number, you unlock:'}
+                </p>
                 <ul className="text-sm text-dusty-300 dark:text-midnight-300 space-y-2 pl-5 list-disc marker:text-teal">
                   <li>{t('welcome_pro_feature_1')}</li>
                   <li>{t('welcome_pro_feature_2')}</li>
@@ -129,9 +135,9 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               </div>
 
               {/* Promotional Banner */}
-              <a 
-                href={t('welcome_link_url') || "https://tydexoptics.com"} 
-                target="_blank" 
+              <a
+                href={t('welcome_link_url') || 'https://tydexoptics.com'}
+                target="_blank"
                 rel="noopener noreferrer"
                 className="block group relative overflow-hidden rounded-xl bg-gradient-to-r from-dusty-800 to-dusty-700 dark:from-midnight-800 dark:to-midnight-700 border border-dusty-600 dark:border-midnight-600 p-4 hover:border-teal transition-all duration-300"
               >
@@ -142,8 +148,11 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   </div>
                   <div className="flex-1">
                     <h4 className="font-semibold text-dusty-100 dark:text-midnight-100 flex items-center gap-2">
-                      {t('welcome_link_text') || "Request Quote / Learn More"}
-                      <ExternalLink size={14} className="text-teal opacity-70 group-hover:opacity-100" />
+                      {t('welcome_link_text') || 'Request Quote / Learn More'}
+                      <ExternalLink
+                        size={14}
+                        className="text-teal opacity-70 group-hover:opacity-100"
+                      />
                     </h4>
                     <p className="text-sm text-dusty-400 dark:text-midnight-400 mt-1">
                       www.tydexoptics.com
@@ -152,7 +161,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                 </div>
               </a>
             </div>
-            
+
             {/* Desktop spacer to push content if needed */}
             <div className="hidden md:block h-6"></div>
           </div>
@@ -161,7 +170,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         {/* Sticky Action Buttons at the bottom for both Mobile and Desktop */}
         <div className="shrink-0 p-4 md:p-6 border-t border-dusty-800 dark:border-midnight-800 bg-[#f8f9fa] dark:bg-midnight-900 z-20">
           <div className="flex flex-col sm:flex-row gap-3 w-full max-w-3xl mx-auto">
-            <button 
+            <button
               onClick={() => {
                 handleClose();
                 if (onOpenSettings) onOpenSettings();
@@ -170,11 +179,11 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             >
               {t('btn_activate_pro') || 'Activate Pro Version'}
             </button>
-            <button 
+            <button
               onClick={handleClose}
               className="flex-1 flex justify-center items-center gap-2 px-6 py-3.5 bg-dusty-800 dark:bg-midnight-700 hover:bg-dusty-700 dark:hover:bg-midnight-600 text-dusty-100 dark:text-white font-bold border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm hover:shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-teal/50"
             >
-              {t('btn_get_started') || "Start Free Demo"}
+              {t('btn_get_started') || 'Start Free Demo'}
               <ChevronRight size={18} />
             </button>
           </div>

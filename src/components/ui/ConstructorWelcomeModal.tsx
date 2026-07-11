@@ -1,9 +1,9 @@
-import * as React from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { X, ShieldCheck, Package, Lock, Star, Hash, ChevronDown, Mail, Key } from "lucide-react";
-import { AppButton } from "./AppButton";
-import { AppInput } from "./AppInput";
-import { cn } from "../../lib/utils";
+import * as React from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { X, ShieldCheck, Package, Lock, Star, Hash, ChevronDown, Mail, Key } from 'lucide-react';
+import { AppButton } from './AppButton';
+import { AppInput } from './AppInput';
+import { cn } from '../../lib/utils';
 
 interface WelcomeModalProps {
   isOpen: boolean;
@@ -13,20 +13,35 @@ interface WelcomeModalProps {
 
 export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModalProps) => {
   const [step, setStep] = React.useState(1);
-  const [email] = React.useState("");
-  const [reason, setReason] = React.useState("");
+  const [email] = React.useState('');
+  const [reason, setReason] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
 
   const programs = [
-    { id: "attenuator", name: "Attenuator", desc: "Calculation of beam intensity reduction and polarization state control.", icon: <Star className="text-amber-500" size={18} /> },
-    { id: "spectroscopy", name: "Spectroscopy", desc: "Processing of FTIR/TDS data, material characterization and modeling.", icon: <Hash className="text-blue-500" size={18} /> },
-    { id: "polarization", name: "Polarization", desc: "Full Stokes and Jones calculus for complex optical systems.", icon: <Package className="text-purple-500" size={18} /> }
+    {
+      id: 'attenuator',
+      name: 'Attenuator',
+      desc: 'Calculation of beam intensity reduction and polarization state control.',
+      icon: <Star className="text-amber-500" size={18} />,
+    },
+    {
+      id: 'spectroscopy',
+      name: 'Spectroscopy',
+      desc: 'Processing of FTIR/TDS data, material characterization and modeling.',
+      icon: <Hash className="text-blue-500" size={18} />,
+    },
+    {
+      id: 'polarization',
+      name: 'Polarization',
+      desc: 'Full Stokes and Jones calculus for complex optical systems.',
+      icon: <Package className="text-purple-500" size={18} />,
+    },
   ];
 
   const handleRequest = async () => {
     setIsLoading(true);
     // Simulate API call
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 1500));
     onLicenseRequest({ email, reason });
     setStep(4); // Success screen
     setIsLoading(false);
@@ -43,7 +58,7 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
             className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={onClose}
           />
-          
+
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -57,20 +72,34 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                   <ShieldCheck size={28} />
                 </div>
                 <h2 className="text-2xl font-bold font-sans">Tydex Products</h2>
-                <p className="text-blue-100 text-sm mt-2 font-medium">Research & Engineering Toolkits</p>
+                <p className="text-blue-100 text-sm mt-2 font-medium">
+                  Research & Engineering Toolkits
+                </p>
               </div>
 
               <div className="relative z-10 mt-8 space-y-4">
-                <div className={cn("transition-opacity", step === 1 ? "opacity-100" : "opacity-40")}>
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">01. Overview</p>
+                <div
+                  className={cn('transition-opacity', step === 1 ? 'opacity-100' : 'opacity-40')}
+                >
+                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">
+                    01. Overview
+                  </p>
                   <p className="text-[10px] text-blue-100 uppercase">Unified Diagnostic Platform</p>
                 </div>
-                <div className={cn("transition-opacity", step === 2 ? "opacity-100" : "opacity-40")}>
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">02. Software Tools</p>
+                <div
+                  className={cn('transition-opacity', step === 2 ? 'opacity-100' : 'opacity-40')}
+                >
+                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">
+                    02. Software Tools
+                  </p>
                   <p className="text-[10px] text-blue-100 uppercase">Precision Algorithms</p>
                 </div>
-                <div className={cn("transition-opacity", step === 3 ? "opacity-100" : "opacity-40")}>
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">03. License Center</p>
+                <div
+                  className={cn('transition-opacity', step === 3 ? 'opacity-100' : 'opacity-40')}
+                >
+                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">
+                    03. License Center
+                  </p>
                   <p className="text-[10px] text-blue-100 uppercase">Activation & Support</p>
                 </div>
               </div>
@@ -82,7 +111,10 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
 
             {/* Main Content */}
             <div className="flex-1 p-8 relative">
-              <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors">
+              <button
+                onClick={onClose}
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
+              >
                 <X size={20} />
               </button>
 
@@ -97,28 +129,38 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                       className="space-y-6"
                     >
                       <div>
-                        <h3 className="text-xl font-bold text-slate-900 italic font-serif">Welcome to the Toolkit</h3>
+                        <h3 className="text-xl font-bold text-slate-900 italic font-serif">
+                          Welcome to the Toolkit
+                        </h3>
                         <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                          This application is a collection of professional sub-programs designed for hardware users and researchers in the fields of THz optics, spectroscopy, and polarization analysis.
+                          This application is a collection of professional sub-programs designed for
+                          hardware users and researchers in the fields of THz optics, spectroscopy,
+                          and polarization analysis.
                         </p>
                       </div>
-                      
+
                       <div className="bg-slate-50 border border-slate-100 rounded-lg p-4">
                         <div className="flex gap-3 items-start">
                           <div className="p-2 bg-blue-100 rounded text-blue-600">
                             <Lock size={16} />
                           </div>
                           <div>
-                            <p className="text-xs font-bold text-slate-900 uppercase">Demo vs Full Access</p>
+                            <p className="text-xs font-bold text-slate-900 uppercase">
+                              Demo vs Full Access
+                            </p>
                             <p className="text-[11px] text-slate-500 mt-1">
-                              By default, the application runs in **Demo Mode**. You can browse all features, but data ranges and export capabilities are limited.
+                              By default, the application runs in **Demo Mode**. You can browse all
+                              features, but data ranges and export capabilities are limited.
                             </p>
                           </div>
                         </div>
                       </div>
 
                       <div className="pt-4 flex justify-end">
-                        <AppButton onClick={() => setStep(2)} rightIcon={<ChevronDown className="rotate-[-90deg] h-4 w-4" />}>
+                        <AppButton
+                          onClick={() => setStep(2)}
+                          rightIcon={<ChevronDown className="rotate-[-90deg] h-4 w-4" />}
+                        >
                           Explore Tools
                         </AppButton>
                       </div>
@@ -137,10 +179,13 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                         <Package className="text-blue-500" size={20} />
                         Available Modules
                       </h3>
-                      
+
                       <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                        {programs.map(p => (
-                          <div key={p.id} className="p-3 border border-slate-100 hover:border-blue-200 hover:shadow-sm rounded-lg transition-all group">
+                        {programs.map((p) => (
+                          <div
+                            key={p.id}
+                            className="p-3 border border-slate-100 hover:border-blue-200 hover:shadow-sm rounded-lg transition-all group"
+                          >
                             <div className="flex gap-3 items-center">
                               <div className="w-10 h-10 bg-slate-50 rounded flex items-center justify-center group-hover:bg-blue-50 transition-colors">
                                 {p.icon}
@@ -155,8 +200,12 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                       </div>
 
                       <div className="pt-4 flex justify-between items-center">
-                        <AppButton variant="ghost" onClick={() => setStep(1)}>Back</AppButton>
-                        <AppButton variant="primary" onClick={() => setStep(3)}>Get Full Access</AppButton>
+                        <AppButton variant="ghost" onClick={() => setStep(1)}>
+                          Back
+                        </AppButton>
+                        <AppButton variant="primary" onClick={() => setStep(3)}>
+                          Get Full Access
+                        </AppButton>
                       </div>
                     </motion.div>
                   )}
@@ -174,12 +223,13 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                         Request Trial Key
                       </h3>
                       <p className="text-[11px] text-slate-500">
-                        Enter your valid professional email to receive a temporary license key. Our team will verify your request.
+                        Enter your valid professional email to receive a temporary license key. Our
+                        team will verify your request.
                       </p>
 
                       <div className="space-y-3">
-                        <AppInput 
-                          label="Your Business Email" 
+                        <AppInput
+                          label="Your Business Email"
                           placeholder="e.g. name@university.com"
                           value={0} // Mock value for type compatibility in this first draft
                           onChange={() => {}}
@@ -187,8 +237,10 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                           // We will need a special string variant of AppInput shortly
                         />
                         <div className="space-y-1.5">
-                          <label className="text-[11px] font-medium text-slate-500 uppercase">Usage Intent</label>
-                          <textarea 
+                          <label className="text-[11px] font-medium text-slate-500 uppercase">
+                            Usage Intent
+                          </label>
+                          <textarea
                             className="w-full bg-slate-50 border border-slate-200 rounded-[4px] p-2 text-sm focus:outline-none focus:border-blue-500 min-h-[80px]"
                             placeholder="Tell us a bit about your research..."
                             value={reason}
@@ -198,10 +250,12 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                       </div>
 
                       <div className="pt-4 flex justify-between items-center">
-                        <AppButton variant="ghost" onClick={() => setStep(2)}>Explore Demo</AppButton>
-                        <AppButton 
-                          variant="primary" 
-                          isLoading={isLoading} 
+                        <AppButton variant="ghost" onClick={() => setStep(2)}>
+                          Explore Demo
+                        </AppButton>
+                        <AppButton
+                          variant="primary"
+                          isLoading={isLoading}
                           onClick={handleRequest}
                           disabled={!reason || isLoading}
                         >
@@ -224,11 +278,14 @@ export const WelcomeModal = ({ isOpen, onClose, onLicenseRequest }: WelcomeModal
                       <div>
                         <h3 className="text-xl font-bold text-slate-900">Request Sent!</h3>
                         <p className="text-sm text-slate-600 mt-2">
-                          Please check your inbox at **{email}**. A confirmation email is on its way.
+                          Please check your inbox at **{email}**. A confirmation email is on its
+                          way.
                         </p>
                       </div>
                       <div className="pt-4">
-                        <AppButton variant="primary" onClick={onClose}>Finish & Continue in Demo</AppButton>
+                        <AppButton variant="primary" onClick={onClose}>
+                          Finish & Continue in Demo
+                        </AppButton>
                       </div>
                     </motion.div>
                   )}
