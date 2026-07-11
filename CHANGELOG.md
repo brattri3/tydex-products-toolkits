@@ -1,5 +1,12 @@
 # Polarization Analysis Platform - Changelog
 
+## [Unreleased] - 2026-07-11
+### Added
+- **[DevOps Specialist]**: Инициализирован проект: установлены Node.js зависимости (`npm install`), настроено виртуальное окружение Python 3.14 (`venv`) с установкой пакетов из `pyproject.toml` в режиме `[dev]`.
+- **[DevOps Specialist]**: Интегрирован семантический инструмент `CodeGraph` (`@colbymchenry/codegraph`), добавлены скрипты `codegraph:init` и `codegraph:sync` в `package.json`, инициализирована локальная база данных проекта (`npx codegraph init`).
+### Removed
+- **[DevOps Specialist]**: Удален неиспользуемый избыточный npm-пакет `pdf-parse` из `devDependencies` (`package.json`).
+
 ## [1.2.2] - 2026-06-23
 ### Changed
 - **[Frontend Expert]**: Исправлен критический математический баг приоритета операторов в `Attenuator.tsx`. Относительная интенсивность излучения теперь корректно умножается на 100 перед округлением для точного вывода в процентах (`(applyResult?.actual_intensity ?? 0) * 100`).
