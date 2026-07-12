@@ -98,6 +98,7 @@ export default function Attenuator() {
   // Interface v2 States
   const [activeInterfaceMode, setActiveInterfaceMode] = useState<'v1' | 'v2'>('v2');
   const [useCaseScenario, setUseCaseScenario] = useState<'tds_pca' | 'golay_monochrom' | 'golay_thermal'>('tds_pca');
+  const [attenuationDisplayMode, setAttenuationDisplayMode] = useState<'absolute' | 'relative'>('absolute');
   const [pcaConfigMode, setPcaConfigMode] = useState<'horizontal' | 'vertical' | 'custom'>('horizontal');
   const [customEmitterAngle, setCustomEmitterAngle] = useState(0);
   const [customDetectorAngle, setCustomDetectorAngle] = useState(0);
@@ -267,6 +268,48 @@ export default function Attenuator() {
     effectiveDetectorAngle,
   ]);
 
+  const displayIntensity = useMemo(() => {
+    const actual = applyResult?.actual_intensity ?? 0;
+    const ref = (activeInterfaceMode === 'v2' && attenuationDisplayMode === 'relative') 
+      ? (applyResult?.reference_intensity ?? 1) 
+      : 1.0;
+    return actual / ref;
+  }, [applyResult, attenuationDisplayMode, activeInterfaceMode]);
+
+  const displayDbValue = useMemo(() => {
+    if (activeInterfaceMode === 'v2' && attenuationDisplayMode === 'relative') {
+      return applyResult?.actual_db_relative ?? (liveUncertainty ? liveUncertainty.dbValue : -75);
+    }
+    return liveUncertainty ? liveUncertainty.dbValue : -75;
+  }, [applyResult, attenuationDisplayMode, activeInterfaceMode, liveUncertainty]);
+
+  const displayUncertainty = useMemo(() => {
+    if (!liveUncertainty) return null;
+    const ref = (activeInterfaceMode === 'v2' && attenuationDisplayMode === 'relative')
+      ? (applyResult?.reference_intensity ?? 1)
+      : 1.0;
+    
+    const normNominal = liveUncertainty.nominalIntensity / ref;
+    const normTotalError = liveUncertainty.totalError / ref;
+    const normMin = Math.max(0, normNominal - normTotalError);
+    const normMax = normNominal + normTotalError;
+    const normErrorPercent = normNominal > 0 ? (normTotalError / normNominal) * 100 : 0;
+    
+    const normDbValue = normNominal > 0 ? 10 * Math.log10(normNominal) : -75;
+    
+    return {
+      nominalIntensity: normNominal,
+      totalError: normTotalError,
+      minIntensity: normMin,
+      maxIntensity: normMax,
+      errorPercent: normErrorPercent,
+      dbValue: (activeInterfaceMode === 'v2' && attenuationDisplayMode === 'relative')
+        ? (applyResult?.actual_db_relative ?? normDbValue)
+        : liveUncertainty.dbValue,
+      dbError: liveUncertainty.dbError,
+    };
+  }, [liveUncertainty, applyResult, attenuationDisplayMode, activeInterfaceMode]);
+
   const handleApplyOptimizer = async () => {
     if (!calibratedDs) return;
     setError(null);
@@ -284,7 +327,7 @@ export default function Attenuator() {
           S_in: S_in,
           target_metric_mode: isSolverAlt ? 'transmission' : 'attenuation',
           target_metric_value: targetMetricValue,
-          reference_mode: activeInterfaceMode === 'v2' ? 'input' : referenceMode,
+          reference_mode: activeInterfaceMode === 'v2' ? (attenuationDisplayMode === 'relative' ? 'zero_angle' : 'input') : referenceMode,
           detector_type: detType,
           target_azimuth: detAz,
           freq_THz: freqTarget,
@@ -350,7 +393,7 @@ export default function Attenuator() {
           S_in: S_in,
           target_metric_mode: isSolverAlt ? 'transmission' : 'attenuation',
           target_metric_value: targetAtt,
-          reference_mode: 'input',
+          reference_mode: activeInterfaceMode === 'v2' ? (attenuationDisplayMode === 'relative' ? 'zero_angle' : 'input') : 'input',
           detector_type: 'sensitive',
           target_azimuth: effectiveDetectorAngle,
           freq_THz: freqTarget,
@@ -364,7 +407,7 @@ export default function Attenuator() {
     } catch (err: any) {
       setError(err.message);
     }
-  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle, freqTarget, useCaseScenario, activeInterfaceMode]);
+  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle, freqTarget, useCaseScenario, activeInterfaceMode, attenuationDisplayMode]);
 
   const recalculateFromManual = useCallback(async (a1: number, a2: number) => {
     if (!calibratedDs) return;
@@ -610,6 +653,8 @@ export default function Attenuator() {
             setActiveInterfaceMode={setActiveInterfaceMode}
             useCaseScenario={useCaseScenario}
             setUseCaseScenario={setUseCaseScenario}
+            attenuationDisplayMode={attenuationDisplayMode}
+            setAttenuationDisplayMode={setAttenuationDisplayMode}
             pcaConfigMode={pcaConfigMode}
             setPcaConfigMode={setPcaConfigMode}
             customEmitterAngle={customEmitterAngle}
@@ -721,35 +766,35 @@ export default function Attenuator() {
                           <div className="flex flex-col mt-1">
                             <div className="flex items-baseline gap-2">
                               <span className="text-3xl font-mono font-bold text-teal">
-                                {((applyResult?.actual_intensity ?? 0) * 100).toFixed(2)} %
+                                {((displayIntensity ?? 0) * 100).toFixed(2)} %
                               </span>
                               <span className="text-xs font-mono font-bold text-teal/80">
-                                ± {((liveUncertainty?.totalError ?? 0) * 100).toFixed(2)} %
+                                ± {((displayUncertainty?.totalError ?? 0) * 100).toFixed(2)} %
                               </span>
                             </div>
                             <div className="text-[10px] font-mono text-teal/60 mt-0.5">
-                              Interval: [{((liveUncertainty?.minIntensity ?? 0) * 100).toFixed(2)}%
-                              — {((liveUncertainty?.maxIntensity ?? 0) * 100).toFixed(2)}%]
+                              Interval: [{((displayUncertainty?.minIntensity ?? 0) * 100).toFixed(2)}%
+                              — {((displayUncertainty?.maxIntensity ?? 0) * 100).toFixed(2)}%]
                             </div>
                           </div>
                         ) : (
                           <div className="flex flex-col mt-1">
                             <div className="flex items-baseline gap-2">
                               <span className="text-3xl font-mono font-bold text-teal">
-                                {liveUncertainty ? liveUncertainty.dbValue.toFixed(2) : '-0.0'} dB
+                                {displayUncertainty ? displayUncertainty.dbValue.toFixed(2) : '-0.0'} dB
                               </span>
                               <span className="text-xs font-mono font-bold text-teal/80">
-                                ± {liveUncertainty ? liveUncertainty.dbError.toFixed(2) : '0.0'} dB
+                                ± {displayUncertainty ? displayUncertainty.dbError.toFixed(2) : '0.0'} dB
                               </span>
                             </div>
                             <div className="text-[10px] font-mono text-teal/60 mt-0.5">
                               Interval: [
-                              {liveUncertainty
-                                ? (liveUncertainty.dbValue - liveUncertainty.dbError).toFixed(2)
+                              {displayUncertainty
+                                ? (displayUncertainty.dbValue - displayUncertainty.dbError).toFixed(2)
                                 : '-0.0'}{' '}
                               dB —{' '}
-                              {liveUncertainty
-                                ? (liveUncertainty.dbValue + liveUncertainty.dbError).toFixed(2)
+                              {displayUncertainty
+                                ? (displayUncertainty.dbValue + displayUncertainty.dbError).toFixed(2)
                                 : '-0.0'}{' '}
                               dB]
                             </div>
@@ -759,19 +804,21 @@ export default function Attenuator() {
 
                       <div className="flex flex-col border-b border-teal/10 pb-2">
                         <span className="text-[9px] text-teal/70 uppercase">
-                          Output Intensity (Normalized)
+                          {activeInterfaceMode === 'v2' && attenuationDisplayMode === 'relative' 
+                            ? 'Output Intensity (Relative)' 
+                            : 'Output Intensity (Normalized)'}
                         </span>
                         <div className="flex items-baseline gap-2 mt-1">
                           <span className="text-xl font-mono font-bold text-teal">
-                            {(applyResult?.actual_intensity ?? 0).toFixed(5)}
+                            {(displayIntensity ?? 0).toFixed(5)}
                           </span>
                           <span className="text-xs font-mono text-teal/80">
-                            ± {(liveUncertainty?.totalError ?? 0).toFixed(5)}
+                            ± {(displayUncertainty?.totalError ?? 0).toFixed(5)}
                           </span>
                         </div>
                         <div className="text-[9px] font-mono text-teal/60 mt-0.5">
-                          Bounds: [{(liveUncertainty?.minIntensity ?? 0).toFixed(5)} —{' '}
-                          {(liveUncertainty?.maxIntensity ?? 0).toFixed(5)}]
+                          Bounds: [{(displayUncertainty?.minIntensity ?? 0).toFixed(5)} —{' '}
+                          {(displayUncertainty?.maxIntensity ?? 0).toFixed(5)}]
                         </div>
                       </div>
 
@@ -1133,10 +1180,10 @@ export default function Attenuator() {
                       <div className="flex flex-col gap-1 bg-teal/5 p-3 rounded-lg border border-teal/15">
                         <span className="text-[9px] text-teal/70 uppercase">{t('att_calculated_output_attenuation') || 'Calculated Output Attenuation'}</span>
                         <span className="text-2xl font-mono font-bold text-teal">
-                          {liveUncertainty ? liveUncertainty.dbValue.toFixed(2) : '-0.0'} dB
+                          {displayUncertainty ? displayUncertainty.dbValue.toFixed(2) : '-0.0'} dB
                         </span>
                         <span className="text-[9px] text-teal/50">
-                          {t('att_transmission_label') || 'Transmission'}: {((applyResult?.actual_intensity ?? 0) * 100).toFixed(3)}%
+                          {t('att_transmission_label') || 'Transmission'}: {(displayIntensity * 100).toFixed(3)}%
                         </span>
                       </div>
                     </div>

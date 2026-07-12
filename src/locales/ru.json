@@ -414,5 +414,14 @@
     "att_legacy_interface": "Устаревший интерфейс (v1)",
     "att_switch_to_legacy": "Переключить в режим v1",
     "att_legacy_interface_mode": "Режим устаревшего интерфейса",
-    "att_activate_v2_ui": "Активировать интерфейс v2"
+    "att_activate_v2_ui": "Активировать интерфейс v2",
+    "attenuator": {
+      "referenceMode": {
+        "label": "Референс затухания",
+        "absolute": "Абсолютный",
+        "relative": "Относительный",
+        "absoluteHint": "0 dB = теоретический вход (100%)",
+        "relativeHint": "0 dB = максимум при α = 0°"
+      }
+    }
 }

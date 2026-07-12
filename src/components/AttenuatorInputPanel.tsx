@@ -70,6 +70,8 @@ export interface AttenuatorInputPanelProps {
   setActiveInterfaceMode: (mode: 'v1' | 'v2') => void;
   useCaseScenario: 'tds_pca' | 'golay_monochrom' | 'golay_thermal';
   setUseCaseScenario: (scenario: 'tds_pca' | 'golay_monochrom' | 'golay_thermal') => void;
+  attenuationDisplayMode: 'absolute' | 'relative';
+  setAttenuationDisplayMode: (val: 'absolute' | 'relative') => void;
   pcaConfigMode: 'horizontal' | 'vertical' | 'custom';
   setPcaConfigMode: (mode: 'horizontal' | 'vertical' | 'custom') => void;
   customEmitterAngle: number;
@@ -138,6 +140,8 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   setCustomDetectorAngle,
   recalculateFromTarget,
   recalculateFromManual,
+  attenuationDisplayMode,
+  setAttenuationDisplayMode,
 }) => {
   const { t } = useTranslation();
   const SPEED_OF_LIGHT = 299.792458; // THz * um
@@ -1100,6 +1104,25 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               altPrecision={3}
               helperText={t('att_target_azimuth_help') || 'Desired output orientation'}
             />
+
+            <div className="flex flex-col gap-1.5 mt-2 col-span-1 sm:col-span-2">
+              <span className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-wider">
+                {t('attenuator.referenceMode.label') || 'Reference Mode'}
+              </span>
+              <RadioGroup
+                value={attenuationDisplayMode}
+                onChange={setAttenuationDisplayMode}
+                options={[
+                  { value: 'absolute', label: t('attenuator.referenceMode.absolute') || 'Absolute' },
+                  { value: 'relative', label: t('attenuator.referenceMode.relative') || 'Relative' },
+                ]}
+              />
+              <span className="text-[10px] text-dusty-400 dark:text-midnight-400 italic">
+                {attenuationDisplayMode === 'absolute' 
+                  ? t('attenuator.referenceMode.absoluteHint') || '0 dB = theoretical input (100%)' 
+                  : t('attenuator.referenceMode.relativeHint') || '0 dB = maximum at α = 0°'}
+              </span>
+            </div>
           </div>
 
           <AppButton

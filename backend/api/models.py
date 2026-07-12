@@ -163,6 +163,8 @@ class AttenuatorApplyResponse(BaseModel):
     S_out: List[float]
     actual_intensity: float
     goal_intensity: float
+    reference_intensity: Optional[float] = None
+    actual_db_relative: Optional[float] = None
 
 
 class AttenuatorDirectRequest(BaseModel):

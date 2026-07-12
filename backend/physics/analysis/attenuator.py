@@ -245,10 +245,15 @@ class MuellerAttenuatorModel:
         # Determine Reference Base Intensity
         if reference_mode == "input":
             I_base = I_in
-        else:
+        elif reference_mode == "zero_angle":
+            # Compute I at alpha1=0 (parallel polarizers) — physical maximum
+            alpha2_ref = target_azimuth
+            S_zero = self.forward_advanced(S_in, 0.0, alpha2_ref, detector_type, target_azimuth)
+            I_base = S_zero[0]
+        else:  # "parallel" — legacy
             S_par = self.forward(S_in, target_azimuth, target_azimuth)
             if detector_type == "sensitive":
-                M_det = self.rotated_polarizer(target_azimuth)
+                M_det = self.ideal_rotated_polarizer(target_azimuth)
                 S_det = M_det @ S_par
                 I_base = S_det[0]
             else:
@@ -272,9 +277,9 @@ class MuellerAttenuatorModel:
 
         res = minimize(error_func, x0=[45.0], bounds=[(-90, 90)])
         if res.success:
-            return res.x[0], alpha2, goal_intensity
+            return res.x[0], alpha2, goal_intensity, I_base
         else:
-            return 0.0, alpha2, goal_intensity
+            return 0.0, alpha2, goal_intensity, I_base
 
 
 class THzAttenuatorCalibrator:

@@ -53,7 +53,7 @@ def test_mueller_inverse_advanced():
     S_in = np.array([1, 1, 0, 0])
 
     # We want 50% transmission relative to input, detector insensitive, target az = 0
-    alpha1, alpha2, goal_intensity = model.inverse_advanced(
+    alpha1, alpha2, goal_intensity, I_base = model.inverse_advanced(
         S_in,
         target_metric_mode="transmission",
         target_metric_value=50.0,
@@ -63,6 +63,7 @@ def test_mueller_inverse_advanced():
     )
 
     assert np.isclose(goal_intensity, 0.5)
+    assert np.isclose(I_base, 1.0)
     assert np.isclose(alpha2, 0.0)
     # Cos^4(alpha1) for intensity: M1 gives 1*cos^2(alpha1), M2 gives cos^2(alpha1)*cos^2(alpha1-alpha2)
     # Actually, from H polarization (S=[1,1,0,0]) through M1(a) -> I1 = cos^2(a).
@@ -73,6 +74,29 @@ def test_mueller_inverse_advanced():
         S_in, alpha1, alpha2, detector_type="insensitive", target_azimuth=0.0
     )
     assert np.isclose(S_out[0], 0.5, atol=1e-3)
+
+
+def test_mueller_inverse_advanced_relative():
+    # Blanco model with standard parameters to check physical inserted losses
+    model = MuellerAttenuatorModel(freq_THz=1.0, angle_offset=-0.45)
+    S_in = np.array([1.0, 1.0, 0.0, 0.0])
+
+    alpha1, alpha2, goal_intensity, I_base = model.inverse_advanced(
+        S_in,
+        target_metric_mode="transmission",
+        target_metric_value=50.0,
+        reference_mode="zero_angle",
+        detector_type="sensitive",
+        target_azimuth=0.0,
+    )
+    # For zero_angle, I_base = I(alpha1=0) ≈ 0.8845
+    # goal_intensity = 0.5 * I_base ≈ 0.4422
+    assert np.isclose(I_base, 0.8845, atol=1e-3)
+    assert np.isclose(goal_intensity, 0.4422, atol=1e-3)
+    assert np.isclose(alpha2, 0.0)
+    
+    # Check that alpha1 is around 32.81 degrees
+    assert np.isclose(np.abs(alpha1), 32.81, atol=0.1)
 
 
 def test_mueller_unpolarized():

@@ -414,5 +414,14 @@
     "att_legacy_interface": "Legacy Interface (v1)",
     "att_switch_to_legacy": "Switch to Legacy Mode",
     "att_legacy_interface_mode": "Legacy Interface Mode",
-    "att_activate_v2_ui": "Activate v2 UI"
+    "att_activate_v2_ui": "Activate v2 UI",
+    "attenuator": {
+      "referenceMode": {
+        "label": "Attenuation reference",
+        "absolute": "Absolute",
+        "relative": "Relative",
+        "absoluteHint": "0 dB = theoretical input (100%)",
+        "relativeHint": "0 dB = maximum at α = 0°"
+      }
+    }
 }
