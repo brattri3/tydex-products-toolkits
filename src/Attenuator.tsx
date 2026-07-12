@@ -9,6 +9,7 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
   ReferenceLine,
+  ReferenceArea,
 } from 'recharts';
 import { clsx } from 'clsx';
 import { motion } from 'motion/react';
@@ -94,6 +95,13 @@ export default function Attenuator() {
   const [autoScale, setAutoScale] = useState(false);
   const [showNoise, setShowNoise] = useState(false);
 
+  // Interface v2 States
+  const [activeInterfaceMode, setActiveInterfaceMode] = useState<'v1' | 'v2'>('v2');
+  const [useCaseScenario, setUseCaseScenario] = useState<'tds_pca' | 'golay_monochrom' | 'golay_thermal'>('tds_pca');
+  const [pcaConfigMode, setPcaConfigMode] = useState<'horizontal' | 'vertical' | 'custom'>('horizontal');
+  const [customEmitterAngle, setCustomEmitterAngle] = useState(0);
+  const [customDetectorAngle, setCustomDetectorAngle] = useState(0);
+
   const [freqTarget, setFreqTarget] = useState(1.0);
   const [freqBandwidth, setFreqBandwidth] = useState(0.2);
   const [inputPolMode, setInputPolMode] = useState<
@@ -118,6 +126,7 @@ export default function Attenuator() {
   const [stokes, setStokes] = useState({ s0: 1, s1: 0, s2: 0, s3: 0.5 });
 
   const [applyResult, setApplyResult] = useState<AttenuatorApplyResponse | null>(null);
+
 
   const [licenseKey, setLicenseKey] = useState<string>(() => {
     const saved = localStorage.getItem('tydex_license_key');
@@ -188,19 +197,34 @@ export default function Attenuator() {
     handleCalibrate();
   }, [handleCalibrate]);
 
+  const effectiveEmitterAngle = useMemo(() => {
+    if (pcaConfigMode === 'horizontal') return 0;
+    if (pcaConfigMode === 'vertical') return 90;
+    return customEmitterAngle;
+  }, [pcaConfigMode, customEmitterAngle]);
+
+  const effectiveDetectorAngle = useMemo(() => {
+    if (pcaConfigMode === 'horizontal') return 0;
+    if (pcaConfigMode === 'vertical') return 90;
+    return customDetectorAngle;
+  }, [pcaConfigMode, customDetectorAngle]);
+
   const getStokesInput = useCallback(() => {
+    if (activeInterfaceMode === 'v2') {
+      // For v2 TDS, we assume fully linear polarization at emitter angle
+      const psi = (effectiveEmitterAngle * Math.PI) / 180;
+      return [1.0, Math.cos(2 * psi), Math.sin(2 * psi), 0.0];
+    }
+
     let S_in = [1, 0, 0, 0];
     if (inputPolMode === 'unpolarized') {
       S_in = [unpolIntensity, 0, 0, 0];
     } else if (inputPolMode === 'partially_polarized') {
       S_in = [stokes.s0, stokes.s1, stokes.s2, stokes.s3];
     } else {
-      // fully polarized from physical params
       const s0 = fullyPol.intensity;
       const chi = (fullyPol.ellipticity * Math.PI) / 180;
       const psi = (fullyPol.azimuth * Math.PI) / 180;
-      // Here chi and psi are already given. Wait, elipticity was asked to be a parameter.
-      // Usually ellipticity is parameter epsilon (-1 to 1) or angle chi. Let's assume chi is angle in degrees.
       S_in = [
         s0,
         s0 * Math.cos(2 * chi) * Math.cos(2 * psi),
@@ -209,21 +233,23 @@ export default function Attenuator() {
       ];
     }
     return S_in;
-  }, [inputPolMode, unpolIntensity, stokes, fullyPol]);
+  }, [activeInterfaceMode, inputPolMode, unpolIntensity, stokes, fullyPol, effectiveEmitterAngle]);
 
   const liveUncertainty = useMemo(() => {
     if (!calibratedDs) return null;
     const S_in = getStokesInput();
     const tp = dashboardMetrics.tp ?? 1.0;
     const ts = dashboardMetrics.ts ?? 0.0;
+    const detType = activeInterfaceMode === 'v2' ? 'sensitive' : detectorType;
+    const detAz = activeInterfaceMode === 'v2' ? effectiveDetectorAngle : targetOutputAzimuth;
     return propagateUncertainty(
       S_in,
       alpha1,
       alpha2,
       tp,
       ts,
-      detectorType,
-      targetOutputAzimuth,
+      detType,
+      detAz,
       angleTolerance,
       intensityNoise
     );
@@ -237,6 +263,8 @@ export default function Attenuator() {
     angleTolerance,
     intensityNoise,
     getStokesInput,
+    activeInterfaceMode,
+    effectiveDetectorAngle,
   ]);
 
   const handleApplyOptimizer = async () => {
@@ -244,6 +272,8 @@ export default function Attenuator() {
     setError(null);
     try {
       const S_in = getStokesInput();
+      const detType = activeInterfaceMode === 'v2' ? 'sensitive' : detectorType;
+      const detAz = activeInterfaceMode === 'v2' ? effectiveDetectorAngle : targetOutputAzimuth;
 
       const data = await apiRequest<AttenuatorApplyResponse>('/api/attenuator/apply', {
         method: 'POST',
@@ -254,13 +284,12 @@ export default function Attenuator() {
           S_in: S_in,
           target_metric_mode: isSolverAlt ? 'transmission' : 'attenuation',
           target_metric_value: targetMetricValue,
-          reference_mode: referenceMode,
-          detector_type: detectorType,
-          target_azimuth: targetOutputAzimuth,
+          reference_mode: activeInterfaceMode === 'v2' ? 'input' : referenceMode,
+          detector_type: detType,
+          target_azimuth: detAz,
         },
       });
       setApplyResult(data);
-      // Update the UI rotators to match the optimal ones
       setAlpha1(data.alpha1);
       setAlpha2(data.alpha2);
 
@@ -275,6 +304,8 @@ export default function Attenuator() {
     setError(null);
     try {
       const S_in = getStokesInput();
+      const detType = activeInterfaceMode === 'v2' ? 'sensitive' : detectorType;
+      const detAz = activeInterfaceMode === 'v2' ? effectiveDetectorAngle : targetOutputAzimuth;
 
       const data = await apiRequest<AttenuatorApplyResponse>('/api/attenuator/direct', {
         method: 'POST',
@@ -285,8 +316,8 @@ export default function Attenuator() {
           S_in: S_in,
           alpha1: alpha1,
           alpha2: alpha2,
-          detector_type: detectorType,
-          target_azimuth: targetOutputAzimuth,
+          detector_type: detType,
+          target_azimuth: detAz,
         },
       });
       setApplyResult(data);
@@ -295,6 +326,72 @@ export default function Attenuator() {
       setError(err.message);
     }
   };
+
+  // Bidirectional auto calculations for v2
+  const recalculateFromTarget = useCallback(async (targetAtt: number, targetAz: number) => {
+    if (!calibratedDs) return;
+    setError(null);
+    try {
+      const psi = (effectiveEmitterAngle * Math.PI) / 180;
+      const S_in = [1.0, Math.cos(2 * psi), Math.sin(2 * psi), 0.0];
+
+      const data = await apiRequest<AttenuatorApplyResponse>('/api/attenuator/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: {
+          tp: dashboardMetrics.tp ?? calibratedDs.tp,
+          ts: dashboardMetrics.ts ?? calibratedDs.ts,
+          S_in: S_in,
+          target_metric_mode: isSolverAlt ? 'transmission' : 'attenuation',
+          target_metric_value: targetAtt,
+          reference_mode: 'input',
+          detector_type: 'sensitive',
+          target_azimuth: effectiveDetectorAngle,
+        },
+      });
+      setApplyResult(data);
+      setAlpha1(data.alpha1);
+      setAlpha2(data.alpha2);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle]);
+
+  const recalculateFromManual = useCallback(async (a1: number, a2: number) => {
+    if (!calibratedDs) return;
+    setError(null);
+    try {
+      const psi = (effectiveEmitterAngle * Math.PI) / 180;
+      const S_in = [1.0, Math.cos(2 * psi), Math.sin(2 * psi), 0.0];
+
+      const data = await apiRequest<AttenuatorApplyResponse>('/api/attenuator/direct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: {
+          tp: dashboardMetrics.tp ?? calibratedDs.tp,
+          ts: dashboardMetrics.ts ?? calibratedDs.ts,
+          S_in: S_in,
+          alpha1: a1,
+          alpha2: a2,
+          detector_type: 'sensitive',
+          target_azimuth: effectiveDetectorAngle,
+        },
+      });
+      setApplyResult(data);
+      const actualIntensity = data.actual_intensity;
+      const attDb = actualIntensity > 0 ? 10 * Math.log10(actualIntensity) : -75;
+
+      if (isSolverAlt) {
+        setTargetMetricValue(Number((actualIntensity * 100).toFixed(4)));
+      } else {
+        setTargetMetricValue(Number(attDb.toFixed(2)));
+      }
+      setTargetOutputAzimuth(a2);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle]);
+
 
   const angularChartData = useMemo(() => {
     if (!calibratedDs) return [];
@@ -361,6 +458,47 @@ export default function Attenuator() {
     const dr = Math.abs(calibratedDs.dynamic_range);
     return dashboardDimension === 'percent' ? Math.pow(10, -dr / 10) * 100 : -dr;
   }, [calibratedDs, dashboardDimension]);
+
+  const spectralChartData = useMemo(() => {
+    if (!calibratedDs || !calibratedDs.freqs) return [];
+
+    return calibratedDs.freqs.map((f, idx) => {
+      const tp_f = calibratedDs.spectra['0']
+        ? Math.pow(10, calibratedDs.spectra['0'][idx] / 10)
+        : calibratedDs.tp;
+      const ts_f = calibratedDs.spectra['90']
+        ? Math.pow(10, calibratedDs.spectra['90'][idx] / 10)
+        : calibratedDs.ts;
+
+      const rad1 = ((alpha1 - effectiveEmitterAngle) * Math.PI) / 180;
+      const rad2 = ((alpha2 - alpha1) * Math.PI) / 180;
+      const radDet = ((effectiveDetectorAngle - alpha2) * Math.PI) / 180;
+
+      const t_val =
+        tp_f *
+          Math.pow(Math.cos(rad1), 2) *
+          Math.pow(Math.cos(rad2), 2) *
+          Math.pow(Math.cos(radDet), 2) +
+        ts_f;
+
+      return {
+        freq: f,
+        transmission:
+          dashboardDimension === 'percent' ? t_val * 100 : 10 * Math.log10(Math.max(t_val, 1e-12)),
+      };
+    });
+  }, [
+    calibratedDs,
+    alpha1,
+    alpha2,
+    effectiveEmitterAngle,
+    effectiveDetectorAngle,
+    dashboardDimension,
+  ]);
+
+  const currentTransVal = useMemo(() => {
+    return isSolverAlt ? targetMetricValue : Math.pow(10, targetMetricValue / 10) * 100;
+  }, [targetMetricValue, isSolverAlt]);
 
   return (
     <div className="flex flex-col min-h-screen lg:h-screen lg:max-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300 lg:pl-16 pb-24 lg:pb-0 overflow-x-hidden lg:overflow-hidden">
@@ -456,6 +594,18 @@ export default function Attenuator() {
             setAngleTolerance={setAngleTolerance}
             intensityNoise={intensityNoise}
             setIntensityNoise={setIntensityNoise}
+            activeInterfaceMode={activeInterfaceMode}
+            setActiveInterfaceMode={setActiveInterfaceMode}
+            useCaseScenario={useCaseScenario}
+            setUseCaseScenario={setUseCaseScenario}
+            pcaConfigMode={pcaConfigMode}
+            setPcaConfigMode={setPcaConfigMode}
+            customEmitterAngle={customEmitterAngle}
+            setCustomEmitterAngle={setCustomEmitterAngle}
+            customDetectorAngle={customDetectorAngle}
+            setCustomDetectorAngle={setCustomDetectorAngle}
+            recalculateFromTarget={recalculateFromTarget}
+            recalculateFromManual={recalculateFromManual}
           />
         </div>
 
@@ -498,7 +648,6 @@ export default function Attenuator() {
               </button>
             )}
           </div>
-
           {error && (
             <div className="bg-red-500/10 text-red-500 dark:text-red-400 p-4 rounded-xl border border-red-500/20 text-sm font-medium">
               {error}
@@ -506,7 +655,7 @@ export default function Attenuator() {
           )}
 
           {/* DASHBOARD TAB */}
-          {(activeTab === 'analysis' || activeTab === 'inputs') && calibratedDs && (
+          {(activeTab === 'analysis' || activeTab === 'inputs') && calibratedDs && activeInterfaceMode === 'v1' && (
             <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
                 {/* 1. OUTPUT CHARACTERISTICS */}
@@ -810,9 +959,9 @@ export default function Attenuator() {
                 </div>
 
                 {/* 3. DEVICE IDENTIFICATION */}
-                <div className="xl:col-span-1 bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col h-full order-3">
+                <div className="xl:col-span-1 bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700/50 dark:border-midnight-600/50 shadow-sm flex flex-col h-full order-3">
                   <h3 className="text-[10px] font-bold text-dusty-400 uppercase tracking-widest mb-4 flex items-center gap-2 pb-2 border-b border-dusty-700/50">
-                    <Settings className="w-3 h-3" />
+                    <Settings size={3} />
                     {t('att_device_id') || 'Device Identification'}
                   </h3>
                   <div className="space-y-4">
@@ -930,6 +1079,168 @@ export default function Attenuator() {
                       valueClassName="text-white"
                     />
                   </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* NEW DASHBOARD TAB V2 */}
+          {(activeTab === 'analysis' || activeTab === 'inputs') && calibratedDs && activeInterfaceMode === 'v2' && (
+            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-stretch">
+                {/* 1. CALIBRATED STATUS & OUTPUT SUMMARY */}
+                <div className="flex flex-col gap-4 xl:col-span-1">
+                  <div className="bg-teal/5 dark:bg-teal/10 p-5 rounded-xl border border-teal/20 shadow-sm flex flex-col gap-4 h-full">
+                    <div className="pb-2 border-b border-teal/10">
+                      <h3 className="text-[10px] font-bold text-teal uppercase tracking-widest flex items-center gap-2">
+                        <Activity className="w-3 h-3" />
+                        Calibrated Status (f = {freqTarget.toFixed(2)} THz)
+                      </h3>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center py-1.5 border-b border-dusty-700/35">
+                        <span className="text-[11px] text-dusty-400 uppercase">Max Trans. (Tp)</span>
+                        <span className="text-sm font-mono font-bold text-teal">{(dashboardMetrics.tp * 100).toFixed(2)}%</span>
+                      </div>
+                      <div className="flex justify-between items-center py-1.5 border-b border-dusty-700/35">
+                        <span className="text-[11px] text-dusty-400 uppercase">Min Trans. (Ts)</span>
+                        <span className="text-sm font-mono font-bold text-rose-400">{(dashboardMetrics.ts * 100).toExponential(2)}%</span>
+                      </div>
+                      <div className="flex justify-between items-center py-1.5 border-b border-dusty-700/35">
+                        <span className="text-[11px] text-dusty-400 uppercase">Angular Offset (α₀)</span>
+                        <span className="text-sm font-mono font-bold text-amber-400">{calibratedDs.alpha0.toFixed(2)}°</span>
+                      </div>
+                      <div className="flex justify-between items-center py-1.5">
+                        <span className="text-[11px] text-dusty-400 uppercase">Extinction Ratio</span>
+                        <span className="text-sm font-mono font-bold text-white">{dashboardMetrics.er.toExponential(1)}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-auto pt-4 border-t border-teal/10">
+                      <div className="flex flex-col gap-1 bg-teal/5 p-3 rounded-lg border border-teal/15">
+                        <span className="text-[9px] text-teal/70 uppercase">Calculated Output Attenuation</span>
+                        <span className="text-2xl font-mono font-bold text-teal">
+                          {liveUncertainty ? liveUncertainty.dbValue.toFixed(2) : '-0.0'} dB
+                        </span>
+                        <span className="text-[9px] text-teal/50">
+                          Transmission: {((applyResult?.actual_intensity ?? 0) * 100).toFixed(3)}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. SPECTRAL TRANSMISSION */}
+                <div className="xl:col-span-2 bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[300px]">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">
+                      Spectral Transmission / Transfer Function (0.2–3.0 THz)
+                    </h3>
+                    <span className="text-[9px] font-mono px-2 py-0.5 bg-teal/10 text-teal rounded border border-teal/20">
+                      Integration Band: { (freqTarget - freqBandwidth/2).toFixed(2) } – { (freqTarget + freqBandwidth/2).toFixed(2) } THz
+                    </span>
+                  </div>
+                  <div className="relative w-full h-[220px] text-xs">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={spectralChartData}
+                        margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#475569" className="opacity-20" vertical={false} />
+                        <XAxis
+                          dataKey="freq"
+                          type="number"
+                          domain={[0.2, 3.0]}
+                          stroke="#64748b"
+                          tick={{ fontSize: 9, fill: '#94a3b8', fontFamily: 'monospace' }}
+                        />
+                        <YAxis
+                          stroke="#64748b"
+                          tick={{ fontSize: 9, fill: '#94a3b8', fontFamily: 'monospace' }}
+                          unit="%"
+                        />
+                        <RechartsTooltip
+                          contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px' }}
+                          labelFormatter={(label) => `Freq: ${Number(label).toFixed(3)} THz`}
+                        />
+                        <ReferenceArea
+                          x1={freqTarget - freqBandwidth / 2}
+                          x2={freqTarget + freqBandwidth / 2}
+                          fill="#2dd4bf"
+                          strokeOpacity={0.2}
+                          fillOpacity={0.12}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="transmission"
+                          stroke="#2dd4bf"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. INTEGRATED TRANSMISSION VS WGP1 ANGLE */}
+              <div className="bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[380px]">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">
+                    Integrated Transmission vs WGP1 Angle
+                  </h3>
+                  <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded border border-amber-500/20">
+                    Current Point: WGP1 = {alpha1.toFixed(1)}° | Trans = {currentTransVal.toFixed(3)}%
+                  </span>
+                </div>
+                <div className="relative w-full h-[280px] text-xs">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={angularChartData}
+                      margin={{ top: 10, right: 15, left: -20, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#475569" className="opacity-20" vertical={false} />
+                      <XAxis
+                        dataKey="angle"
+                        type="number"
+                        domain={[0, 90]}
+                        ticks={[0, 15, 30, 45, 60, 75, 90]}
+                        stroke="#64748b"
+                        tick={{ fontSize: 9, fill: '#94a3b8', fontFamily: 'monospace' }}
+                      />
+                      <YAxis
+                        stroke="#64748b"
+                        tick={{ fontSize: 9, fill: '#94a3b8', fontFamily: 'monospace' }}
+                        unit="%"
+                      />
+                      <RechartsTooltip
+                        contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px' }}
+                        labelFormatter={(label) => `WGP1 Angle: ${label}°`}
+                      />
+                      <ReferenceLine
+                        x={Math.abs(alpha1) % 90}
+                        stroke="#2dd4bf"
+                        strokeWidth={1.5}
+                        strokeDasharray="3 3"
+                      />
+                      <ReferenceLine
+                        y={currentTransVal}
+                        stroke="#eab308"
+                        strokeWidth={1.5}
+                        strokeDasharray="3 3"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="theory"
+                        stroke="#eab308"
+                        strokeWidth={2}
+                        dot={false}
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </div>
               </div>
             </div>

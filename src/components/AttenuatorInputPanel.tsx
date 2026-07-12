@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Play, Settings2, HelpCircle } from 'lucide-react';
+import { Play, Settings2, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { FormSection, RadioGroup } from './SettingsControls';
 import { AppInput } from './ui/AppInput';
 import { AppButton } from './ui/AppButton';
@@ -64,6 +64,20 @@ export interface AttenuatorInputPanelProps {
   setAngleTolerance: (val: number) => void;
   intensityNoise: number;
   setIntensityNoise: (val: number) => void;
+
+  // v2 Interface state and handlers
+  activeInterfaceMode: 'v1' | 'v2';
+  setActiveInterfaceMode: (mode: 'v1' | 'v2') => void;
+  useCaseScenario: 'tds_pca' | 'golay_monochrom' | 'golay_thermal';
+  setUseCaseScenario: (scenario: 'tds_pca' | 'golay_monochrom' | 'golay_thermal') => void;
+  pcaConfigMode: 'horizontal' | 'vertical' | 'custom';
+  setPcaConfigMode: (mode: 'horizontal' | 'vertical' | 'custom') => void;
+  customEmitterAngle: number;
+  setCustomEmitterAngle: (val: number) => void;
+  customDetectorAngle: number;
+  setCustomDetectorAngle: (val: number) => void;
+  recalculateFromTarget: (targetAtt: number, targetAz: number) => Promise<void>;
+  recalculateFromManual: (a1: number, a2: number) => Promise<void>;
 }
 
 export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
@@ -112,11 +126,25 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   setAngleTolerance,
   intensityNoise,
   setIntensityNoise,
+  activeInterfaceMode,
+  setActiveInterfaceMode,
+  useCaseScenario,
+  setUseCaseScenario,
+  pcaConfigMode,
+  setPcaConfigMode,
+  customEmitterAngle,
+  setCustomEmitterAngle,
+  customDetectorAngle,
+  setCustomDetectorAngle,
+  recalculateFromTarget,
+  recalculateFromManual,
 }) => {
   const { t } = useTranslation();
   const SPEED_OF_LIGHT = 299.792458; // THz * um
 
-  // Helpers for dual display
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Helpers for display
   const attVal = isSolverAlt
     ? targetMetricValue > 0
       ? 10 * Math.log10(targetMetricValue / 100)
@@ -128,13 +156,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   const wrapAngle = (a: number) => ((a % 360) + 360) % 360;
   const wrapRad = (r: number) => ((r % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 
-  // Partial Polarization Math
   const sPol = Math.sqrt(stokes.s1 ** 2 + stokes.s2 ** 2 + stokes.s3 ** 2);
   const pVal = stokes.s0 > 0 ? sPol / stokes.s0 : 0;
   const isPhysicallyInvalid = pVal > 1.0001;
-  // psi = 0.5 * atan2(S2, S1)
   const psiDeg = 0.5 * Math.atan2(stokes.s2, stokes.s1) * (180 / Math.PI);
-  // chi = 0.5 * asin(S3 / sPol)
   const chiDeg =
     sPol > 0 ? 0.5 * Math.asin(Math.min(1, Math.max(-1, stokes.s3 / sPol))) * (180 / Math.PI) : 0;
 
@@ -150,8 +175,322 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
     });
   };
 
+  // Rendering v2 interface
+  if (activeInterfaceMode === 'v2') {
+    return (
+      <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm flex flex-col h-full overflow-hidden transition-colors duration-300">
+        <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-5 sm:gap-6 styled-scrollbar">
+          {/* SECTION 1: SPECTRAL BAND & SCENARIO */}
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-center gap-2 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
+              <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+                <Settings2 size={13} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+                Spectral Band & Scenario
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AppInput
+                label="Central Freq."
+                value={isFreqAlt ? SPEED_OF_LIGHT / freqTarget : freqTarget}
+                onChange={(v) => setFreqTarget(isFreqAlt ? SPEED_OF_LIGHT / v : v)}
+                unit={isFreqAlt ? 'µm' : 'THz'}
+                onUnitChange={() => setIsFreqAlt(!isFreqAlt)}
+                isAltUnit={isFreqAlt}
+                min={0.1}
+                max={10.0}
+                altMin={30}
+                altMax={3000}
+                step={0.05}
+                altStep={10}
+                precision={2}
+                altPrecision={1}
+                helperText="Operating central frequency"
+              />
+              <AppInput
+                label="Bandwidth"
+                value={
+                  isFreqAlt
+                    ? SPEED_OF_LIGHT / (freqTarget - freqBandwidth / 2) -
+                      SPEED_OF_LIGHT / (freqTarget + freqBandwidth / 2)
+                    : freqBandwidth
+                }
+                onChange={(v) => {
+                  if (isFreqAlt) {
+                    const L = SPEED_OF_LIGHT / freqTarget;
+                    const L1 = L - v / 2;
+                    const L2 = L + v / 2;
+                    if (L1 > 0) {
+                      setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
+                    }
+                  } else {
+                    setFreqBandwidth(v);
+                  }
+                }}
+                unit={isFreqAlt ? 'µm' : 'THz'}
+                onUnitChange={() => setIsFreqAlt(!isFreqAlt)}
+                isAltUnit={isFreqAlt}
+                min={0.01}
+                max={2.0}
+                altMin={0.1}
+                altMax={400}
+                step={0.01}
+                altStep={0.1}
+                precision={2}
+                altPrecision={1}
+                helperText="Integration window width"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase">
+                Attenuator Use Case Scenario
+              </label>
+              <select
+                value={useCaseScenario}
+                onChange={(e) => setUseCaseScenario(e.target.value as any)}
+                className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-600 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 rounded-lg p-2 text-xs font-semibold focus:outline-none focus:border-teal"
+              >
+                <option value="tds_pca">THz-TDS with PCA Detector (Polarization Sensitive)</option>
+                <option value="golay_monochrom">Golay Cell with Monochromatic Source</option>
+                <option value="golay_thermal">Golay Cell with Thermal (Depolarized) Source</option>
+              </select>
+            </div>
+          </div>
+
+          {/* SECTION 2: TARGET PARAMETERS (SOLVER) */}
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-center gap-2 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
+              <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+                <Settings2 size={13} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+                Target Settings (Solver Mode)
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AppInput
+                label="Target Attenuation"
+                value={targetMetricValue}
+                onChange={(v) => {
+                  setTargetMetricValue(v);
+                  recalculateFromTarget(v, targetOutputAzimuth);
+                }}
+                unit={isSolverAlt ? '%' : 'dB'}
+                onUnitChange={() => {
+                  if (isSolverAlt) {
+                    const nextDb =
+                      targetMetricValue > 0 ? 10 * Math.log10(targetMetricValue / 100) : -75;
+                    setTargetMetricValue(Number(nextDb.toFixed(2)));
+                    setIsSolverAlt(false);
+                    recalculateFromTarget(nextDb, targetOutputAzimuth);
+                  } else {
+                    const nextPct = Math.pow(10, targetMetricValue / 10) * 100;
+                    setTargetMetricValue(Number(nextPct.toFixed(4)));
+                    setIsSolverAlt(true);
+                    recalculateFromTarget(nextPct, targetOutputAzimuth);
+                  }
+                }}
+                isAltUnit={isSolverAlt}
+                min={isSolverAlt ? 0.0001 : -75}
+                max={isSolverAlt ? 100.0 : 0}
+                step={isSolverAlt ? 0.01 : 0.1}
+                precision={isSolverAlt ? 4 : 2}
+                hideSliderToggle={true}
+                helperText={`Secondary: ${secondaryDisplay}`}
+              />
+              <AppInput
+                label="Exit Azimuth (WGP2)"
+                value={isAzimuthAlt ? targetOutputAzimuth * (Math.PI / 180) : targetOutputAzimuth}
+                onChange={(v: number) => {
+                  const deg = isAzimuthAlt ? v * (180 / Math.PI) : v;
+                  setTargetOutputAzimuth(deg);
+                  recalculateFromTarget(targetMetricValue, deg);
+                }}
+                unit={isAzimuthAlt ? 'rad' : 'deg'}
+                onUnitChange={() => setIsAzimuthAlt(!isAzimuthAlt)}
+                isAltUnit={isAzimuthAlt}
+                min={-90}
+                max={90}
+                altMin={-1.571}
+                altMax={1.571}
+                step={0.5}
+                altStep={0.01}
+                precision={1}
+                altPrecision={3}
+                helperText="Desired exit beam polarization axis"
+              />
+            </div>
+          </div>
+
+          {/* SECTION 3: MANUAL CONTROLS (DIRECT MODE) */}
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-center gap-2 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
+              <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
+                <Settings2 size={13} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
+                Manual Rotator Angles
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AppInput
+                label="WGP1 Angle (α₁)"
+                value={isManualAlt ? wrapRad(alpha1 * (Math.PI / 180)) : wrapAngle(alpha1)}
+                onChange={(v) => {
+                  const deg = isManualAlt ? v * (180 / Math.PI) : v;
+                  const wrapped = wrapAngle(deg);
+                  setAlpha1(wrapped);
+                  recalculateFromManual(wrapped, alpha2);
+                }}
+                unit={isManualAlt ? 'rad' : 'deg'}
+                onUnitChange={() => setIsManualAlt(!isManualAlt)}
+                isAltUnit={isManualAlt}
+                min={0}
+                max={180}
+                step={0.5}
+                precision={1}
+                hideSliderToggle={true}
+                helperText="Attenuation control polarizer"
+              />
+              <AppInput
+                label="WGP2 Angle (α₂)"
+                value={isManualAlt ? wrapRad(alpha2 * (Math.PI / 180)) : wrapAngle(alpha2)}
+                onChange={(v) => {
+                  const deg = isManualAlt ? v * (180 / Math.PI) : v;
+                  const wrapped = wrapAngle(deg);
+                  setAlpha2(wrapped);
+                  recalculateFromManual(alpha1, wrapped);
+                }}
+                unit={isManualAlt ? 'rad' : 'deg'}
+                onUnitChange={() => setIsManualAlt(!isManualAlt)}
+                isAltUnit={isManualAlt}
+                min={0}
+                max={180}
+                step={0.5}
+                precision={1}
+                hideSliderToggle={true}
+                helperText="Exit polarization polarizer"
+              />
+            </div>
+          </div>
+
+          {/* SECTION 4: ADVANCED SETUP */}
+          <div className="flex flex-col border border-dusty-700 dark:border-midnight-700 rounded-lg p-2 bg-dusty-900/20 dark:bg-midnight-900/20">
+            <button
+              onClick={() => setShowAdvanced(!showAdvanced)}
+              className="flex justify-between items-center w-full px-2 py-1.5 text-xs font-bold text-dusty-300 hover:text-white uppercase transition-colors"
+            >
+              <span>Advanced Setup</span>
+              {showAdvanced ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+
+            {showAdvanced && (
+              <div className="flex flex-col gap-4 px-2 py-3 mt-2 border-t border-dusty-700 dark:border-midnight-700 text-xs animate-in fade-in duration-300">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-dusty-400 uppercase">
+                    PCA Antenna Configuration
+                  </label>
+                  <select
+                    value={pcaConfigMode}
+                    onChange={(e) => setPcaConfigMode(e.target.value as any)}
+                    className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-600 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 rounded-lg p-1.5 text-xs font-semibold focus:outline-none"
+                  >
+                    <option value="horizontal">Co-polarized Horizontal (0°)</option>
+                    <option value="vertical">Co-polarized Vertical (90°)</option>
+                    <option value="custom">Custom (Independent Rotations)</option>
+                  </select>
+                </div>
+
+                {pcaConfigMode === 'custom' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-dusty-900/40 rounded-lg">
+                    <AppInput
+                      label="Emitter Axis"
+                      value={customEmitterAngle}
+                      onChange={(v) => {
+                        setCustomEmitterAngle(v);
+                        recalculateFromTarget(targetMetricValue, targetOutputAzimuth);
+                      }}
+                      unit="deg"
+                      min={-180}
+                      max={180}
+                      step={1}
+                      precision={1}
+                    />
+                    <AppInput
+                      label="PCA Detector Axis"
+                      value={customDetectorAngle}
+                      onChange={(v) => {
+                        setCustomDetectorAngle(v);
+                        recalculateFromTarget(targetMetricValue, targetOutputAzimuth);
+                      }}
+                      unit="deg"
+                      min={-180}
+                      max={180}
+                      step={1}
+                      precision={1}
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                  <AppInput
+                    label="Angle Tolerance"
+                    value={angleTolerance}
+                    onChange={setAngleTolerance}
+                    unit="deg"
+                    min={0.0}
+                    max={2.0}
+                    step={0.05}
+                    precision={2}
+                  />
+                  <AppInput
+                    label="Source Fluctuations"
+                    value={intensityNoise}
+                    onChange={setIntensityNoise}
+                    unit="%"
+                    min={0.0}
+                    max={10.0}
+                    step={0.1}
+                    precision={1}
+                  />
+                </div>
+
+                {/* Hidden / Internal Toggle to switch UI versions */}
+                <div className="flex justify-between items-center mt-3 pt-3 border-t border-dusty-700/50">
+                  <span className="text-[10px] text-dusty-500 uppercase">Legacy Interface (v1)</span>
+                  <button
+                    onClick={() => setActiveInterfaceMode('v1')}
+                    className="px-3 py-1 bg-dusty-700 hover:bg-dusty-600 text-[10px] font-bold text-teal rounded-lg transition-colors border border-dusty-600/50 uppercase"
+                  >
+                    Switch to Legacy Mode
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Fallback to legacy v1 interface
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm flex flex-col h-full overflow-hidden transition-colors duration-300">
+      <div className="flex justify-between items-center px-4 py-2 border-b border-dusty-700 bg-dusty-900/10">
+        <span className="text-[10px] text-teal font-bold uppercase tracking-wider">Legacy Interface Mode</span>
+        <button
+          onClick={() => setActiveInterfaceMode('v2')}
+          className="px-2.5 py-1 bg-teal hover:bg-teal-600 text-white text-[9px] font-bold rounded transition-colors uppercase"
+        >
+          Activate v2 UI
+        </button>
+      </div>
+
       <div className="flex-1 overflow-y-auto px-3.5 py-3 sm:px-5 sm:py-4 flex flex-col gap-4 sm:gap-6">
         {/* BLOCK 1: HARDWARE SETTINGS & BANDWIDTH */}
         <div className="flex flex-col gap-3 sm:gap-4">
@@ -192,8 +531,6 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               }
               onChange={(v) => {
                 if (isFreqAlt) {
-                  // If user input is wavelength width dL, convert back to dF.
-                  // dF = c/L1 - c/L2 = c/(L-dL/2) - c/(L+dL/2)
                   const L = SPEED_OF_LIGHT / freqTarget;
                   const L1 = L - v / 2;
                   const L2 = L + v / 2;
@@ -724,13 +1061,11 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               unit={isSolverAlt ? '%' : 'dB'}
               onUnitChange={() => {
                 if (isSolverAlt) {
-                  // From % to dB
                   const nextDb =
                     targetMetricValue > 0 ? 10 * Math.log10(targetMetricValue / 100) : -75;
                   setTargetMetricValue(Number(nextDb.toFixed(2)));
                   setIsSolverAlt(false);
                 } else {
-                  // From dB to %
                   const nextPct = Math.pow(10, targetMetricValue / 10) * 100;
                   setTargetMetricValue(Number(nextPct.toFixed(4)));
                   setIsSolverAlt(true);
