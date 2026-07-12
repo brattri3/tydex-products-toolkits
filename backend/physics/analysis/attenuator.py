@@ -182,6 +182,21 @@ class MuellerAttenuatorModel:
         m22 = np.sqrt(self.Tp * self.Ts)
         return np.array([[m00, m01, 0, 0], [m01, m00, 0, 0], [0, 0, m22, 0], [0, 0, 0, m22]])
 
+    def _ideal_polarizer_matrix(self):
+        """Ideal wire-grid polarizer: Tp=1, Ts=0 (no Blanco losses).
+        Used to model the TDS detector (photoconductive antenna) which
+        projects E-field onto its axis without absorptive losses.
+        """
+        return np.array([[0.5, 0.5, 0, 0], [0.5, 0.5, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]])
+
+    def ideal_rotated_polarizer(self, theta_deg):
+        """Rotated ideal polarizer (Tp=1, Ts=0) — for the detector axis."""
+        physical_theta = theta_deg - self.angle_offset
+        R_inv = self.rotation_matrix(-physical_theta)
+        R = self.rotation_matrix(physical_theta)
+        M = self._ideal_polarizer_matrix()
+        return R_inv @ M @ R
+
     def rotation_matrix(self, theta_deg):
         th = np.deg2rad(theta_deg * 2)
         c_th, s_th = np.cos(th), np.sin(th)
@@ -208,7 +223,10 @@ class MuellerAttenuatorModel:
     def forward_advanced(self, S_in, alpha1, alpha2, detector_type, target_azimuth):
         S_out = self.forward(S_in, alpha1, alpha2)
         if detector_type == "sensitive":
-            M_det = self.rotated_polarizer(target_azimuth)
+            # The TDS detector (photoconductive antenna) is modeled as an
+            # ideal polarizer (Tp=1, Ts=0): it projects E-field onto its axis
+            # without wire-grid Blanco absorption losses.
+            M_det = self.ideal_rotated_polarizer(target_azimuth)
             S_det = M_det @ S_out
             return S_det
         return S_out
