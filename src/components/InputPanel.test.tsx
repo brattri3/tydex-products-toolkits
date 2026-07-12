@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { InputPanel } from './InputPanel';
 import { AppState } from '../types';
+import '@testing-library/jest-dom';
 
 // Mock react-i18next
 vi.mock('react-i18next', () => ({
@@ -66,7 +67,7 @@ describe('InputPanel', () => {
     const onCalculate = vi.fn();
     const onRecalculate = vi.fn();
 
-    render(
+    const { container } = render(
       <InputPanel
         state={{ ...defaultState, ...props }}
         onChange={onChange}
@@ -75,7 +76,7 @@ describe('InputPanel', () => {
       />
     );
 
-    return { onChange, onCalculate, onRecalculate };
+    return { onChange, onCalculate, onRecalculate, container };
   };
 
   it('renders input sections correctly', () => {
@@ -93,8 +94,8 @@ describe('InputPanel', () => {
   });
 
   it('calls onChange when values are updated', () => {
-    const { onChange } = setup();
-    const inputs = screen.getAllByRole('spinbutton'); // get input type="number"
+    const { onChange, container } = setup();
+    const inputs = container.querySelectorAll('input');
     expect(inputs.length).toBeGreaterThan(0);
     fireEvent.change(inputs[0], { target: { value: '10' } });
 

@@ -187,13 +187,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 <Settings2 size={13} />
               </div>
               <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-                Spectral Band & Scenario
+                {t('att_spectral_band_scenario') || 'Spectral Band & Scenario'}
               </h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <AppInput
-                label="Central Freq."
+                label={t('att_cent_freq') || 'Central Freq.'}
                 value={isFreqAlt ? SPEED_OF_LIGHT / freqTarget : freqTarget}
                 onChange={(v) => setFreqTarget(isFreqAlt ? SPEED_OF_LIGHT / v : v)}
                 unit={isFreqAlt ? 'µm' : 'THz'}
@@ -207,10 +207,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 altStep={10}
                 precision={2}
                 altPrecision={1}
-                helperText="Operating central frequency"
+                helperText={t('att_cent_freq_help') || 'Operating central frequency'}
               />
               <AppInput
-                label="Bandwidth"
+                label={t('att_bandwidth') || 'Bandwidth'}
                 value={
                   isFreqAlt
                     ? SPEED_OF_LIGHT / (freqTarget - freqBandwidth / 2) -
@@ -223,7 +223,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     const L1 = L - v / 2;
                     const L2 = L + v / 2;
                     if (L1 > 0) {
-                      setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
+                       setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
                     }
                   } else {
                     setFreqBandwidth(v);
@@ -240,22 +240,22 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 altStep={0.1}
                 precision={2}
                 altPrecision={1}
-                helperText="Integration window width"
+                helperText={t('att_bandwidth_help') || 'Integration window width'}
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase">
-                Attenuator Use Case Scenario
+                {t('att_use_case_scenario') || 'Attenuator Use Case Scenario'}
               </label>
               <select
                 value={useCaseScenario}
                 onChange={(e) => setUseCaseScenario(e.target.value as any)}
                 className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-600 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 rounded-lg p-2 text-xs font-semibold focus:outline-none focus:border-teal"
               >
-                <option value="tds_pca">THz-TDS with PCA Detector (Polarization Sensitive)</option>
-                <option value="golay_monochrom">Golay Cell with Monochromatic Source</option>
-                <option value="golay_thermal">Golay Cell with Thermal (Depolarized) Source</option>
+                <option value="tds_pca">{t('att_scenario_tds_pca') || 'THz-TDS with PCA Detector (Polarization Sensitive)'}</option>
+                <option value="golay_monochrom">{t('att_scenario_golay_monochrom') || 'Golay Cell with Monochromatic Source'}</option>
+                <option value="golay_thermal">{t('att_scenario_golay_thermal') || 'Golay Cell with Thermal (Depolarized) Source'}</option>
               </select>
             </div>
           </div>
@@ -267,13 +267,13 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 <Settings2 size={13} />
               </div>
               <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-                Target Settings (Solver Mode)
+                {t('att_solver_options') || 'Target Settings (Solver Mode)'}
               </h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <AppInput
-                label="Target Attenuation"
+                label={t('att_goal_atten') || 'Target Attenuation'}
                 value={targetMetricValue}
                 onChange={(v) => {
                   setTargetMetricValue(v);
@@ -303,7 +303,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 helperText={`Secondary: ${secondaryDisplay}`}
               />
               <AppInput
-                label="Exit Azimuth (WGP2)"
+                label={t('att_exit_azimuth_wgp2') || 'Exit Azimuth (WGP2)'}
                 value={isAzimuthAlt ? targetOutputAzimuth * (Math.PI / 180) : targetOutputAzimuth}
                 onChange={(v: number) => {
                   const deg = isAzimuthAlt ? v * (180 / Math.PI) : v;
@@ -321,25 +321,23 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 altStep={0.01}
                 precision={1}
                 altPrecision={3}
-                helperText="Desired exit beam polarization axis"
+                helperText={t('att_target_azimuth_help') || 'Desired exit beam polarization axis'}
               />
             </div>
-          </div>
-
-          {/* SECTION 3: MANUAL CONTROLS (DIRECT MODE) */}
+          </div>          {/* SECTION 3: MANUAL CONTROLS (DIRECT MODE) */}
           <div className="flex flex-col gap-3.5">
             <div className="flex items-center gap-2 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
               <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
                 <Settings2 size={13} />
               </div>
               <h3 className="text-xs sm:text-sm font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-wider">
-                Manual Rotator Angles
+                {t('att_manual_controls') || 'Manual Rotator Angles'}
               </h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <AppInput
-                label="WGP1 Angle (α₁)"
+                label={t('att_rotator_1') || 'WGP1 Angle (α₁)'}
                 value={isManualAlt ? wrapRad(alpha1 * (Math.PI / 180)) : wrapAngle(alpha1)}
                 onChange={(v) => {
                   const deg = isManualAlt ? v * (180 / Math.PI) : v;
@@ -355,10 +353,10 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 step={0.5}
                 precision={1}
                 hideSliderToggle={true}
-                helperText="Attenuation control polarizer"
+                helperText={t('att_rotator_1_help') || 'Attenuation control polarizer'}
               />
               <AppInput
-                label="WGP2 Angle (α₂)"
+                label={t('att_rotator_2') || 'WGP2 Angle (α₂)'}
                 value={isManualAlt ? wrapRad(alpha2 * (Math.PI / 180)) : wrapAngle(alpha2)}
                 onChange={(v) => {
                   const deg = isManualAlt ? v * (180 / Math.PI) : v;
@@ -374,7 +372,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 step={0.5}
                 precision={1}
                 hideSliderToggle={true}
-                helperText="Exit polarization polarizer"
+                helperText={t('att_rotator_2_help') || 'Exit polarization polarizer'}
               />
             </div>
           </div>
@@ -385,7 +383,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               onClick={() => setShowAdvanced(!showAdvanced)}
               className="flex justify-between items-center w-full px-2 py-1.5 text-xs font-bold text-dusty-300 hover:text-white uppercase transition-colors"
             >
-              <span>Advanced Setup</span>
+              <span>{t('att_advanced_setup') || 'Advanced Setup'}</span>
               {showAdvanced ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
 
@@ -393,23 +391,23 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               <div className="flex flex-col gap-4 px-2 py-3 mt-2 border-t border-dusty-700 dark:border-midnight-700 text-xs animate-in fade-in duration-300">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-bold text-dusty-400 uppercase">
-                    PCA Antenna Configuration
+                    {t('att_pca_antenna_config') || 'PCA Antenna Configuration'}
                   </label>
                   <select
                     value={pcaConfigMode}
                     onChange={(e) => setPcaConfigMode(e.target.value as any)}
                     className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-600 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 rounded-lg p-1.5 text-xs font-semibold focus:outline-none"
                   >
-                    <option value="horizontal">Co-polarized Horizontal (0°)</option>
-                    <option value="vertical">Co-polarized Vertical (90°)</option>
-                    <option value="custom">Custom (Independent Rotations)</option>
+                    <option value="horizontal">{t('att_pca_horiz') || 'Co-polarized Horizontal (0°)'}</option>
+                    <option value="vertical">{t('att_pca_vert') || 'Co-polarized Vertical (90°)'}</option>
+                    <option value="custom">{t('att_pca_custom') || 'Custom (Independent Rotations)'}</option>
                   </select>
                 </div>
 
                 {pcaConfigMode === 'custom' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-dusty-900/40 rounded-lg">
                     <AppInput
-                      label="Emitter Axis"
+                      label={t('att_emitter_axis') || 'Emitter Axis'}
                       value={customEmitterAngle}
                       onChange={(v) => {
                         setCustomEmitterAngle(v);
@@ -422,7 +420,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                       precision={1}
                     />
                     <AppInput
-                      label="PCA Detector Axis"
+                      label={t('att_pca_detector_axis') || 'PCA Detector Axis'}
                       value={customDetectorAngle}
                       onChange={(v) => {
                         setCustomDetectorAngle(v);
@@ -439,7 +437,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
                   <AppInput
-                    label="Angle Tolerance"
+                    label={t('att_rotator_tol') || 'Angle Tolerance'}
                     value={angleTolerance}
                     onChange={setAngleTolerance}
                     unit="deg"
@@ -449,7 +447,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     precision={2}
                   />
                   <AppInput
-                    label="Source Fluctuations"
+                    label={t('att_source_fluct') || 'Source Fluctuations'}
                     value={intensityNoise}
                     onChange={setIntensityNoise}
                     unit="%"
@@ -462,12 +460,12 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
                 {/* Hidden / Internal Toggle to switch UI versions */}
                 <div className="flex justify-between items-center mt-3 pt-3 border-t border-dusty-700/50">
-                  <span className="text-[10px] text-dusty-500 uppercase">Legacy Interface (v1)</span>
+                  <span className="text-[10px] text-dusty-500 uppercase">{t('att_legacy_interface') || 'Legacy Interface (v1)'}</span>
                   <button
                     onClick={() => setActiveInterfaceMode('v1')}
                     className="px-3 py-1 bg-dusty-700 hover:bg-dusty-600 text-[10px] font-bold text-teal rounded-lg transition-colors border border-dusty-600/50 uppercase"
                   >
-                    Switch to Legacy Mode
+                    {t('att_switch_to_legacy') || 'Switch to Legacy Mode'}
                   </button>
                 </div>
               </div>
@@ -482,12 +480,12 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm flex flex-col h-full overflow-hidden transition-colors duration-300">
       <div className="flex justify-between items-center px-4 py-2 border-b border-dusty-700 bg-dusty-900/10">
-        <span className="text-[10px] text-teal font-bold uppercase tracking-wider">Legacy Interface Mode</span>
+        <span className="text-[10px] text-teal font-bold uppercase tracking-wider">{t('att_legacy_interface_mode') || 'Legacy Interface Mode'}</span>
         <button
           onClick={() => setActiveInterfaceMode('v2')}
           className="px-2.5 py-1 bg-teal hover:bg-teal-600 text-white text-[9px] font-bold rounded transition-colors uppercase"
         >
-          Activate v2 UI
+          {t('att_activate_v2_ui') || 'Activate v2 UI'}
         </button>
       </div>
 

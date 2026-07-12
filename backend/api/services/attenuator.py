@@ -64,8 +64,14 @@ class AttenuatorService:
         reference_mode: str,
         detector_type: str,
         target_azimuth: float,
+        freq_THz: float = 1.0,
+        use_case_scenario: str = None,
+        angle_offset: float = 0.0,
     ):
-        model = MuellerAttenuatorModel(Tp=tp, Ts=ts)
+        if use_case_scenario in ["golay_monochrom", "golay_thermal"]:
+            detector_type = "insensitive"
+
+        model = MuellerAttenuatorModel(Tp=tp, Ts=ts, angle_offset=angle_offset)
         S_in = np.array(s_in)
 
         a1, a2, goal_intensity = model.inverse_advanced(
@@ -95,8 +101,14 @@ class AttenuatorService:
         alpha2: float,
         detector_type: str,
         target_azimuth: float,
+        freq_THz: float = 1.0,
+        use_case_scenario: str = None,
+        angle_offset: float = 0.0,
     ):
-        model = MuellerAttenuatorModel(Tp=tp, Ts=ts)
+        if use_case_scenario in ["golay_monochrom", "golay_thermal"]:
+            detector_type = "insensitive"
+
+        model = MuellerAttenuatorModel(Tp=tp, Ts=ts, angle_offset=angle_offset)
         S_in = np.array(s_in)
 
         S_final = model.forward_advanced(S_in, alpha1, alpha2, detector_type, target_azimuth)

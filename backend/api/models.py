@@ -152,6 +152,9 @@ class AttenuatorApplyRequest(BaseModel):
     reference_mode: str = Field(default="input")  # input or parallel
     detector_type: str = Field(default="sensitive")  # sensitive or insensitive
     target_azimuth: float = Field(default=0.0)
+    freq_THz: Optional[float] = Field(default=1.0)
+    use_case_scenario: Optional[str] = Field(default=None)
+    angle_offset: Optional[float] = Field(default=0.0)
 
 
 class AttenuatorApplyResponse(BaseModel):
@@ -170,6 +173,9 @@ class AttenuatorDirectRequest(BaseModel):
     alpha2: float
     detector_type: str = Field(default="sensitive")
     target_azimuth: float = Field(default=0.0)
+    freq_THz: Optional[float] = Field(default=1.0)
+    use_case_scenario: Optional[str] = Field(default=None)
+    angle_offset: Optional[float] = Field(default=0.0)
 
 
 class ReachabilityRequest(BaseModel):

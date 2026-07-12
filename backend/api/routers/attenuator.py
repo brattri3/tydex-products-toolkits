@@ -47,6 +47,9 @@ async def apply_attenuator(
             reference_mode=req.reference_mode,
             detector_type=req.detector_type,
             target_azimuth=req.target_azimuth,
+            freq_THz=req.freq_THz,
+            use_case_scenario=req.use_case_scenario,
+            angle_offset=req.angle_offset,
         )
         return AttenuatorApplyResponse(**result)
     except ValueError as ve:
@@ -69,6 +72,9 @@ async def direct_attenuator(
             alpha2=req.alpha2,
             detector_type=req.detector_type,
             target_azimuth=req.target_azimuth,
+            freq_THz=req.freq_THz,
+            use_case_scenario=req.use_case_scenario,
+            angle_offset=req.angle_offset,
         )
         return AttenuatorApplyResponse(**result)
     except ValueError as ve:

@@ -287,6 +287,9 @@ export default function Attenuator() {
           reference_mode: activeInterfaceMode === 'v2' ? 'input' : referenceMode,
           detector_type: detType,
           target_azimuth: detAz,
+          freq_THz: freqTarget,
+          use_case_scenario: activeInterfaceMode === 'v2' ? useCaseScenario : null,
+          angle_offset: calibratedDs.alpha0,
         },
       });
       setApplyResult(data);
@@ -318,6 +321,9 @@ export default function Attenuator() {
           alpha2: alpha2,
           detector_type: detType,
           target_azimuth: detAz,
+          freq_THz: freqTarget,
+          use_case_scenario: activeInterfaceMode === 'v2' ? useCaseScenario : null,
+          angle_offset: calibratedDs.alpha0,
         },
       });
       setApplyResult(data);
@@ -347,6 +353,9 @@ export default function Attenuator() {
           reference_mode: 'input',
           detector_type: 'sensitive',
           target_azimuth: effectiveDetectorAngle,
+          freq_THz: freqTarget,
+          use_case_scenario: activeInterfaceMode === 'v2' ? useCaseScenario : null,
+          angle_offset: calibratedDs.alpha0,
         },
       });
       setApplyResult(data);
@@ -355,7 +364,7 @@ export default function Attenuator() {
     } catch (err: any) {
       setError(err.message);
     }
-  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle]);
+  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle, freqTarget, useCaseScenario, activeInterfaceMode]);
 
   const recalculateFromManual = useCallback(async (a1: number, a2: number) => {
     if (!calibratedDs) return;
@@ -375,6 +384,9 @@ export default function Attenuator() {
           alpha2: a2,
           detector_type: 'sensitive',
           target_azimuth: effectiveDetectorAngle,
+          freq_THz: freqTarget,
+          use_case_scenario: activeInterfaceMode === 'v2' ? useCaseScenario : null,
+          angle_offset: calibratedDs.alpha0,
         },
       });
       setApplyResult(data);
@@ -390,7 +402,7 @@ export default function Attenuator() {
     } catch (err: any) {
       setError(err.message);
     }
-  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle]);
+  }, [calibratedDs, isSolverAlt, dashboardMetrics, effectiveEmitterAngle, effectiveDetectorAngle, freqTarget, useCaseScenario, activeInterfaceMode]);
 
 
   const angularChartData = useMemo(() => {
@@ -1094,37 +1106,37 @@ export default function Attenuator() {
                     <div className="pb-2 border-b border-teal/10">
                       <h3 className="text-[10px] font-bold text-teal uppercase tracking-widest flex items-center gap-2">
                         <Activity className="w-3 h-3" />
-                        Calibrated Status (f = {freqTarget.toFixed(2)} THz)
+                        {t('att_calibrated_status', { freq: freqTarget.toFixed(2) }) || `Calibrated Status (f = ${freqTarget.toFixed(2)} THz)`}
                       </h3>
                     </div>
 
                     <div className="space-y-4">
                       <div className="flex justify-between items-center py-1.5 border-b border-dusty-700/35">
-                        <span className="text-[11px] text-dusty-400 uppercase">Max Trans. (Tp)</span>
+                        <span className="text-[11px] text-dusty-400 uppercase">{t('att_max_trans_tp') || 'Max Trans. (Tp)'}</span>
                         <span className="text-sm font-mono font-bold text-teal">{(dashboardMetrics.tp * 100).toFixed(2)}%</span>
                       </div>
                       <div className="flex justify-between items-center py-1.5 border-b border-dusty-700/35">
-                        <span className="text-[11px] text-dusty-400 uppercase">Min Trans. (Ts)</span>
+                        <span className="text-[11px] text-dusty-400 uppercase">{t('att_min_trans_ts') || 'Min Trans. (Ts)'}</span>
                         <span className="text-sm font-mono font-bold text-rose-400">{(dashboardMetrics.ts * 100).toExponential(2)}%</span>
                       </div>
                       <div className="flex justify-between items-center py-1.5 border-b border-dusty-700/35">
-                        <span className="text-[11px] text-dusty-400 uppercase">Angular Offset (α₀)</span>
+                        <span className="text-[11px] text-dusty-400 uppercase">{t('att_angular_offset') || 'Angular Offset (α₀)'}</span>
                         <span className="text-sm font-mono font-bold text-amber-400">{calibratedDs.alpha0.toFixed(2)}°</span>
                       </div>
                       <div className="flex justify-between items-center py-1.5">
-                        <span className="text-[11px] text-dusty-400 uppercase">Extinction Ratio</span>
+                        <span className="text-[11px] text-dusty-400 uppercase">{t('att_extinction') || 'Extinction Ratio'}</span>
                         <span className="text-sm font-mono font-bold text-white">{dashboardMetrics.er.toExponential(1)}</span>
                       </div>
                     </div>
 
                     <div className="mt-auto pt-4 border-t border-teal/10">
                       <div className="flex flex-col gap-1 bg-teal/5 p-3 rounded-lg border border-teal/15">
-                        <span className="text-[9px] text-teal/70 uppercase">Calculated Output Attenuation</span>
+                        <span className="text-[9px] text-teal/70 uppercase">{t('att_calculated_output_attenuation') || 'Calculated Output Attenuation'}</span>
                         <span className="text-2xl font-mono font-bold text-teal">
                           {liveUncertainty ? liveUncertainty.dbValue.toFixed(2) : '-0.0'} dB
                         </span>
                         <span className="text-[9px] text-teal/50">
-                          Transmission: {((applyResult?.actual_intensity ?? 0) * 100).toFixed(3)}%
+                          {t('att_transmission_label') || 'Transmission'}: {((applyResult?.actual_intensity ?? 0) * 100).toFixed(3)}%
                         </span>
                       </div>
                     </div>
@@ -1135,10 +1147,10 @@ export default function Attenuator() {
                 <div className="xl:col-span-2 bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[300px]">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">
-                      Spectral Transmission / Transfer Function (0.2–3.0 THz)
+                      {t('att_spectral_transmission') || 'Spectral Transmission / Transfer Function (0.2–3.0 THz)'}
                     </h3>
                     <span className="text-[9px] font-mono px-2 py-0.5 bg-teal/10 text-teal rounded border border-teal/20">
-                      Integration Band: { (freqTarget - freqBandwidth/2).toFixed(2) } – { (freqTarget + freqBandwidth/2).toFixed(2) } THz
+                      {t('att_integration_band') || 'Integration Band'}: { (freqTarget - freqBandwidth/2).toFixed(2) } – { (freqTarget + freqBandwidth/2).toFixed(2) } THz
                     </span>
                   </div>
                   <div className="relative w-full h-[220px] text-xs">
@@ -1189,10 +1201,10 @@ export default function Attenuator() {
               <div className="bg-dusty-800 dark:bg-midnight-800 p-6 rounded-xl border border-dusty-700 dark:border-midnight-600 shadow-sm flex flex-col min-h-[380px]">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-sm font-bold text-dusty-100 dark:text-midnight-100">
-                    Integrated Transmission vs WGP1 Angle
+                    {t('att_integrated_transmission_vs_angle') || 'Integrated Transmission vs WGP1 Angle'}
                   </h3>
                   <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded border border-amber-500/20">
-                    Current Point: WGP1 = {alpha1.toFixed(1)}° | Trans = {currentTransVal.toFixed(3)}%
+                    {t('att_current_point', { angle: alpha1.toFixed(1), trans: currentTransVal.toFixed(3) }) || `Current Point: WGP1 = ${alpha1.toFixed(1)}° | Trans = ${currentTransVal.toFixed(3)}%`}
                   </span>
                 </div>
                 <div className="relative w-full h-[280px] text-xs">
