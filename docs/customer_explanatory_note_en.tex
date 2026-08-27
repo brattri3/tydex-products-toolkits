@@ -1,0 +1,61 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Customer Explanatory Note: Operating and Alignment Guidelines for Tydex Achromatic Waveplates}
+\author{Tydex Technical Support Department}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+This explanatory note has been prepared in response to technical inquiries regarding the design, alignment, and operational principles of Tydex multi-plate achromatic waveplates for the terahertz range. The devices are supplied as precision-assembled stacks of three anisotropic single-crystal $\alpha$-quartz plates of varying thicknesses, mounted within a single housing.
+
+\section{Plate Design and Reference Marking}
+\subsection{Assembly Reference Base and Axis Orientation}
+To ensure high mounting precision and eliminate errors during installation, Tydex waveplates feature specific geometric markings:
+\begin{itemize}
+    \item \textbf{The base plate (the first layer along the beam path)} has a square shape, with its bottom edge acting as the horizontal reference base of the assembly.
+    \item On its right vertical edge, two asymmetric chamfers are cut: a \textbf{large chamfer at the top-right} and a \textbf{small chamfer at the bottom-right}.
+    \item The crystallographic fast axis (Z) of the quartz crystal is oriented parallel to this right vertical edge (vertically, which corresponds to $90^\circ$ relative to the bottom reference base).
+    \item The subsequent plates are cut at calculated angles and stacked. The resulting \textbf{Effective Optical Axis (EOA)} of the entire assembly is oriented at approximately \textbf{$45^\circ$} relative to the horizontal base.
+\end{itemize}
+
+\subsection{Beam Propagation Asymmetry}
+The achromatic stack is asymmetric in terms of plate thicknesses ($d_1 \neq d_2 \neq d_3$). Consequently, the $+Z$ propagation direction (light entering from the side of the base plate with chamfers) and the $-Z$ propagation direction (light entering from the opposite side) are physically non-equivalent. The device is calibrated and guarantees its achromatic specifications only when the beam propagates in the $+Z$ direction. The reference chamfers allow the user to unambiguously identify the front face of the device during optical alignment.
+
+\section{Answers to Technical Inquiries}
+
+\subsection{Question 1: Is horizontal or vertical polarization of the incident beam mandatory?}
+\textbf{Answer:} Physically, the polarization direction of the incident beam can be arbitrary. However, for standard mounting without the need for additional angular alignment of the housing, the incident light must be polarized either horizontally ($0^\circ$) or vertically ($90^\circ$) relative to the reference base (the bottom flat edge of the mount).
+
+This requirement exists because, to convert linearly polarized light into circularly polarized light (using an AQWP), the angle between the polarization plane of the incident wave and the Effective Optical Axis (EOA) of the waveplate must be exactly $45^\circ$. Since the EOA of the Tydex assembly is designed to lie at approximately $45^\circ$ relative to the horizontal reference base, a horizontally or vertically polarized incident beam automatically satisfies this $45^\circ$ mutual angle condition.
+
+If the incident light is linearly polarized at an arbitrary angle $\alpha$, the user must rotate the entire housing of the waveplate by the angle $\alpha$ relative to the horizontal plane to maintain the $45^\circ$ offset between the incident polarization direction and the EOA.
+
+\subsection{Question 2: What is the effect when the waveplate is rotated to $30^\circ$?}
+When the effective optical axis (EOA) of an AQWP is rotated to $30^\circ$ relative to the polarization plane of the incident linear beam (instead of the optimal $45^\circ$), the output beam becomes elliptically polarized with the following parameters:
+\begin{itemize}
+    \item \textbf{For horizontally-polarized incident light ($0^\circ$):}
+    The output Stokes vector is given by $\mathbf{S}_{\text{out}} = (1.0;\ 0.25;\ 0.433;\ 0.866)^T$. The degree of circular polarization is $S_3 = 0.866$ (right-handed rotation), the azimuth of the polarization ellipse rotates to $\psi = 30^\circ$, the ellipticity angle is $\chi = 30^\circ$, and the axial ratio of the ellipse is $b/a = \tan(30^\circ) \approx 0.577$.
+    \item \textbf{For vertically-polarized incident light ($90^\circ$):}
+    The output Stokes vector is given by $\mathbf{S}_{\text{out}} = (1.0;\ 0.25;\ 0.433;\ -0.866)^T$. The wave becomes left-hand elliptically polarized ($S_3 = -0.866$) with the same axial ratio of $0.577$ and azimuth of $30^\circ$.
+\end{itemize}
+
+For achromatic half-wave plates (AHWP), a rotation to $30^\circ$ results in a pure rotation of the incident linear polarization plane by $2 \times 30^\circ = 60^\circ$ without inducing any ellipticity ($S_3 = 0$).
+
+\subsection{Question 3: Do achromatic waveplates possess fast and slow axes?}
+Unlike monochromatic waveplates, where the fast and slow axes correspond directly to the physical crystallographic directions of $n_o$ and $n_e$ in the crystal, an achromatic assembly does not possess a single set of physical axes. Instead, we define the \textbf{Effective Optical Axis (EOA)}, which is calculated mathematically from the cumulative Jones matrix of the stack.
+
+Due to the dispersion of the refractive indices of quartz, the EOA of the assembly exhibits minor spectral dispersion (varying by about $\pm 1^\circ - 2^\circ$ across the operating frequency range). In the `tydex-polarization-toolkit` software, the user can plot the exact frequency-dependent behavior of the EOA on the ``Eff. Axis'' chart in the Analysis tab.
+
+\end{document}
