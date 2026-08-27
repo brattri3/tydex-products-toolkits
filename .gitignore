@@ -65,3 +65,12 @@ Thumbs.db
 # Playwright
 playwright-report/
 test-results/
+
+/.worktrees/
+
+# Build & LaTeX artifacts
+*.egg-info/
+*.aux
+*.log
+*.out
+*.toc
