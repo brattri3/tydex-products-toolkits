@@ -23,3 +23,17 @@ Task:
 2. Issue an unambiguous binary verdict: CLEAN or INTEGRITY VIOLATION / CHEATING DETECTED.
 3. Write your complete forensic audit report to C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\auditor_1\handoff.md.
 4. Send a completion message back to the orchestrator with your report and verdict.
+
+## 2026-08-27T15:20:25Z
+
+You are auditor_1. Your working directory is C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\auditor_1.
+
+Read ORIGINAL_REQUEST.md at C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md.
+
+Task:
+Perform Forensic Integrity Audit on all deliverables across coordination/:
+1. Check for integrity violations: hardcoded cheats, dummy/facade implementations, fabricated verification outputs or fake logs.
+2. Verify that coordination/audit_logs/* are authentic command outputs from real test runs.
+3. Verify that coordination/restructuring_proposal.md, coordination/legacy_archive_candidates.md, coordination/roles/*.md, and coordination/HANDOFFS.md represent genuine architectural analysis and deliverables.
+4. Record forensic audit findings, evidence, and binary verdict (CLEAN or INTEGRITY VIOLATION) in .agents/auditor_1/handoff.md and send a completion message.
+

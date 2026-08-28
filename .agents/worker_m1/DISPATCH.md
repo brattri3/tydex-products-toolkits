@@ -1,57 +1,85 @@
-# Dispatch for worker_m1: Milestone 1 - Core Dashboard & Engine Implementation
+# DISPATCH
 
-## Target Directory
-`C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard`
+You are worker_m1 (Archetype: teamwork_preview_worker).
+Your working directory is: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\worker_m1
+Project root: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes
 
-## Reference Files
-- Original Request: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md`
-- Project Plan: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\orchestrator_1\PROJECT.md`
-- Explorer 1 Survey: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_1\handoff.md`
-- Explorer 2 Survey: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_2\handoff.md`
-- Explorer 3 Survey: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_3\handoff.md`
+Task: Execute Milestone 1 — Structural File Relocation & Redundant Artifact Cleanup according to:
+- `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md`
+- `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\PROJECT.md`
+- `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\coordination\restructuring_proposal.md`
+- `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\survey_miner_1\handoff.md`
 
-## Files Owned Exclusively by This Worker
-- `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard\__init__.py`
-- `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard\parser.py`
-- `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard\mutator.py`
-- `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard\git_service.py`
-- `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard\components.py`
-- `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard\dashboard.py`
+Detailed instructions:
+1. Create necessary destination directories:
+   - `apps/web`
+   - `apps/desktop`
+   - `core/polarization_engine/analysis`
+   - `core/api/routers`
+   - `core/api/services`
+   - `data/calibrations`
+   - `toolkits/laboratory/opus_macros`
+   - `toolkits/calibration`
+   - `toolkits/utils`
+   - `tests/unit/backend`
+   - `tests/integration`
+   - `tests/benchmarks`
+   - `tests/e2e`
+   - `docs/papers/src`
+   - `docs/papers/compiled`
+   - `docs/user_guide`
+   - `docs/physics`
 
-## Implementation Details
-1. `__init__.py`: Package initialization.
-2. `parser.py`:
-   - `parse_board(path: Path)` -> parses `BOARD.md` table into structured records (`Role`, `Status`, `Date`, `Summary`).
-   - `parse_questions(path: Path)` -> parses `QUESTIONS.md` tables across batches into records (`#`, `Question`, `Owner's answer`, `Type`, `Status`, `Batch`).
-   - `parse_handoffs(path: Path)` -> parses `HANDOFFS.md` blocks into records (`Date`, `From`, `To`, `Title`, `What`, `Context`, `Done when`, `Status`).
-   - `parse_index(path: Path)` -> parses `INDEX.md` summary counts and open/closed sections.
-   - `parse_worktrees(repo_path: Optional[Path] = None)` -> runs `git worktree list --porcelain` and returns structured list of worktrees.
-3. `mutator.py`:
-   - `split_table_row(line)` -> tokenizes cells with escaped pipe `\|` and code span protection.
-   - `mutate_table_cell(file_path, key_col, key_val, target_col, new_val)` -> strictly mutates cell, recalculates aligned column widths (`| {cell.ljust(w)} |`), preserves CRLF/LF and surrounding text.
-   - `mutate_handoff_status(file_path, date, title, new_status)` -> safely replaces `- **Status:** ...` line in the target handoff block.
-   - `append_question(file_path, question, q_type, status)` -> appends question row to the last batch table.
-   - `append_handoff(file_path, from_role, to_role, title, what, context, done_when, status)` -> appends handoff block.
-4. `git_service.py`:
-   - `GitService.get_repo_root(path)` -> `git rev-parse --show-toplevel`.
-   - `GitService.auto_commit_file(file_path, message, trailers)` -> uses `git commit --only <file> -m "<msg>"` with trailers, handles `index.lock` contention, skips no-op when clean.
-   - `GitService.create_worktree(role, repo_root)` -> launches worktree safely.
-5. `components.py`:
-   - Streamlit widget functions for KPI metrics bar, status badges (active/idle/stale, open/taken/done, blocking/non-blocking), role update forms, question resolution expanders, handoff action buttons, worktree viewer/launcher.
-6. `dashboard.py`:
-   - Streamlit application (`st.set_page_config(layout="wide")`).
-   - Coordination path discovery (checking CLI args, env var `COORD_DIR`, `assets/coordination/`, `coordination/`).
-   - 5 Tabs:
-     - Tab 1: Roles Board (`BOARD.md`)
-     - Tab 2: Questions & Decision Queue (`QUESTIONS.md`)
-     - Tab 3: Handoffs (`HANDOFFS.md`)
-     - Tab 4: Git Worktrees (`git worktree list`)
-     - Tab 5: Backlog & Index (`INDEX.md`)
-   - Auto-commit integration on every user action with `st.toast` and `st.rerun()`.
-   - Robust error handling for missing files, empty tables, or non-git directories without crashing.
+2. Execute `git mv` operations:
+   - Frontend:
+     `git mv src/ apps/web/src`
+     `git mv public/ apps/web/public`
+     `git mv index.html apps/web/index.html`
+     `git mv vite.config.ts apps/web/vite.config.ts`
+     `git mv tailwind.config.js apps/web/tailwind.config.js`
+     `git mv postcss.config.js apps/web/postcss.config.js`
+     `git mv tsconfig.json apps/web/tsconfig.json`
+     `git mv tsconfig.node.json apps/web/tsconfig.node.json`
+     `git mv .eslintrc.cjs apps/web/.eslintrc.cjs`
+     `git mv .eslintignore apps/web/.eslintignore` (if present)
+   - Desktop:
+     `git mv scripts/build_app.py apps/desktop/build_app.py`
+   - Core Physics:
+     `git mv backend/physics/* core/polarization_engine/` (including `materials/`, `analysis/`, etc.)
+   - Core API:
+     `git mv backend/api/* core/api/`
+     `git mv backend/main.py core/api/main.py`
+   - Data:
+     `git mv backend/data/calibrations/* data/calibrations/`
+   - Toolkits:
+     `git mv scripts/opus_macros/* toolkits/laboratory/opus_macros/`
+     `git mv scripts/attenuator_calibration.py toolkits/calibration/attenuator_calibration.py`
+     `git mv scripts/tds_attenuator_processing.py toolkits/calibration/tds_attenuator_processing.py`
+     `git mv scripts/find_formulas.py toolkits/utils/find_formulas.py`
+     `git mv scripts/read_pdf.py toolkits/utils/read_pdf.py`
+   - QA / Tests:
+     `git mv backend/tests/test_api_integration.py tests/integration/test_api_integration.py`
+     `git mv backend/tests/* tests/unit/backend/` (all remaining unit tests and conftest.py)
+     `git mv backend/benchmarks/* tests/benchmarks/`
+     `git mv e2e/* tests/e2e/`
+   - Documentation & Papers:
+     `git mv docs/*.tex docs/papers/src/` (7 .tex files: achromatic_polarization_guide_ru.tex, azimuth_singularity_correction.tex, customer_explanatory_note_en.tex, customer_explanatory_note_ru.tex, ellipticity_anomalies_report.tex, ftir_ellipsometry_guide.tex, phonon_resonance.tex)
+     `git mv docs/*.pdf docs/papers/compiled/` (3 .pdf files: achromatic_polarization_guide_ru.pdf, customer_explanatory_note_en.pdf, customer_explanatory_note_ru.pdf)
+     `git mv` user guide markdown files to `docs/user_guide/` (`USER_MANUAL.md`, `ATTENUATOR_STUDIO.md`, `ATTENUATOR_CALIBRATION_GUIDE_RU.md`, `TUTORIALS.md`)
+     `git mv` physics guide markdown files to `docs/physics/` (`PHYSICS_METRICS.md`, `PHYSICS_METRICS_RU.md`, `GUIDE_EXPERIMENT_SETUP.md`, `ftir_ellipsometry_guide.md`, `opus_dde_connection_guide.md`, `opus_macro_guidelines.md`)
+   - Clean up remaining backend root:
+     If `backend/__init__.py` remains, remove it using `git rm` or move/delete. Remove empty directories if needed.
 
-## Mandatory Warning
+3. Redundant file deletion:
+   - `git rm vite.config.js` (if tracked) or delete
+   - `git rm vite.config.d.ts` (if tracked) or delete
+   - `git rm .eslintrc.json` (if tracked) or delete
+   - Delete 10 intermediate LaTeX artifacts in `docs/`: `*.aux`, `*.log`, `*.out`, `*.toc`
+   - Delete any `.coverage` or stale cache files.
+
+4. Verify `git status` shows renamed files (`R  ... -> ...`).
+
+MANDATORY INTEGRITY WARNING:
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
-## Handoff Requirements
-Write your handoff report to `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\worker_m1\handoff.md`. Include test verification results.
+Write your report to `handoff.md` in your working directory and notify the parent orchestrator via `send_message`.

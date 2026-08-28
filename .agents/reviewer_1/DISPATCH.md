@@ -1,24 +1,12 @@
-## 2026-08-27T10:54:56Z
-You are Reviewer 1 (teamwork_preview_reviewer).
-Your working directory: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\reviewer_1
-Orchestrator conversation ID: 7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3
+## 2026-08-27T15:20:24Z
 
-Required Reading:
-1. ORIGINAL_REQUEST: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md
-2. PROJECT.md: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\orchestrator_2\PROJECT.md
-3. Worker 1 Handoff: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\worker_1\handoff.md
-4. Code under review in C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard:
-   - `__init__.py`
-   - `parser.py`
-   - `mutator.py`
-   - `git_service.py`
-   - `components.py`
-   - `dashboard.py`
+You are reviewer_1. Your working directory is C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\reviewer_1.
+
+Read ORIGINAL_REQUEST.md at C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md.
 
 Task:
-1. Examine code correctness, completeness, and conformance to interface contracts in PROJECT.md and requirements R1-R3 in ORIGINAL_REQUEST.md.
-2. Verify that all function signatures in `parser.py`, `mutator.py`, and `git_service.py` match the interface contracts.
-3. Run verification checks / compilation via `run_command` in pwsh.
-4. Issue a verdict: APPROVE or REQUEST_CHANGES.
-5. Write your detailed review report to C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\reviewer_1\handoff.md.
-6. Send a completion message back to the orchestrator.
+Review Requirements R1 (coordination/restructuring_proposal.md) and R4 (coordination/legacy_archive_candidates.md).
+1. Verify that coordination/restructuring_proposal.md exists, is non-empty, and provides a clear, high-quality, concrete proposal mapping current files/folders to domain-isolated paths (Frontend, Core Physics, QA, Orchestration, Toolkits, Data, Docs, Archive) with detailed rationale.
+2. Confirm as Agent-as-Judge that the restructuring proposal clearly defines moving specific files/folders to new domain-isolated paths.
+3. Verify that coordination/legacy_archive_candidates.md exists, is non-empty, catalogs all legacy multi-session paradigm files (AGENTS.md, PLANNER.md, CHANGELOG.md, PROJECT.md, /.agents/*, etc.) with detailed reasons for obsolescence, and adheres to the non-deletion policy.
+4. Record your detailed findings and explicit verdict (APPROVE or REQUEST_CHANGES) in .agents/reviewer_1/handoff.md and send a completion message.

@@ -1,22 +1,11 @@
-# Dispatch for explorer_survey_2
+## 2026-08-27T15:06:51Z
+You are explorer_survey_2. Your working directory is C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_2.
 
-## Task
-Survey Streamlit architecture and UI requirements for the coordination dashboard.
-1. Read `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md`.
-2. Inspect target directory `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard` and surrounding repository `C:\GitHub\multi-agent-coordination-skill`.
-3. Analyze required Streamlit UI layout and features:
-   - Aggregating and displaying role statuses (from BOARD.md)
-   - Backlog of open items (INDEX.md, QUESTIONS.md, HANDOFFS.md)
-   - Active git worktrees (`git worktree list`)
-   - Interactive state mutation UI controls (buttons, dropdowns, forms/inputs) to change item statuses (e.g. close open question, mark handoff as taken/done)
-   - Responsive, clean UI, error handling, session state management.
-4. Produce a detailed architecture & UI report in `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_2\handoff.md`.
+Read ORIGINAL_REQUEST.md at C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md.
 
-## 2026-08-27T10:27:31Z
-Task received:
-Investigate:
-1. Streamlit application architecture for dashboard.py at C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard.
-2. UI requirements for R1 (Dashboard Visualization of BOARD.md roles, backlog items from INDEX.md, QUESTIONS.md, HANDOFFS.md, and git worktrees) and R2 (Interactive State Mutation with buttons/dropdowns).
-3. State management, Streamlit widgets, layout sections, error handling when files or worktrees are missing/empty, session reload.
-4. Write your findings and handoff report to C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_2\handoff.md.
-5. Send a message to parent when done.
+Task:
+1. Identify all build systems, test suites, and package configurations in the repository (e.g., package.json, pyproject.toml, pytest, npm, python scripts).
+2. Execute existing build and test commands (e.g., npm test, pytest, npm run build, python test scripts) in the project workspace to evaluate health. DO NOT fix code.
+3. Capture exact commands, exit codes, and stdout/stderr outputs.
+4. Document all failures, pass/fail status, missing dependencies, and log details.
+5. Record your detailed findings in .agents/explorer_survey_2/handoff.md and maintain your progress in .agents/explorer_survey_2/progress.md. Send a completion message back when done.

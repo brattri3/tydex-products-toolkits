@@ -1,19 +1,7 @@
-## 2026-08-27T10:54:56Z
-You are Reviewer 2 (teamwork_preview_reviewer).
-Your working directory: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\reviewer_2
-Orchestrator conversation ID: 7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3
+## 2026-08-27T15:20:24Z
 
-Required Reading:
-1. ORIGINAL_REQUEST: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md
-2. PROJECT.md: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\orchestrator_2\PROJECT.md
-3. Worker 1 Handoff: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\worker_1\handoff.md
-4. Code under review in C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard.
-
-Task:
-1. Review code for robustness, cross-platform safety (Windows CRLF vs Unix LF, UTF-8 encoding), lock contention handling, and edge cases.
-2. Verify that `mutator.py` preserves comments, blank lines, and surrounding markdown without AST corruption.
-3. Verify that `git_service.py` safely isolates commits (`git commit --only`) and handles non-git directories gracefully.
-4. Run verification commands via `run_command` in pwsh.
-5. Issue a verdict: APPROVE or REQUEST_CHANGES.
-6. Write your detailed review report to C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\reviewer_2\handoff.md.
-7. Send a completion message back to the orchestrator.
+Review Requirements R2 (coordination/audit_logs/) and R3 (coordination/roles/*.md, coordination/HANDOFFS.md).
+1. Verify that coordination/audit_logs/ exists and contains genuine raw output logs from npm and pytest.
+2. Verify that coordination/roles/*.md defines all required domain roles (ORCH, ARCH, FRONTEND, PHYSICS, BACKEND, QA, DEVOPS, DOCS) with strict boundary definitions, non-overlapping write zones, and adherence to the template.
+3. Verify that coordination/HANDOFFS.md extracts all identified test failures, build errors, restructuring steps, and backlog tasks, strictly follows format '## [ISO-date] FROM A TO B', and contains the literal string '- **Status:** open' for EVERY entry.
+4. Record your detailed findings and explicit verdict (APPROVE or REQUEST_CHANGES) in .agents/reviewer_2/handoff.md and send a completion message.

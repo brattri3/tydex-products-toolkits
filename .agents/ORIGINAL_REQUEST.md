@@ -1,29 +1,66 @@
 # Original User Request
 
-## 2026-08-27T10:26:09Z
+## 2026-08-27T18:11:17Z
 
-Create a Streamlit-based interactive dashboard to visualize and manage the multi-agent coordination status. The application must display current state, allow users to modify state (e.g., mark a task as "done"), and automatically commit those changes back to the underlying Markdown files (e.g., `QUESTIONS.md`, `HANDOFFS.md`) without corrupting their strict formatting.
+# Teamwork Project Prompt — Draft
 
-Working directory: `C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard`
-Integrity mode: benchmark
+> Status: Launched
+> Goal: Craft prompt → get user approval → delegate to teamwork_preview
+> Requested team: [none — teamwork routes from the description]
+
+Execute the repository restructuring and domain isolation according to the existing proposal. 
+
+Working directory: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes`
+Integrity mode: development
 
 ## Requirements
 
-### R1. Dashboard Visualization
-The Streamlit app must aggregate and display the current status of roles (from `BOARD.md`), the backlog of open items (from `INDEX.md`, `QUESTIONS.md`, `HANDOFFS.md`), and active git worktrees (`git worktree list`).
+### R1. Move files into the new Monorepo structure
+Following `coordination/restructuring_proposal.md`, use `git mv` to move all frontend code into `apps/web/`, backend physics into `core/polarization_engine/`, API code into `core/api/`, data into `data/calibrations/`, and tests into `tests/`.
 
-### R2. Interactive State Mutation
-The UI must provide controls (e.g., buttons or dropdowns) to change the status of items (e.g., close an open question, mark a handoff as taken/done).
+### R2. Realign Configurations and Imports
+Update `package.json`, `vite.config.ts`, and `pyproject.toml` to reflect the new structure. Update all Python imports (replace `backend.physics` with `polarization_engine` and `backend.api` with `api`).
 
-### R3. Safe Markdown Mutation & Git Auto-Commit
-When a user changes a status in the UI, the application must safely rewrite the corresponding row in the target Markdown file (preserving its table/header format strictly) and automatically execute a `git commit` to capture the change.
+### R3. Maintain green build and test suites
+Ensure that the frontend builds successfully and that the backend test suite continues to pass after the move. Remove redundant configs and intermediate LaTeX build artifacts, updating `.gitignore`.
 
 ## Acceptance Criteria
 
-### Automated Verification (Test Suite)
-- [ ] A `pytest` test suite exists that programmatically mutates a mock Markdown journal via the app's internal logic and verifies the markdown table structure remains perfectly valid.
-- [ ] A test asserts that making a state change correctly executes a `git commit` command (can be mocked/checked in a dummy repo).
+### Programmatic Verification
+- [ ] `npm run build` inside `apps/web/` executes successfully with exit code 0.
+- [ ] `pytest tests/unit/backend` executes successfully with exit code 0.
+- [ ] Running `git status` shows renamed files rather than deleted/added files (confirming `git mv` was used).
 
-### Core Functionality
-- [ ] The app successfully runs via `streamlit run dashboard.py` and displays the sections without errors.
-- [ ] Modifying an item in the UI changes the exact target row in the `.md` file without stripping surrounding text or breaking column alignment.
+## 2026-08-27T21:44:28Z
+
+# Teamwork Project Prompt — Draft
+
+> Status: Launched
+> Goal: Craft prompt → get user approval → delegate to teamwork_preview
+> Requested team: Full team
+
+Implement advanced matrix calculations (Mueller) and new physical metrics (Condition Number, Diattenuation) in the Python polarization engine. These metrics are read-only for user display and do not affect the optimization loss function.
+
+Working directory: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes`
+Integrity mode: development
+
+## Requirements
+
+### R1. Implement Mueller Matrix Math
+In the `core/polarization_engine/` package (either in a new `mueller.py` or existing files), implement functions to construct 4x4 Mueller matrices for phase plates and to convert 2x2 Jones matrices into 4x4 Mueller matrices. Ensure operations support NumPy vectorization where applicable.
+
+### R2. Implement New Physics Metrics
+In `core/polarization_engine/analysis/metrics.py`, add calculations for:
+- **Condition Number**: The condition number ($\kappa$) of the system's Jones matrix (ratio of largest to smallest singular value).
+- **Diattenuation**: Calculated from the first row of the Mueller matrix.
+Update `calculate_full_metrics` to return these new values in its output dictionary.
+
+### R3. API Integration
+Update the FastAPI Pydantic response models in `core/api/models.py` to include `condition_number` and `diattenuation` so the frontend can read them.
+
+## Acceptance Criteria
+
+### Programmatic Verification
+- [ ] `pytest tests/unit/backend` executes successfully with exit code 0.
+- [ ] New unit tests explicitly verify the math: e.g., converting a known Jones matrix to Mueller matches the analytical 4x4 matrix, and an ideal polarizer returns a diattenuation of 1.0.
+- [ ] The API response schema tests pass, confirming the new fields are successfully serialized.

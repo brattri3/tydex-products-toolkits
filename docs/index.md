@@ -18,11 +18,11 @@ Full-stack веб-приложение для моделирования сло�
 
 ## Документация в этом разделе
 
-- [Руководство пользователя (User Manual)](USER_MANUAL.md)
-- [Обучающие сценарии (Tutorials)](TUTORIALS.md)
-- [Часто задаваемые вопросы (FAQ)](FAQ.md)
+- [Руководство пользователя (User Manual)](user_guide/USER_MANUAL.md)
+- [Обучающие сценарии (Tutorials)](user_guide/TUTORIALS.md)
+- [Часто задаваемые вопросы (FAQ)](user_guide/FAQ.md)
 - [API Reference (Модели)](api.md)
-- [Physics Engine Reference (Ядро)](physics.md)
+- [Physics Engine Reference (Ядро)](physics/physics.md)
 - [Архитектура (Architecture)](ARCHITECTURE.md)
 - [Руководство по разработке (Development)](DEVELOPMENT.md)
 - [Правила контрибьюта (Contributing)](CONTRIBUTING.md)

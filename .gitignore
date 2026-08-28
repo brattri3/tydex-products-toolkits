@@ -1,4 +1,4 @@
-# Dependencies
+# Dependencies & Package Managers
 node_modules/
 .venv/
 venv/
@@ -6,44 +6,43 @@ env/
 ENV/
 dist/
 build/
+*.egg-info/
+apps/web/dist/
+apps/web/node_modules/
 
-# Python
+# Python & Testing Artifacts
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage/
+htmlcov/
+.benchmarks/
 
-# Environment
+# Documentation Builds
+site/
+
+# Environment Variables
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# IDE
+# IDE & Editor Configs
 .idea/
 .vscode/
 *.swp
 *.swo
 
-# Project specific
-backend/physics/__pycache__/
-/.agents/context_journal.md
-*.log
-.coverage
-htmlcov/
-.benchmarks/
-.pytest_cache/
-_trash/
-.codegraph/
-
-# OS Files
+# OS Metadata
 .DS_Store
 Thumbs.db
 
-# LaTeX Auxiliary Files
+# LaTeX Intermediate & Build Artifacts
 *.aux
 *.bbl
 *.blg
@@ -62,15 +61,13 @@ Thumbs.db
 *.synctex.gz
 *.pdf
 
-# Playwright
+# Playwright E2E Results
 playwright-report/
 test-results/
 
+# Multi-Agent Worktrees & Metadata
 /.worktrees/
-
-# Build & LaTeX artifacts
-*.egg-info/
-*.aux
+/.agents/context_journal.md
+_trash/
+.codegraph/
 *.log
-*.out
-*.toc

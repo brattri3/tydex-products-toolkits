@@ -1,20 +1,12 @@
-## 2026-08-27T10:54:56Z
-You are Challenger 1 (teamwork_preview_challenger).
-Your working directory: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\challenger_1
-Orchestrator conversation ID: 7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3
+## 2026-08-27T15:20:24Z
+You are challenger_1. Your working directory is C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\challenger_1.
 
-Required Reading:
-1. ORIGINAL_REQUEST: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md
-2. PROJECT.md: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\orchestrator_2\PROJECT.md
-3. Target Code: C:\GitHub\multi-agent-coordination-skill\assets\coordination\tools\dashboard
+Read ORIGINAL_REQUEST.md at C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md.
 
 Task:
-1. Empirically verify the correctness of `parser.py` and `mutator.py` by writing and running adversarial test scripts (using `run_command` in pwsh):
-   - Stress test escaped pipes `\|` in table cells (formulas, regex, backtick spans).
-   - Test table mutations with Cyrillic characters, emojis, and unicode symbols.
-   - Test byte-level line preservation across Windows CRLF (`\r\n`) and Unix LF (`\n`).
-   - Test multi-table files and `HANDOFFS.md` status transitions (`open` -> `taken` -> `done` -> `open`).
-   - Test `build_index.py` compatibility on mutated files.
-2. Confirm empirical correctness (APPROVE or CHALLENGE_FAILED).
-3. Write your detailed adversarial findings report to C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\challenger_1\handoff.md.
-4. Send a completion message back to the orchestrator.
+Programmatically and empirically verify all deliverables against acceptance criteria:
+1. Programmatic test: Verify coordination/restructuring_proposal.md exists and is non-empty.
+2. Programmatic test: Verify coordination/audit_logs/ contains at least one log file from npm or pytest.
+3. Programmatic test: Verify coordination/legacy_archive_candidates.md is created and non-empty.
+4. Formatting test: Parse coordination/HANDOFFS.md and verify that EVERY entry strictly matches '## [YYYY-MM-DD] FROM A TO B' and contains the exact string '- **Status:** open'. Count total handoffs and verify 0 formatting defects.
+5. Write and execute test scripts to validate all checks. Record findings and explicit verdict (APPROVE or REJECT) in .agents/challenger_1/handoff.md and send a completion message.

@@ -19,7 +19,7 @@ plugins:
       default_handler: python
       handlers:
         python:
-          paths: [.]
+          paths: [., core]
           options:
             docstring_style: numpy
             show_root_heading: true
@@ -28,11 +28,11 @@ plugins:
 
 nav:
   - Home: index.md
-  - User Manual: USER_MANUAL.md
-  - Tutorials: TUTORIALS.md
-  - FAQ: FAQ.md
+  - User Manual: user_guide/USER_MANUAL.md
+  - Tutorials: user_guide/TUTORIALS.md
+  - FAQ: user_guide/FAQ.md
   - API Reference: api.md
-  - Physics Engine Reference: physics.md
+  - Physics Engine Reference: physics/physics.md
   - Developer Guide:
       - Architecture: ARCHITECTURE.md
       - Contributing: CONTRIBUTING.md
@@ -42,7 +42,7 @@ nav:
       - E2E Guide (Playwright): GUIDE_E2E.md
       - UI Notes: UI_NOTES.md
   - Obsolete/Migration Notes:
-      - Physics Metrics: PHYSICS_METRICS.md
-      - Physics Metrics RU: PHYSICS_METRICS_RU.md
+      - Physics Metrics: physics/PHYSICS_METRICS.md
+      - Physics Metrics RU: physics/PHYSICS_METRICS_RU.md
       - Planner Update Guide: PLANNER_UPDATE_GUIDE.md
       - Readme Migration: README_MIGRATION.md

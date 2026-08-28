@@ -1,31 +1,33 @@
-# BRIEFING — 2026-08-27T10:31:45Z
+# BRIEFING — 2026-08-27T15:20:00Z
 
 ## Mission
-Survey C:\GitHub\multi-agent-coordination-skill and assets\coordination\tools\dashboard to analyze coordination markdown formats (BOARD.md, INDEX.md, QUESTIONS.md, HANDOFFS.md), existing dashboard code, python environment, and constraints.
+Conduct structural exploration of the repository, map files/folders to domains, identify coupling/architectural issues, and formulate a concrete restructuring proposal.
 
 ## 🔒 My Identity
 - Archetype: explorer
 - Roles: investigation, synthesis
 - Working directory: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_survey_1
-- Original parent: 4e1bcc1a-22de-48d1-9ef5-444acd3161bc
-- Milestone: survey & technical feasibility report
+- Original parent: c55fccb9-11d8-4b02-b568-ec211843dde9
+- Milestone: structural exploration and domain restructuring proposal
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement dashboard or modify target repo files
-- Write findings and handoff report to `handoff.md` in `.agents/explorer_survey_1/`
-- Send message to parent upon completion
+- Read-only investigation — do NOT implement
+- Avoid deep token-heavy reads; use directory structures, filenames, partial reads
+- Write only to .agents/explorer_survey_1/
 
 ## Current Parent
-- Conversation ID: 4e1bcc1a-22de-48d1-9ef5-444acd3161bc
-- Updated: 2026-08-27T10:31:45Z
+- Conversation ID: c55fccb9-11d8-4b02-b568-ec211843dde9
+- Updated: 2026-08-27T15:20:00Z
 
 ## Investigation State
-- **Explored paths**: `C:\GitHub\multi-agent-coordination-skill`, `assets/coordination/` (BOARD.md, QUESTIONS.md, HANDOFFS.md, ACTIVITY.md, CHARTER.md, OWNERSHIP.md, PROJECT.md), `assets/coordination/tools/` (build_index.py, status.py, worktree_launcher.py), `references/` (setup.md, rationale.md), `docs/ru/CROSS_PLATFORM_BRIDGE.md`.
-- **Key findings**: Documented exact markdown formats, regex schemas for status lines and tables, git worktree querying via `git worktree list`, safe mutation requirements, commit trailer rules, and python execution environment (`uv`, Python 3.13/3.14).
+- **Explored paths**: Entire repository (`src/`, `backend/`, `docs/`, `coordination/`, `scripts/`, `e2e/`, `project_meta/`, `arhive/`, `public/`, root configuration files).
+- **Key findings**: Documented 16 top-level directories and 29 root files; categorized into 7 domains; identified 8 structural problems (duplicate configs, frontend-backend physics duplication, backend/data coupling, script heterogeneity, docs pollution with LaTeX build artifacts, dead code in `arhive/` and `.egg-info/`, fragmented test suites, legacy vs modern multi-agent conflicts). Formulated full target monorepo structure.
 - **Unexplored areas**: None for survey scope.
 
 ## Key Decisions Made
-- Fully documented all 5 components in `handoff.md`.
+- Produced comprehensive 5-component handoff report in `.agents/explorer_survey_1/handoff.md` with complete path mapping table and target tree.
 
 ## Artifact Index
-- handoff.md — Comprehensive survey and analysis report
+- handoff.md — Comprehensive structural survey and restructuring proposal
+- progress.md — Activity log
+- DISPATCH.md — Task history
