@@ -116,7 +116,6 @@ class SpectralData(BaseModel):
     diattenuation: Optional[List[float]] = None
 
 
-
 class CalculationResult(BaseModel):
     angles: List[float]
     metrics: Dict[str, float]

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AttenuatorCalibrateResponse } from '../types';
+import { AppSelect } from './ui/AppSelect';
 
 interface DeploymentEstimatorProps {
   calibratedDs: AttenuatorCalibrateResponse | null;
@@ -34,19 +35,15 @@ export function DeploymentEstimator({ calibratedDs }: DeploymentEstimatorProps) 
       </h3>
 
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-dusty-300 dark:text-midnight-300 font-medium">
-            Input Light Source
-          </label>
-          <select
-            value={scheme}
-            onChange={(e) => setScheme(e.target.value as any)}
-            className="bg-dusty-900 dark:bg-midnight-900 border border-dusty-700 dark:border-midnight-600 text-sm rounded-lg p-2 text-dusty-100 dark:text-midnight-100 focus:outline-none focus:border-teal"
-          >
-            <option value="polarized">Linear Polarized (TDS / Lasers)</option>
-            <option value="unpolarized">Unpolarized (Thermal / BWO)</option>
-          </select>
-        </div>
+        <AppSelect
+          label="Input Light Source"
+          value={scheme}
+          onChange={(v) => setScheme(v as 'polarized' | 'unpolarized')}
+          options={[
+            { value: 'polarized', label: 'Linear Polarized (TDS / Lasers)' },
+            { value: 'unpolarized', label: 'Unpolarized (Thermal / BWO)' },
+          ]}
+        />
 
         <div className="flex flex-col gap-1">
           <div className="flex justify-between items-center">

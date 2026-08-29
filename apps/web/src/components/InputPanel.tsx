@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw, Wand2 } from 'lucide-react';
 import { AppState } from '../types';
 import { degToRad, radToDeg, rawToAngle, angleToRaw } from '../utils/units';
-import { AppTooltip } from './ui/AppTooltip';
+import { cn } from '../lib/utils';
 import { AppInput } from './ui/AppInput';
 import { AppDualInput } from './ui/AppDualInput';
 import { AppButton } from './ui/AppButton';
+import { AppSelect } from './ui/AppSelect';
 
 export interface InputPanelProps {
   state: AppState;
@@ -16,38 +17,39 @@ export interface InputPanelProps {
   status?: string;
 }
 
-// Reusable styled select component
-const SelectInput = ({
-  label,
-  value,
-  onChange,
-  options,
-  tooltipText,
-}: {
-  label: React.ReactNode;
-  value: string;
-  onChange: (val: string) => void;
-  options: { value: string; label: string }[];
-  tooltipText?: string;
-}) => (
-  <div className="flex flex-col gap-1.5 flex-1">
-    <label className="text-[11px] font-medium text-dusty-400 dark:text-midnight-400 uppercase tracking-wider flex items-center gap-2">
-      {label}
-      {tooltipText && <AppTooltip text={tooltipText} />}
-    </label>
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="px-3 py-1.5 bg-dusty-900 dark:bg-midnight-700 border border-dusty-600 dark:border-midnight-600 rounded-md text-sm shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-teal focus:border-teal text-dusty-100 dark:text-midnight-100 h-8"
-    >
-      {options.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
-  </div>
-);
+interface PolPreset {
+  id: string;
+  label: string;
+  azDeg: number;
+  ellRaw: number;
+  title: string;
+}
+
+const POL_PRESETS: PolPreset[] = [
+  { id: 'h', label: 'H', azDeg: 0, ellRaw: 0, title: 'Horizontal: Azimuth 0°, Ellipticity 0' },
+  { id: 'v', label: 'V', azDeg: 90, ellRaw: 0, title: 'Vertical: Azimuth 90°, Ellipticity 0' },
+  {
+    id: 'p45',
+    label: '+45°',
+    azDeg: 45,
+    ellRaw: 0,
+    title: '+45° Diagonal: Azimuth 45°, Ellipticity 0',
+  },
+  {
+    id: 'rcp',
+    label: 'RCP',
+    azDeg: 0,
+    ellRaw: 1,
+    title: 'Right Circular: Azimuth 0°, Ellipticity +1.0',
+  },
+  {
+    id: 'lcp',
+    label: 'LCP',
+    azDeg: 0,
+    ellRaw: -1,
+    title: 'Left Circular: Azimuth 0°, Ellipticity -1.0',
+  },
+];
 
 export const InputPanel: React.FC<InputPanelProps> = ({
   state,
@@ -134,13 +136,84 @@ export const InputPanel: React.FC<InputPanelProps> = ({
     });
   };
 
+  const toggleDisplayUnit = () => {
+    const c = 299.792458;
+    const newUnit = state.displayUnit === 'thz' ? 'um' : 'thz';
+    onChange({
+      displayUnit: newUnit,
+      wlStart: Math.round((c / state.wlEnd) * 1000) / 1000,
+      wlEnd: Math.round((c / state.wlStart) * 1000) / 1000,
+      plotWlStart: Math.round((c / state.plotWlEnd) * 1000) / 1000,
+      plotWlEnd: Math.round((c / state.plotWlStart) * 1000) / 1000,
+      wlMin: Math.round((c / state.wlMax) * 1000) / 1000,
+      wlMax: Math.round((c / state.wlMin) * 1000) / 1000,
+    });
+  };
+
+  const getPresetValues = (preset: PolPreset, azimuthUnit: string, ellipticityUnit: string) => {
+    const az =
+      azimuthUnit === 'rad' ? Math.round(degToRad(preset.azDeg) * 1000) / 1000 : preset.azDeg;
+    const ell =
+      ellipticityUnit === 'deg'
+        ? Math.round(rawToAngle(preset.ellRaw) * 1000) / 1000
+        : preset.ellRaw;
+    return { az, ell };
+  };
+
+  const handleApplyInputPreset = (preset: PolPreset) => {
+    const { az, ell } = getPresetValues(preset, state.azimuthUnit, state.ellipticityUnit);
+    onChange({
+      inputAzimuth: az,
+      inputEllipticity: ell,
+      isInputAzimuthValid: true,
+      isInputEllipticityValid: true,
+    });
+  };
+
+  const handleApplyTargetPreset = (preset: PolPreset) => {
+    const { az, ell } = getPresetValues(preset, state.azimuthUnit, state.ellipticityUnit);
+    onChange({
+      targetAzimuth: az,
+      targetEllipticity: ell,
+      isTargetAzimuthValid: true,
+      isTargetEllipticityValid: true,
+    });
+  };
+
   return (
     <div className="w-full max-w-[450px] md:max-w-[480px] lg:max-w-none lg:w-96 mx-auto lg:mx-0 flex-shrink-0 bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm p-4 flex flex-col gap-4 overflow-y-auto max-h-full transition-colors duration-300">
       {/* Input State Section */}
       <section className="flex flex-col gap-2">
-        <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm border-b border-dusty-600 dark:border-midnight-600 pb-1.5">
-          {t('lbl_input_state')}
-        </h3>
+        <div className="flex flex-wrap items-center justify-between border-b border-dusty-600 dark:border-midnight-600 pb-1.5 gap-2">
+          <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm shrink-0">
+            {t('lbl_input_state')}
+          </h3>
+          <div className="flex items-center flex-wrap gap-1">
+            {POL_PRESETS.map((preset) => {
+              const { az, ell } = getPresetValues(preset, state.azimuthUnit, state.ellipticityUnit);
+              const isActive =
+                Math.abs(state.inputAzimuth - az) < 0.001 &&
+                Math.abs(state.inputEllipticity - ell) < 0.001;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleApplyInputPreset(preset)}
+                  title={preset.title}
+                  className={cn(
+                    'px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded transition-all focus:outline-none focus:ring-1 focus:ring-teal border leading-none',
+                    isActive
+                      ? 'bg-teal text-white border-teal shadow-xs'
+                      : 'bg-dusty-900 dark:bg-midnight-700 text-dusty-300 dark:text-midnight-300 border-dusty-600 dark:border-midnight-600 hover:border-dusty-500 dark:hover:border-midnight-500 hover:text-teal'
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <AppInput
             label={t('lbl_az_deg') || 'Azimuth'}
@@ -189,9 +262,36 @@ export const InputPanel: React.FC<InputPanelProps> = ({
 
       {/* Target Polarization Section */}
       <section className="flex flex-col gap-2">
-        <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm border-b border-dusty-600 dark:border-midnight-600 pb-1.5">
-          {t('lbl_target_pol')}
-        </h3>
+        <div className="flex flex-wrap items-center justify-between border-b border-dusty-600 dark:border-midnight-600 pb-1.5 gap-2">
+          <h3 className="font-bold text-dusty-100 dark:text-midnight-100 text-sm shrink-0">
+            {t('lbl_target_pol')}
+          </h3>
+          <div className="flex items-center flex-wrap gap-1">
+            {POL_PRESETS.map((preset) => {
+              const { az, ell } = getPresetValues(preset, state.azimuthUnit, state.ellipticityUnit);
+              const isActive =
+                Math.abs(state.targetAzimuth - az) < 0.001 &&
+                Math.abs(state.targetEllipticity - ell) < 0.001;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleApplyTargetPreset(preset)}
+                  title={preset.title}
+                  className={cn(
+                    'px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded transition-all focus:outline-none focus:ring-1 focus:ring-teal border leading-none',
+                    isActive
+                      ? 'bg-teal text-white border-teal shadow-xs'
+                      : 'bg-dusty-900 dark:bg-midnight-700 text-dusty-300 dark:text-midnight-300 border-dusty-600 dark:border-midnight-600 hover:border-dusty-500 dark:hover:border-midnight-500 hover:text-teal'
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <AppDualInput
             label={t('lbl_az_deg') || 'Azimuth'}
@@ -255,7 +355,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
           {t('lbl_opt_mode')}
         </h3>
 
-        <SelectInput
+        <AppSelect
           label={t('lbl_mode_selection')}
           value={state.optMode}
           onChange={(v) => onChange({ optMode: v as 'mono' | 'achromatic' })}
@@ -280,9 +380,10 @@ export const InputPanel: React.FC<InputPanelProps> = ({
             onChange={(v) => onChange({ wlStart: v })}
             min={state.wlMin}
             max={state.wlMax}
-            step={0.1}
-            precision={1}
+            step={state.displayUnit === 'thz' ? 0.01 : 0.1}
+            precision={state.displayUnit === 'thz' ? 3 : 1}
             unit={state.displayUnit === 'thz' ? 'THz' : 'µm'}
+            onUnitChange={toggleDisplayUnit}
           />
           {isAchromatic && (
             <AppInput
@@ -291,14 +392,15 @@ export const InputPanel: React.FC<InputPanelProps> = ({
               onChange={(v) => onChange({ wlEnd: v })}
               min={state.wlMin}
               max={state.wlMax}
-              step={0.1}
-              precision={1}
+              step={state.displayUnit === 'thz' ? 0.01 : 0.1}
+              precision={state.displayUnit === 'thz' ? 3 : 1}
               unit={state.displayUnit === 'thz' ? 'THz' : 'µm'}
+              onUnitChange={toggleDisplayUnit}
             />
           )}
         </div>
 
-        <SelectInput
+        <AppSelect
           label={t('lbl_priority')}
           value={state.priority}
           tooltipText={t('lbl_priority_tooltip')}

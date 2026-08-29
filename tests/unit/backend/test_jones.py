@@ -1,5 +1,4 @@
 import numpy as np
-
 from polarization_engine.jones import (
     calculate_eoa,
     calculate_retardation,

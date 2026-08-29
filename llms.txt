@@ -1,0 +1,42 @@
+# Tydex Products Toolkits
+
+> B2B Optical Simulation Platform & Toolkits for Polarization Analysis and Attenuator Calibration.
+
+## Codebase Architecture
+- `apps/web`: React 18 + TypeScript + Vite + Tailwind CSS SPA for visualization, optimization, and attenuator control.
+- `apps/desktop`: Standalone Windows/Linux packaging runtime using PyInstaller (`apps/desktop/build_app.py`).
+- `core/polarization_engine`: Pure Python mathematical core with NumPy/SciPy vectorization:
+  - `mueller.py`: 4x4 Mueller matrix calculus, Stokes transforms, diattenuation.
+  - `jones.py`: 2x2 Jones matrix calculus and system propagation.
+  - `stokes.py`: Stokes vector transformations and parameter conversions.
+  - `solver.py`: Global and local optimization solvers (`DifferentialEvolution`, `Nelder-Mead`).
+  - `analysis/`: Attenuator physics (`attenuator.py`), FTIR analysis (`ftir.py`), TDS signal processing (`tds.py`), and optical metrics (`metrics.py`).
+- `core/api`: FastAPI REST API:
+  - `routers/`: Modular route handlers (`core.py`, `attenuator.py`, `spectroscopy.py`).
+  - `models.py`: Pydantic V2 DTOs and serialization schemas.
+- `data/calibrations`: Experimental TDS spectra, reference calibration files, and materials data.
+- `toolkits`: Laboratory utility scripts, OPUS FTIR automation macros, and standalone calibration fitters.
+- `tests`: Exhaustive test suite (Unit, Integration, Benchmarks) run with pytest and vitest.
+
+## Key Developer Commands
+- `npm run dev`: Concurrent startup of Frontend (Vite :3000) and Backend (FastAPI :8000).
+- `npm run typecheck`: Instant TypeScript validation without bundling.
+- `npm run lint`: Unified linting (ESLint for TS + Ruff for Python).
+- `npm run format`: Unified formatting (Prettier + Ruff Format).
+- `npm run test`: Complete test suite execution (Vitest + Pytest).
+- `npm run docs:serve`: Local MkDocs live documentation server at :8001.
+
+## Documentation Library Map
+- `docs/user_guide/USER_MANUAL.md`: User manual for the polarization analyzer and Poincaré sphere.
+- `docs/user_guide/ATTENUATOR_STUDIO.md`: User guide for Attenuator Studio and inverse tasks.
+- `docs/user_guide/TUTORIALS.md`: Step-by-step practical optical simulation scenarios.
+- `docs/DEVELOPMENT.md`: Environment setup, Python `uv`, NPM scripts guide.
+- `docs/ARCHITECTURE.md`: Monorepo architecture, data flow, and domain boundaries.
+- `docs/DESIGN_SYSTEM_MANIFESTO.md`: UI design system principles, atomic components, and Tailwind palette.
+- `docs/physics/physics.md`: Theoretical physics foundation, optical formulas, and matrix derivations.
+- `docs/architecture/ADR_001_API_Monolith_Decomposition.md` through `ADR_005`: Architectural Decision Records.
+
+## Agent Guidelines & Domain Boundaries
+- Never mix UI and Physics math in a single task.
+- All optical engine calculations must be covered by pytest unit tests.
+- UI components must strictly adhere to the atomic specifications (`AppInput`, `AppDualInput`, `AppTabs`).

@@ -1,6 +1,8 @@
 import numpy as np
-
-from polarization_engine.analysis.statistics import _bootstrap_worker, calculate_bootstrap_uncertainty
+from polarization_engine.analysis.statistics import (
+    _bootstrap_worker,
+    calculate_bootstrap_uncertainty,
+)
 from polarization_engine.models import OptimizationTask
 
 

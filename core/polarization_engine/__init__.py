@@ -21,4 +21,3 @@ __all__ = [
     "get_mueller_system_matrix",
     "jones_to_mueller",
 ]
-

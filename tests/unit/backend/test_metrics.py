@@ -55,7 +55,9 @@ def test_calculate_full_metrics():
 def test_calculate_metrics_physics_corner_cases():
     """Verify condition number and diattenuation formulas on analytical optical elements."""
     # 1. Retarder / Unitary Matrix (sigma1 = sigma2 = 1.0)
-    j_ret = np.array([[np.exp(1j * np.pi / 4), 0.0], [0.0, np.exp(-1j * np.pi / 4)]], dtype=np.complex128)
+    j_ret = np.array(
+        [[np.exp(1j * np.pi / 4), 0.0], [0.0, np.exp(-1j * np.pi / 4)]], dtype=np.complex128
+    )
     cond_ret = np.linalg.cond(j_ret)
     diatt_ret = calculate_diattenuation(jones_to_mueller(j_ret))
     assert cond_ret == pytest.approx(1.0, abs=1e-12)

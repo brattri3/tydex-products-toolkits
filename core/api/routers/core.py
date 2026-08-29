@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
+from polarization_engine.config import AppConfig
 
 from api.dependencies import get_config
-from polarization_engine.config import AppConfig
 
 router = APIRouter()
 

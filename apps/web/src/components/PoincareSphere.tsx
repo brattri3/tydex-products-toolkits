@@ -20,11 +20,18 @@ interface PoincareSphereProps {
   wlStart: number;
   wlEnd: number;
   displayUnit: 'um' | 'thz';
+  azimuthUnit?: 'deg' | 'rad';
+  ellipticityUnit?: 'a/b' | 'deg';
 }
 
-function getStokes(azDeg: number, ell: number) {
-  const chi = Math.atan(ell);
-  const psi = (azDeg * Math.PI) / 180;
+function getStokes(
+  az: number,
+  ell: number,
+  azUnit: 'deg' | 'rad' = 'deg',
+  ellUnit: 'a/b' | 'deg' = 'a/b'
+) {
+  const chi = ellUnit === 'deg' ? (ell * Math.PI) / 180 : Math.atan(ell);
+  const psi = azUnit === 'rad' ? az : (az * Math.PI) / 180;
   const s1 = Math.cos(2 * chi) * Math.cos(2 * psi);
   const s2 = Math.cos(2 * chi) * Math.sin(2 * psi);
   const s3 = Math.sin(2 * chi);
@@ -43,6 +50,8 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
     wlStart,
     wlEnd,
     displayUnit,
+    azimuthUnit = 'deg',
+    ellipticityUnit = 'a/b',
   }) => {
     const [isDark, setIsDark] = useState(false);
     const { t } = useTranslation();
@@ -60,6 +69,9 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
     }, []);
 
     const data = useMemo(() => {
+      const azSuffix = azimuthUnit === 'rad' ? ' rad' : '°';
+      const ellSuffix = ellipticityUnit === 'deg' ? '°' : '';
+      const ellFormat = ellipticityUnit === 'deg' ? '1f' : '3f';
       // 1. Sphere wireframe
       const sphereLines: any[] = [];
       const isThz = displayUnit === 'thz';
@@ -131,10 +143,10 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
       });
 
       // 2. Input Point
-      const s0 = getStokes(input.az, input.ell);
+      const s0 = getStokes(input.az, input.ell, azimuthUnit, ellipticityUnit);
 
       // 3. Target Point
-      const sTarget = getStokes(target.az, target.ell);
+      const sTarget = getStokes(target.az, target.ell, azimuthUnit, ellipticityUnit);
 
       // 4. Tolerance Perimeter
       const tolAz = targetTolerance.az;
@@ -158,7 +170,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
         const el =
           Math.max(-1, target.ell - tolEll) +
           ((Math.min(1, target.ell + tolEll) - Math.max(-1, target.ell - tolEll)) * i) / steps;
-        const [x, y, z] = getStokes(target.az + tolAz, el);
+        const [x, y, z] = getStokes(target.az + tolAz, el, azimuthUnit, ellipticityUnit);
         tolX.push(x);
         tolY.push(y);
         tolZ.push(z);
@@ -176,7 +188,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
         const el =
           Math.min(1, target.ell + tolEll) -
           ((Math.min(1, target.ell + tolEll) - Math.max(-1, target.ell - tolEll)) * i) / steps;
-        const [x, y, z] = getStokes(target.az - tolAz, el);
+        const [x, y, z] = getStokes(target.az - tolAz, el, azimuthUnit, ellipticityUnit);
         tolX.push(x);
         tolY.push(y);
         tolZ.push(z);
@@ -196,7 +208,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
 
       for (let i = 0; i < validTrack.length; i++) {
         const pt = validTrack[i];
-        const [x, y, z] = getStokes(pt.az, pt.ell);
+        const [x, y, z] = getStokes(pt.az, pt.ell, azimuthUnit, ellipticityUnit);
         tx.push(x);
         ty.push(y);
         tz.push(z);
@@ -218,7 +230,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
       if (spectralData && spectralData.wavelengths.length > 0) {
         const c = 299.792458;
         const displayVals = isThz
-          ? spectralData.wavelengths.map((w) => c / w)
+          ? spectralData.wavelengths.map((w: number) => c / w)
           : spectralData.wavelengths;
 
         let minVal = Math.min(wlStart, wlEnd);
@@ -293,7 +305,12 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
             if (v < minVal || v > maxVal) continue;
             if (i === centerIdx) continue;
 
-            const [sx, sy, sz] = getStokes(spectralData.azimuth[i], spectralData.ellipticity[i]);
+            const [sx, sy, sz] = getStokes(
+              spectralData.azimuth[i],
+              spectralData.ellipticity[i],
+              azimuthUnit,
+              ellipticityUnit
+            );
             ax.push(sx);
             ay.push(sy);
             az.push(sz);
@@ -315,13 +332,15 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
               line: { width: 0 },
             },
             customdata: ap_custom,
-            hovertemplate: `${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${tAz}: %{customdata[1]:.1f}°<br>${tEll}: %{customdata[2]:.3f}<extra></extra>`,
+            hovertemplate: `${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${tAz}: %{customdata[1]:.1f}${azSuffix}<br>${tEll}: %{customdata[2]:.${ellFormat}}${ellSuffix}<extra></extra>`,
           });
 
           // Highlight center wavelength
           const [csx, csy, csz] = getStokes(
             spectralData.azimuth[centerIdx],
-            spectralData.ellipticity[centerIdx]
+            spectralData.ellipticity[centerIdx],
+            azimuthUnit,
+            ellipticityUnit
           );
           dynamicPoints.push({
             type: 'scatter3d',
@@ -342,11 +361,16 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
                 spectralData.ellipticity[centerIdx],
               ],
             ],
-            hovertemplate: `<b>${t('lbl_center') || 'Center'}</b><br>${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${tAz}: %{customdata[1]:.1f}°<br>${tEll}: %{customdata[2]:.3f}<extra></extra>`,
+            hovertemplate: `<b>${t('lbl_center') || 'Center'}</b><br>${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${tAz}: %{customdata[1]:.1f}${azSuffix}<br>${tEll}: %{customdata[2]:.${ellFormat}}${ellSuffix}<extra></extra>`,
           });
         } else {
           // Mono mode - just one result
-          const [rsx, rsy, rsz] = getStokes(spectralData.azimuth[0], spectralData.ellipticity[0]);
+          const [rsx, rsy, rsz] = getStokes(
+            spectralData.azimuth[0],
+            spectralData.ellipticity[0],
+            azimuthUnit,
+            ellipticityUnit
+          );
           dynamicPoints.push({
             type: 'scatter3d',
             mode: 'markers',
@@ -361,7 +385,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
               line: { color: 'white', width: 1 },
             },
             customdata: [[spectralData.azimuth[0], spectralData.ellipticity[0]]],
-            hovertemplate: `<b>${t('lbl_result') || 'Result'}</b><br>${tAz}: %{customdata[0]:.1f}°<br>${tEll}: %{customdata[1]:.3f}<extra></extra>`,
+            hovertemplate: `<b>${t('lbl_result') || 'Result'}</b><br>${tAz}: %{customdata[0]:.1f}${azSuffix}<br>${tEll}: %{customdata[1]:.${ellFormat}}${ellSuffix}<extra></extra>`,
           });
         }
       }
@@ -410,7 +434,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
             line: { color: 'white', width: 1 },
           },
           customdata: [[input.az, input.ell]],
-          hovertemplate: `${tInitStr}<br>${tAz}: %{customdata[0]:.1f}°<br>${tEll}: %{customdata[1]:.3f}<br>S1: %{x:.2f} S2: %{y:.2f} S3: %{z:.2f}<extra></extra>`,
+          hovertemplate: `${tInitStr}<br>${tAz}: %{customdata[0]:.1f}${azSuffix}<br>${tEll}: %{customdata[1]:.${ellFormat}}${ellSuffix}<br>S1: %{x:.2f} S2: %{y:.2f} S3: %{z:.2f}<extra></extra>`,
         },
         {
           type: 'scatter3d',
@@ -425,7 +449,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
             line: { color: 'white', width: 1 },
           },
           customdata: [[target.az, target.ell, targetTolerance.az, targetTolerance.ell]],
-          hovertemplate: `${tTargStr}<br>${tAz}: %{customdata[0]:.1f}° ±%{customdata[2]:.1f}°<br>${tEll}: %{customdata[1]:.3f} ±%{customdata[3]:.3f}<br>S1: %{x:.2f} S2: %{y:.2f} S3: %{z:.2f}<extra></extra>`,
+          hovertemplate: `${tTargStr}<br>${tAz}: %{customdata[0]:.1f}${azSuffix} ±%{customdata[2]:.1f}${azSuffix}<br>${tEll}: %{customdata[1]:.${ellFormat}}${ellSuffix} ±%{customdata[3]:.${ellFormat}}${ellSuffix}<br>S1: %{x:.2f} S2: %{y:.2f} S3: %{z:.2f}<extra></extra>`,
         },
         {
           type: 'scatter3d',
@@ -460,7 +484,7 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
             line: { color: 'white', width: 1 },
           },
           customdata: customB,
-          hovertemplate: `${tPlateBnd}<br>${tAz}: %{customdata[0]:.1f}°<br>${tEll}: %{customdata[1]:.3f}<br>S1: %{x:.2f} S2: %{y:.2f} S3: %{z:.2f}<extra></extra>`,
+          hovertemplate: `${tPlateBnd}<br>${tAz}: %{customdata[0]:.1f}${azSuffix}<br>${tEll}: %{customdata[1]:.${ellFormat}}${ellSuffix}<br>S1: %{x:.2f} S2: %{y:.2f} S3: %{z:.2f}<extra></extra>`,
         },
       ];
     }, [
@@ -476,6 +500,8 @@ export const PoincareSphere = React.memo<PoincareSphereProps>(
       displayUnit,
       isDark,
       t,
+      azimuthUnit,
+      ellipticityUnit,
     ]);
 
     return (

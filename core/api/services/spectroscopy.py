@@ -1,5 +1,4 @@
 import numpy as np
-
 from polarization_engine.analysis.ftir import analyze_ftir
 from polarization_engine.analysis.tds import calculate_stokes_from_tds, compute_fft
 

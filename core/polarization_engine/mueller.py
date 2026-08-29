@@ -58,7 +58,6 @@ def jones_to_mueller(jones_mat: NDArray) -> NDArray:
     if is_single:
         j_arr = j_arr[np.newaxis, ...]
 
-
     a = j_arr[..., 0, 0]
     b = j_arr[..., 0, 1]
     c = j_arr[..., 1, 0]
@@ -106,9 +105,7 @@ def jones_to_mueller(jones_mat: NDArray) -> NDArray:
     return m[0] if is_single else m
 
 
-def get_mueller_retarder(
-    retardation_rad: NDArray | float, azimuth_rad: NDArray | float
-) -> NDArray:
+def get_mueller_retarder(retardation_rad: NDArray | float, azimuth_rad: NDArray | float) -> NDArray:
     """
     Constructs a 4x4 Mueller matrix (or array of Mueller matrices) for a general phase retarder.
 

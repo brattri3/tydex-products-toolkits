@@ -2,7 +2,6 @@ import os
 import tempfile
 
 import numpy as np
-
 from polarization_engine.analysis.tds import (
     calculate_stokes_from_tds,
     compute_fft,

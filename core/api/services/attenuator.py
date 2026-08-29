@@ -1,7 +1,6 @@
 import os
 
 import numpy as np
-
 from polarization_engine.analysis.attenuator import MuellerAttenuatorModel, THzAttenuatorCalibrator
 
 
@@ -85,11 +84,8 @@ class AttenuatorService:
         S_final = model.forward_advanced(S_in, a1, a2, detector_type, target_azimuth)
 
         import math
-        actual_db_rel = (
-            10 * math.log10(max(S_final[0] / I_base, 1e-12))
-            if I_base > 0
-            else None
-        )
+
+        actual_db_rel = 10 * math.log10(max(S_final[0] / I_base, 1e-12)) if I_base > 0 else None
 
         return {
             "alpha1": float(a1),

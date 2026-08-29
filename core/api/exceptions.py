@@ -3,9 +3,8 @@ import traceback
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
-
 from polarization_engine.logger import logger
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 async def global_http_exception_handler(request: Request, exc: StarletteHTTPException):

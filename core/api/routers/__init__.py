@@ -1,8 +1,9 @@
 from fastapi import APIRouter
+
+from .attenuator import router as attenuator_router
 from .core import router as core_router
 from .polarization import router as polarization_router
 from .spectroscopy import router as spectroscopy_router
-from .attenuator import router as attenuator_router
 
 # Суб-роутер для API v1
 api_v1_router = APIRouter(prefix="/api/v1")

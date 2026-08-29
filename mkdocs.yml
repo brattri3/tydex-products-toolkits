@@ -27,22 +27,36 @@ plugins:
             show_if_no_docstring: true
 
 nav:
-  - Home: index.md
-  - User Manual: user_guide/USER_MANUAL.md
-  - Tutorials: user_guide/TUTORIALS.md
-  - FAQ: user_guide/FAQ.md
-  - API Reference: api.md
-  - Physics Engine Reference: physics/physics.md
-  - Developer Guide:
-      - Architecture: ARCHITECTURE.md
-      - Contributing: CONTRIBUTING.md
-      - Development: DEVELOPMENT.md
-      - Packaging: PACKAGING.md
-      - Testing: TESTING.md
-      - E2E Guide (Playwright): GUIDE_E2E.md
-      - UI Notes: UI_NOTES.md
-  - Obsolete/Migration Notes:
-      - Physics Metrics: physics/PHYSICS_METRICS.md
-      - Physics Metrics RU: physics/PHYSICS_METRICS_RU.md
-      - Planner Update Guide: PLANNER_UPDATE_GUIDE.md
-      - Readme Migration: README_MIGRATION.md
+  - Главная: index.md
+  - 📖 Руководства (User Guides):
+      - Обзор и анализатор поляризации: user_guide/USER_MANUAL.md
+      - Attenuator Studio: user_guide/ATTENUATOR_STUDIO.md
+      - Калибровка аттенюатора (TDS): user_guide/ATTENUATOR_CALIBRATION_GUIDE_RU.md
+      - Обучающие сценарии (Tutorials): user_guide/TUTORIALS.md
+      - Вопросы и ответы (FAQ): user_guide/FAQ.md
+  - 🛠 Разработка (How-To):
+      - Настройка и команды: DEVELOPMENT.md
+      - Тестирование: TESTING.md
+      - Сборка .exe (PyInstaller): PACKAGING.md
+      - E2E Тесты (Playwright): GUIDE_E2E.md
+      - Правила контрибьюта: CONTRIBUTING.md
+      - Antigravity & Vibe Coding: ANTIGRAVITY_WORKFLOW.md
+  - 📐 Архитектура & ADR:
+      - Обзор архитектуры: ARCHITECTURE.md
+      - Реестр решений (Index): architecture/000-index.md
+      - ADR-001 Декомпозиция API: architecture/ADR_001_API_Monolith_Decomposition.md
+      - ADR-002 Абстракция логики: architecture/ADR_002_Business_Logic_Abstraction.md
+      - ADR-003 Стейт фронтенда: architecture/ADR_003_Frontend_State_Management.md
+      - ADR-004 Безопасность типов: architecture/ADR_004_Type_Safety_And_Error_Handling.md
+      - ADR-005 Версионирование API: architecture/ADR_005_API_Versioning.md
+  - 🔬 Физика & Математика:
+      - Физический движок: physics/physics.md
+      - Оптические метрики: physics/PHYSICS_METRICS.md
+      - Метрики (RU): physics/PHYSICS_METRICS_RU.md
+      - FTIR Эллипсометрия: physics/ftir_ellipsometry_guide.md
+      - Макросы OPUS: physics/opus_macro_guidelines.md
+  - 🎨 Дизайн-система:
+      - UI Манифест: DESIGN_SYSTEM_MANIFESTO.md
+      - Спецификация компонентов: COMPONENT_SPECIFICATION.md
+      - Заметки по UI: UI_NOTES.md
+  - 📡 API Справочник: api.md

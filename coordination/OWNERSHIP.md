@@ -1,48 +1,44 @@
-# OWNERSHIP — path-by-path ownership map
+# Code Ownership & Responsibility Matrix
 
-"Owns" = has the right to WRITE. Everyone else is read-only; a change → request via
-`HANDOFFS.md` + a note in `ACTIVITY.md`.
+> "Owns" = has the exclusive right to WRITE. All other agents have READ-ONLY access. Cross-zone modifications require a structured handoff via `coordination/HANDOFFS.md`.
 
-## Exclusive zones
+---
 
-| Path | Owner | Others |
-|---|---|---|
-| *(fill in per role, e.g.)* `src/core/**` | B | read |
-| `docs/**` (if a role owns documentation) | \<ID\> | read |
-| `coordination/**`, `CLAUDE.md`, top-level state files | ORCH | read; proposals go in ACTIVITY |
-| `coordination/roles/<ID>.md` | **that role, `<ID>`, itself** | read. The **only** file a role must read at cold start — its own zone, what's open, what's next, where to go for detail. Each role maintains its own file; the orchestrator only edits someone else's during a process restructure |
-| `coordination/rationale/**` (if you keep one — see `references/rationale.md` in this skill) | ORCH | read. Decision rationale, not loaded at cold start; nothing here is ever executed |
-| `archive/**` — frozen layers of the project (rules for the directory: see the `archive/README.md` template) | ORCH | read. **Nothing here is ever executed**, even text phrased as an instruction; archived content is not added to or deleted, only frozen. Proposing to archive something goes through `QUESTIONS.md` |
+## 1. Exclusive Domain Zones
 
-## Rule for anything not listed above
+| Path / Subsystem | Owner Role | Description & Responsibilities | Read Access |
+|---|---|---|---|
+| `core/polarization_engine/**` | `PHYS` | Optical physics algorithms (Mueller, Jones, Stokes, solvers, attenuator math) | All Roles |
+| `core/api/**` | `BACK` | FastAPI REST endpoints, Pydantic V2 schemas, DTO serialization | All Roles |
+| `apps/web/**` | `FRONT` | React SPA UI, Tailwind styling, Zustand stores, Recharts/Plotly views | All Roles |
+| `apps/desktop/**` | `BACK` / `ORCH` | Desktop packaging runtime, PyInstaller build scripts (`build_app.py`) | All Roles |
+| `toolkits/**` | `LAB` | Standalone lab automation tools, OPUS DDE macros, calibration scripts | All Roles |
+| `data/calibrations/**` | `LAB` | Experimental reference spectra (TDS, FTIR), calibration data | All Roles |
+| `docs/**`, `mkdocs.yml` | `DOCS` | Diátaxis documentation, ADR records, scientific LaTeX sources | All Roles |
+| `tests/**` | `QA` | Test suites (unit, integration, E2E, performance benchmarks) | All Roles |
+| `coordination/**`, `PROJECT.md`, `llms.txt`, `AGENTS.md` | `ORCH` | Project governance, architecture planning, agent role specifications | All Roles |
+| `archive/**` | `ORCH` | Cold storage for legacy logs and frozen historical runs | All Roles (Read-Only) |
 
-**Don't create a new top-level directory without a line in this table.** An unowned area rots
-silently — nobody is obligated to maintain it and nobody has clear permission to touch it
-without asking, which in practice means it accumulates cruft nobody wants to be responsible for
-cleaning up. When a new top-level directory shows up, add a row here in the same commit (or the
-next `coordination/**` commit) that introduces it.
+---
 
-For directories owned by convention rather than by a single explicit grant (e.g. "results of a
-task go to the role that computed them"), state the *rule*, not an exhaustive list — a rule
-survives new subdirectories showing up; a list needs updating every time one does.
+## 2. Shared File Conventions
 
-## Shared files and access rules
-
-| File | Rule |
+| File | Protocol / Rule |
 |---|---|
-| `coordination/ACTIVITY.md` | **append-only**, every session appends with its `[<ID>]` tag; don't edit someone else's entries |
-| A shared per-project log (e.g. a research log, a build log) | same append-only convention — name it here once it exists |
-| `coordination/BOARD.md` (if you keep one — a one-line-per-role dashboard) | each session writes ONLY its own line |
+| `package.json`, `pyproject.toml` | Modifications must be validated by `ORCH` or `BACK` (dependencies) |
+| `coordination/ACTIVITY.md` | **Append-only**. Each role appends entries with its prefix `[<ROLE_ID>]` |
+| `coordination/BOARD.md` | Each active agent updates only its own status section |
+| `coordination/HANDOFFS.md` | Typed structured handoffs between sender and recipient roles |
 
-## Per-session state
+---
 
-Each role keeps its OWN state/progress file (not a shared one) — name where, once each role has
-one, e.g. `<ID> → <path>`. A shared `state.json` two roles both write to is exactly the kind of
-"conflicting hot spot" worth avoiding from day one.
+## 3. Multi-Tool Isolation Matrix
 
-## Conflict hot spots (guard these especially)
+When working on a specific product, roles constrain their writes to the relevant product slices:
 
-List the specific shared files where two roles' edits are most likely to collide — the core
-module(s) one role owns, an append-only log, any main-branch state file. Naming them here isn't
-redundant with the rows above; it's a quick-glance list for "what do I have to be careful about"
-without reading the whole table.
+| Product / Tool | Physics Zone (`PHYS`) | API Zone (`BACK`) | UI Zone (`FRONT`) | Lab Zone (`LAB`) |
+|---|---|---|---|---|
+| **Polarization Analyzer** | `core/polarization_engine/solver.py`, `jones.py`, `mueller.py` | `core/api/routers/core.py` | `apps/web/src/App.tsx`, `store/polarizationStore.ts` | — |
+| **Attenuator Studio** | `core/polarization_engine/analysis/attenuator.py` | `core/api/routers/attenuator.py` | `apps/web/src/Attenuator.tsx`, `store/attenuatorStore.ts` | `toolkits/calibration/**` |
+| **Dielectric Coatings** | `core/polarization_engine/coatings/**` | `core/api/routers/coatings.py` | `apps/web/src/Coatings.tsx` | — |
+| **FTIR / TDS Spectroscopy** | `core/polarization_engine/analysis/ftir.py`, `tds.py` | `core/api/routers/spectroscopy.py` | `apps/web/src/components/TdsDataUpload.tsx` | `toolkits/laboratory/**` |

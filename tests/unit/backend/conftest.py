@@ -1,5 +1,4 @@
 import pytest
-
 from polarization_engine.config import AppConfig
 
 

@@ -1,11 +1,11 @@
 import traceback
 
 from fastapi import APIRouter, Depends, HTTPException
+from polarization_engine.logger import logger
 
 from api.dependencies import get_spectroscopy_service
 from api.models import FtirRequest, TdsRequest, TdsResponse
 from api.services.spectroscopy import SpectroscopyService
-from polarization_engine.logger import logger
 
 router = APIRouter(tags=["Spectroscopy"])
 

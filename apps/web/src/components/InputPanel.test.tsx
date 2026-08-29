@@ -101,4 +101,95 @@ describe('InputPanel', () => {
 
     expect(onChange).toHaveBeenCalled();
   });
+
+  it('applies input polarization presets correctly', () => {
+    const { onChange } = setup();
+    const vButtons = screen.getAllByRole('button', { name: 'V' });
+    // First 'V' button is in Input State section
+    fireEvent.click(vButtons[0]);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inputAzimuth: 90,
+        inputEllipticity: 0,
+        isInputAzimuthValid: true,
+        isInputEllipticityValid: true,
+      })
+    );
+
+    const rcpButtons = screen.getAllByRole('button', { name: 'RCP' });
+    fireEvent.click(rcpButtons[0]);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inputAzimuth: 0,
+        inputEllipticity: 1,
+        isInputAzimuthValid: true,
+        isInputEllipticityValid: true,
+      })
+    );
+  });
+
+  it('applies target polarization presets correctly', () => {
+    const { onChange } = setup();
+    const lcpButtons = screen.getAllByRole('button', { name: 'LCP' });
+    // Second 'LCP' button is in Target Polarization section
+    fireEvent.click(lcpButtons[1]);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetAzimuth: 0,
+        targetEllipticity: -1,
+        isTargetAzimuthValid: true,
+        isTargetEllipticityValid: true,
+      })
+    );
+
+    const diagButtons = screen.getAllByRole('button', { name: '+45°' });
+    fireEvent.click(diagButtons[1]);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetAzimuth: 45,
+        targetEllipticity: 0,
+        isTargetAzimuthValid: true,
+        isTargetEllipticityValid: true,
+      })
+    );
+  });
+
+  it('converts preset units when azimuthUnit is rad and ellipticityUnit is deg', () => {
+    const { onChange } = setup({
+      azimuthUnit: 'rad',
+      ellipticityUnit: 'deg',
+    });
+
+    const vButtons = screen.getAllByRole('button', { name: 'V' });
+    fireEvent.click(vButtons[0]);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inputAzimuth: 1.571, // 90 deg -> 1.571 rad
+        inputEllipticity: 0,
+      })
+    );
+
+    const rcpButtons = screen.getAllByRole('button', { name: 'RCP' });
+    fireEvent.click(rcpButtons[0]);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inputAzimuth: 0,
+        inputEllipticity: 45, // +1.0 -> 45 deg
+      })
+    );
+  });
+
+  it('handles AppSelect changes for optimization mode and priority', () => {
+    const { onChange } = setup();
+    const selects = screen.getAllByRole('combobox');
+    expect(selects.length).toBeGreaterThanOrEqual(2);
+
+    // Change mode
+    fireEvent.change(selects[0], { target: { value: 'mono' } });
+    expect(onChange).toHaveBeenCalledWith({ optMode: 'mono' });
+
+    // Change priority
+    fireEvent.change(selects[1], { target: { value: 'stability' } });
+    expect(onChange).toHaveBeenCalledWith({ priority: 'stability' });
+  });
 });

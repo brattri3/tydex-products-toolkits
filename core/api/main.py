@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from polarization_engine.logger import logger
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.exceptions import (
@@ -20,7 +21,6 @@ from api.exceptions import (
 
 # Import extracted routers
 from api.routers import api_v1_router
-from polarization_engine.logger import logger
 
 app = FastAPI(title="TYDEX Polarization Toolkit API")
 

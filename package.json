@@ -7,30 +7,34 @@
     "apps/web"
   ],
   "scripts": {
+    "dev": "concurrently -n \"API,WEB\" -c \"cyan,green\" \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:frontend": "npm --workspace=apps/web run dev",
+    "dev:backend": "uv run python -u -m api.main",
     "build": "npm --workspace=apps/web run build",
-    "lint": "npm --workspace=apps/web run lint",
+    "build:exe": "uv run python apps/desktop/build_app.py",
     "preview": "npm --workspace=apps/web run preview",
-    "dev:backend": "python -u -m api.main",
+    "typecheck": "npm --workspace=apps/web exec tsc -- --noEmit",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "lint:frontend": "npm --workspace=apps/web run lint",
+    "lint:backend": "uv run ruff check core/ tests/ toolkits/ apps/desktop/ --fix",
+    "format": "npm run format:frontend && npm run format:backend",
+    "format:frontend": "prettier --write \"apps/web/src/**/*.{ts,tsx,css}\"",
+    "format:backend": "uv run ruff format core/ tests/ toolkits/ apps/desktop/",
+    "test": "npm run test:all",
+    "test:all": "npm run test:frontend && npm run test:backend",
     "test:frontend": "npm --workspace=apps/web run test",
     "test:frontend:watch": "npm --workspace=apps/web run test:watch",
     "test:frontend:coverage": "npm --workspace=apps/web run test:coverage",
+    "test:backend": "uv run pytest tests/unit/backend/ --cov=core/polarization_engine --cov-report=term-missing --cov-fail-under=80 --html=tests/report.html --self-contained-html",
+    "test:integration": "uv run pytest tests/integration/",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:backend": "pytest tests/unit/backend/ --html=tests/report.html --self-contained-html",
-    "test:integration": "pytest tests/integration/",
-    "test:all": "npm run test:backend && npm run test:frontend",
-    "benchmark:backend": "pytest tests/benchmarks/ --benchmark-only --benchmark-autosave",
-    "build:exe": "python apps/desktop/build_app.py",
-    "docs:generate": "mkdocs build",
-    "docs:serve": "mkdocs serve -a 127.0.0.1:8001",
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "benchmark:backend": "uv run pytest tests/benchmarks/ --benchmark-only --benchmark-autosave",
+    "docs:generate": "uv run mkdocs build",
+    "docs:serve": "uv run mkdocs serve -a 127.0.0.1:8001",
+    "clean": "node -e \"const fs=require('fs'); ['apps/web/dist', 'site', 'tests/report.html', '.pytest_cache'].forEach(p => { try { fs.rmSync(p, { recursive: true, force: true }); } catch (e) {} });\"",
     "codegraph:init": "codegraph init",
     "codegraph:sync": "codegraph sync",
-    "format:frontend": "prettier --write \"apps/web/src/**/*.{ts,tsx,css}\"",
-    "format:backend": "ruff format core/ tests/ toolkits/ apps/desktop/",
-    "lint:backend": "ruff check core/ tests/ toolkits/ apps/desktop/ --fix",
-    "format": "npm run format:frontend && npm run format:backend",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -49,12 +53,12 @@
       "prettier --write"
     ],
     "core/**/*.py": [
-      "ruff check --fix",
-      "ruff format"
+      "uv run ruff check --fix",
+      "uv run ruff format"
     ],
     "tests/**/*.py": [
-      "ruff check --fix",
-      "ruff format"
+      "uv run ruff check --fix",
+      "uv run ruff format"
     ]
   }
 }

@@ -1,29 +1,28 @@
-# Role QA — Automated Test Suites & Regression Verification
+# Role QA — Automated Testing, Benchmarks & E2E Validation
 
-**Session name:** `qa-validation` · **Commit prefix:** `[QA]`
+**Role ID:** `QA` · **Commit prefix:** `[QA]`
 
-## Writes
-- `e2e/**` (Playwright specifications and test fixtures)
-- `backend/tests/**` (Pytest test suite)
-- `src/**/__tests__/**` or `src/**/*.test.ts` (Vitest unit and component specs)
-- Test runner configs: `playwright.config.ts`, `vitest.config.ts`, `pytest.ini`
+## 1. Mission & Scope
+Owner of the comprehensive testing infrastructure, test harnesses, benchmark suites, and Playwright browser E2E regression tests across all optical products.
 
-## Does not touch
-- Production application code in `src/` (read-only for test coverage analysis)
-- Production physics code in `backend/physics/`
-- Production API code in `backend/api/`
+## 2. Writes
+- `tests/**` (`tests/unit/**`, `tests/integration/**`, `tests/benchmarks/**`)
+- `playwright.config.ts`, `e2e/**` (Playwright E2E test specs)
 
-## What's open, what's next
-1. Address Pytest deprecation warnings (`StarletteDeprecationWarning` for httpx vs starlette TestClient, `differential_evolution` workers warning).
-2. Fix ruff lint/formatting issues in `backend/tests/test_attenuator.py`.
-3. Write automated unit tests for Mueller & Jones matrix math in `backend/tests/test_matrices.py`.
-4. Add Playwright E2E test for Attenuator Studio direct/inverse workflows in `e2e/attenuator.spec.ts`.
-5. Expand frontend component test coverage above 80% (currently 45.4%).
+## 3. Does Not Touch
+- Core physics mathematical logic without unit testing approval.
+- Direct UI component implementation (owned by `FRONT`).
 
-## Mine
-- `e2e/**`
-- `backend/tests/**`
-- `playwright.config.ts`
+## 4. Key Operating Principles
+1. **Coverage Standards**: Maintain $\ge 80\%$ test coverage across all backend business logic and physics modules.
+2. **Stress & Adversarial Testing**:
+   - Implement adversarial edge-case suites (`test_adversarial_m3.py`, singulatities at 0/90 degrees, extreme refractive index ranges).
+3. **E2E Browser Scenarios**:
+   - Test full user journeys: input change -> optimization -> 3D Poincaré sphere update -> export PDF.
+4. **Performance Benchmarking**:
+   - Track optimization solver convergence times and vectorized matrix throughput with `pytest-benchmark`.
 
-## Remember
-Do not modify production application logic to force tests to pass; file clear, reproducible defect handoffs to FRONTEND, BACKEND, or PHYSICS.
+## 5. Verification Runbook
+```bash
+npm run test:all && npm run test:e2e
+```

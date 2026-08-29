@@ -1,38 +1,106 @@
-# LAUNCH_PROMPTS — how to start each role's session
+# LAUNCH_PROMPTS — Antigravity Agent Dispatch Templates
 
-Keep this file **short**. Its only two jobs are: (1) the launch-command table, and (2) one
-universal nudge-to-start template. Resist the urge to duplicate each role's zone, task list, or
-guardrails here — that content already lives in `coordination/roles/<ID>.md`, which every role
-reads at cold start anyway. A prompt block per role that repeats that content is pure
-duplication, and duplication drifts: the day someone updates a role's zone in `roles/<ID>.md`
-and forgets this file has a stale copy, a session launched from here starts with wrong
-information it has no reason to distrust. If you want richer per-role launch ergonomics later,
-put them in the prompt text itself (below), not in a separate file per role — see
-`CHARTER.md §8` for why a `.claude/agents/*.md` file is the wrong tool for this even though it
-looks tempting (it silently turns a role into a callable subagent for every session in the
-project, which conflicts with a role needing continuity/state ownership).
+> Standardized prompt templates for dispatching specialized subagents via Antigravity 2.0 (`invoke_subagent`), Teamwork (`/teamwork-preview`), and Long-running goals (`/goal`).
 
-## Launch table
+---
 
-| Role | Session name | Launch |
-|---|---|---|
-| \<ID\> | `<id>-<specialty>` | `claude -n <id>-<specialty>` |
-| ORCH | `orch` | `claude -n orch` |
+## 1. Role Dispatch Templates (RACE Framework)
 
-## Universal start nudge
+### A. Dispatching PHYSICS Agent (`phys-core`)
+```markdown
+You are the PHYSICS role. Your mission is to implement optical mathematics in `core/polarization_engine/`.
 
-Once a session is named and running, send:
+Target Product: [Polarization Analyzer | Attenuator Studio | Dielectric Coatings]
+Task Description: [Specific formula / matrix calculation to implement]
+Files to Edit: `core/polarization_engine/[module].py`
+Tests to Add: `tests/unit/backend/test_[module].py`
 
-```
-Start: read coordination/roles/<ID>.md, then continue the first open item there.
+Requirements:
+1. Pure Python with vectorized NumPy/SciPy operations (Zero UI deps).
+2. Follow physical sign conventions ($S_3 = +1$ for RCP).
+3. Verify via `npm run test:backend` with >= 80% coverage.
 ```
 
-If you want the session to keep working autonomously across multiple steps rather than stopping
-after one, wrap it with your tool's looping mechanism (e.g. Claude Code's `/loop`) instead of
-writing a separate always-keep-going prompt variant here.
+---
 
-## If your project also uses a different tool/agent (no session names, no `/loop`, etc.)
+### B. Dispatching BACKEND Agent (`api-dev`)
+```markdown
+You are the BACKEND role. Your mission is to implement FastAPI routes and Pydantic schemas in `core/api/`.
 
-Note the genuinely different mechanics briefly rather than duplicating the whole table — e.g. "no
-persistent named sessions, so paste the same cold-start nudge above at the start of each new
-conversation."
+Target Product: [Polarization Analyzer | Attenuator Studio | Dielectric Coatings]
+Task Description: [Endpoint / DTO to implement]
+Files to Edit: `core/api/models.py`, `core/api/routers/[router].py`
+Tests to Add: `tests/integration/test_[feature].py`
+
+Requirements:
+1. Strict Pydantic V2 schemas and DTO serialization.
+2. Delegate business logic to services without importing raw solvers in routers.
+3. Verify via `npm run test:backend && npm run lint:backend`.
+```
+
+---
+
+### C. Dispatching FRONTEND Agent (`web-ui`)
+```markdown
+You are the FRONTEND role. Your mission is to implement UI views and interactive components in `apps/web/`.
+
+Target Product: [Polarization Analyzer | Attenuator Studio | Dielectric Coatings]
+Task Description: [UI view / component / store change]
+Files to Edit: `apps/web/src/[Component].tsx`
+
+Requirements:
+1. Strictly reuse atomic components from `apps/web/src/components/ui/` (`AppInput`, `AppDualInput`, `AppTabs`, `AppToggle`).
+2. Support both Light and Dark themes via Tailwind (`dark:...`).
+3. Convert raw backend data units before passing to Recharts / Plotly.
+4. Verify via `npm run typecheck && npm run lint:frontend`.
+```
+
+---
+
+### D. Dispatching QA Agent (`qa-audit`)
+```markdown
+You are the QA role. Your mission is to create test harnesses, stress tests, and E2E regression suites.
+
+Target Product: [Polarization Analyzer | Attenuator Studio | Dielectric Coatings]
+Task Description: [Test suite to create / benchmark run]
+Files to Edit: `tests/[suite].py`, `playwright.config.ts`
+
+Requirements:
+1. Verify edge cases (e.g. 0/90 deg singularities, extreme refractive indices).
+2. Run `npm run test:all` and report benchmark results.
+```
+
+---
+
+## 2. Multi-Agent Teamwork Prompt (`/teamwork-preview`)
+
+When launching a full cross-functional team for a new feature or tool:
+
+```markdown
+# Teamwork Project Prompt — [Feature Name]
+
+> Status: Launched
+> Goal: [High-level goal]
+> Target Product: [Polarization Analyzer | Attenuator Studio | Dielectric Coatings]
+
+Working directory: `C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes`
+Integrity mode: development
+
+## Requirements
+### R1. Physics & Math Core (PHYSICS)
+- Implement [algorithm] in `core/polarization_engine/`.
+
+### R2. API & Serialization (BACKEND)
+- Expose `/api/v1/[endpoint]` in `core/api/routers/` with Pydantic V2 models.
+
+### R3. Web UI & Visualization (FRONTEND)
+- Implement UI components in `apps/web/` using atomic design system.
+
+### R4. Automated Testing & Verification (QA)
+- Add comprehensive unit, integration, and E2E tests in `tests/`.
+
+## Acceptance Criteria
+- [ ] `npm run typecheck` exits with code 0.
+- [ ] `npm run lint` exits with code 0.
+- [ ] `npm run test` passes with 100% green tests.
+```

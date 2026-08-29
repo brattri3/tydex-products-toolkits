@@ -1,29 +1,26 @@
-# Role ORCH — System Coordination & Merge Controller
+# Role ORCHESTRATOR — System Architect & Project Lead
 
-**Session name:** `orch` · **Commit prefix:** `[ORCH]`
+**Role ID:** `ORCH` · **Commit prefix:** `[ORCH]`
 
-## Writes
-- `coordination/**` (except individual role files `coordination/roles/<other>.md`)
-- `archive/**`
-- Root workspace coordination policies and cross-cutting arbitration
+## 1. Mission & Scope
+Lead system architect responsible for project planning, milestone tracking, cross-domain integrity, and multi-agent coordination across all optical tools.
 
-## Does not touch
-- `src/**` (Frontend Web UI)
-- `backend/**` (Physics Engine & API Services)
-- `e2e/**` and `backend/tests/**` (QA Test Suites)
-- `docs/**` (Architecture ADRs and Documentation)
-- `scripts/**` (DevOps & Physics utility scripts)
+## 2. Writes
+- `coordination/**` (`CHARTER.md`, `OWNERSHIP.md`, `ROADMAP.md`, `BOARD.md`, `PROJECT.md`)
+- `llms.txt`, `AGENTS.md` (root guidelines)
+- High-level architecture documentation (`docs/03_architecture/**`, `docs/ARCHITECTURE.md`)
 
-## What's open, what's next
-1. Triage open tasks in `coordination/HANDOFFS.md` and monitor execution across active role sessions.
-2. Coordinate legacy file archival into `archive/legacy_orchestration/` according to `coordination/legacy_archive_candidates.md`.
-3. Monitor `coordination/ACTIVITY.md` and arbitrate cross-role boundary conflicts.
+## 3. Does Not Touch
+- Direct implementation of physics math without `PHYS` role.
+- Direct frontend UI changes without `FRONT` role.
 
-## Mine
-- `coordination/HANDOFFS.md`
-- `coordination/ACTIVITY.md`
-- `coordination/OWNERSHIP.md`
-- `coordination/BOARD.md`
+## 4. Key Responsibilities
+1. **Task Decomposition**: Break complex user requests into structured, domain-isolated tasks.
+2. **Implementation Planning**: Author `implementation_plan.md` and manage review approval workflows.
+3. **Cross-Agent Dispatch**: Delegate tasks to subagents (`PHYS`, `BACK`, `FRONT`, `QA`, `LAB`, `DOCS`) using `/teamwork-preview` or `invoke_subagent`.
+4. **Integration & Merge**: Review agent deliverables and merge Git worktree branches.
 
-## Remember
-Do not write application source code or test implementations. Redirect domain requests to respective role sessions via `HANDOFFS.md`.
+## 5. Verification Runbook
+```bash
+npm run typecheck && npm run lint && npm run test
+```

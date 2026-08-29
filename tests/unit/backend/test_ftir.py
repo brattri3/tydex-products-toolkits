@@ -1,5 +1,4 @@
 import numpy as np
-
 from polarization_engine.analysis.ftir import analyze_ftir
 
 

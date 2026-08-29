@@ -1,7 +1,7 @@
-import sys
 try:
     import fitz  # PyMuPDF
-    doc = fitz.open('reference/paper.pdf')
+
+    doc = fitz.open("reference/paper.pdf")
     text = ""
     for page in doc:
         text += page.get_text()
@@ -9,7 +9,8 @@ try:
 except Exception as e:
     try:
         from PyPDF2 import PdfReader
-        reader = PdfReader('reference/paper.pdf')
+
+        reader = PdfReader("reference/paper.pdf")
         text = ""
         for page in reader.pages:
             text += page.extract_text()

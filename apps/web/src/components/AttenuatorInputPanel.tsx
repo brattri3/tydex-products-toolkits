@@ -4,6 +4,7 @@ import { Play, Settings2, HelpCircle, ChevronDown, ChevronUp } from 'lucide-reac
 import { FormSection, RadioGroup } from './SettingsControls';
 import { AppInput } from './ui/AppInput';
 import { AppButton } from './ui/AppButton';
+import { AppSelect } from './ui/AppSelect';
 
 export interface AttenuatorInputPanelProps {
   freqTarget: number;
@@ -227,7 +228,7 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                     const L1 = L - v / 2;
                     const L2 = L + v / 2;
                     if (L1 > 0) {
-                       setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
+                      setFreqBandwidth(SPEED_OF_LIGHT / L1 - SPEED_OF_LIGHT / L2);
                     }
                   } else {
                     setFreqBandwidth(v);
@@ -248,22 +249,31 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase">
-                {t('att_use_case_scenario') || 'Attenuator Use Case Scenario'}
-              </label>
-              <select
-                value={useCaseScenario}
-                onChange={(e) => setUseCaseScenario(e.target.value as any)}
-                className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-600 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 rounded-lg p-2 text-xs font-semibold focus:outline-none focus:border-teal"
-              >
-                <option value="tds_pca">{t('att_scenario_tds_pca') || 'THz-TDS with PCA Detector (Polarization Sensitive)'}</option>
-                <option value="golay_monochrom">{t('att_scenario_golay_monochrom') || 'Golay Cell with Monochromatic Source'}</option>
-                <option value="golay_thermal">{t('att_scenario_golay_thermal') || 'Golay Cell with Thermal (Depolarized) Source'}</option>
-              </select>
-            </div>
+            <AppSelect
+              label={t('att_use_case_scenario') || 'Attenuator Use Case Scenario'}
+              value={useCaseScenario}
+              onChange={(v) => setUseCaseScenario(v as any)}
+              options={[
+                {
+                  value: 'tds_pca',
+                  label:
+                    t('att_scenario_tds_pca') ||
+                    'THz-TDS with PCA Detector (Polarization Sensitive)',
+                },
+                {
+                  value: 'golay_monochrom',
+                  label:
+                    t('att_scenario_golay_monochrom') || 'Golay Cell with Monochromatic Source',
+                },
+                {
+                  value: 'golay_thermal',
+                  label:
+                    t('att_scenario_golay_thermal') ||
+                    'Golay Cell with Thermal (Depolarized) Source',
+                },
+              ]}
+            />
           </div>
-
           {/* SECTION 2: TARGET PARAMETERS (SOLVER) */}
           <div className="flex flex-col gap-3.5">
             <div className="flex items-center gap-2 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
@@ -328,7 +338,8 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 helperText={t('att_target_azimuth_help') || 'Desired exit beam polarization axis'}
               />
             </div>
-          </div>          {/* SECTION 3: MANUAL CONTROLS (DIRECT MODE) */}
+          </div>{' '}
+          {/* SECTION 3: MANUAL CONTROLS (DIRECT MODE) */}
           <div className="flex flex-col gap-3.5">
             <div className="flex items-center gap-2 pb-1.5 border-b border-dusty-700/50 dark:border-midnight-600/50">
               <div className="w-5 h-5 flex items-center justify-center bg-teal/10 rounded text-teal">
@@ -380,7 +391,6 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
               />
             </div>
           </div>
-
           {/* SECTION 4: ADVANCED SETUP */}
           <div className="flex flex-col border border-dusty-700 dark:border-midnight-700 rounded-lg p-2 bg-dusty-900/20 dark:bg-midnight-900/20">
             <button
@@ -393,20 +403,25 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
             {showAdvanced && (
               <div className="flex flex-col gap-4 px-2 py-3 mt-2 border-t border-dusty-700 dark:border-midnight-700 text-xs animate-in fade-in duration-300">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-dusty-400 uppercase">
-                    {t('att_pca_antenna_config') || 'PCA Antenna Configuration'}
-                  </label>
-                  <select
-                    value={pcaConfigMode}
-                    onChange={(e) => setPcaConfigMode(e.target.value as any)}
-                    className="w-full bg-dusty-900 dark:bg-midnight-900 border border-dusty-600 dark:border-midnight-600 text-dusty-100 dark:text-midnight-100 rounded-lg p-1.5 text-xs font-semibold focus:outline-none"
-                  >
-                    <option value="horizontal">{t('att_pca_horiz') || 'Co-polarized Horizontal (0°)'}</option>
-                    <option value="vertical">{t('att_pca_vert') || 'Co-polarized Vertical (90°)'}</option>
-                    <option value="custom">{t('att_pca_custom') || 'Custom (Independent Rotations)'}</option>
-                  </select>
-                </div>
+                <AppSelect
+                  label={t('att_pca_antenna_config') || 'PCA Antenna Configuration'}
+                  value={pcaConfigMode}
+                  onChange={(v) => setPcaConfigMode(v as any)}
+                  options={[
+                    {
+                      value: 'horizontal',
+                      label: t('att_pca_horiz') || 'Co-polarized Horizontal (0°)',
+                    },
+                    {
+                      value: 'vertical',
+                      label: t('att_pca_vert') || 'Co-polarized Vertical (90°)',
+                    },
+                    {
+                      value: 'custom',
+                      label: t('att_pca_custom') || 'Custom (Independent Rotations)',
+                    },
+                  ]}
+                />
 
                 {pcaConfigMode === 'custom' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2 bg-dusty-900/40 rounded-lg">
@@ -464,7 +479,9 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
 
                 {/* Hidden / Internal Toggle to switch UI versions */}
                 <div className="flex justify-between items-center mt-3 pt-3 border-t border-dusty-700/50">
-                  <span className="text-[10px] text-dusty-500 uppercase">{t('att_legacy_interface') || 'Legacy Interface (v1)'}</span>
+                  <span className="text-[10px] text-dusty-500 uppercase">
+                    {t('att_legacy_interface') || 'Legacy Interface (v1)'}
+                  </span>
                   <button
                     onClick={() => setActiveInterfaceMode('v1')}
                     className="px-3 py-1 bg-dusty-700 hover:bg-dusty-600 text-[10px] font-bold text-teal rounded-lg transition-colors border border-dusty-600/50 uppercase"
@@ -484,7 +501,9 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
   return (
     <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm flex flex-col h-full overflow-hidden transition-colors duration-300">
       <div className="flex justify-between items-center px-4 py-2 border-b border-dusty-700 bg-dusty-900/10">
-        <span className="text-[10px] text-teal font-bold uppercase tracking-wider">{t('att_legacy_interface_mode') || 'Legacy Interface Mode'}</span>
+        <span className="text-[10px] text-teal font-bold uppercase tracking-wider">
+          {t('att_legacy_interface_mode') || 'Legacy Interface Mode'}
+        </span>
         <button
           onClick={() => setActiveInterfaceMode('v2')}
           className="px-2.5 py-1 bg-teal hover:bg-teal-600 text-white text-[9px] font-bold rounded transition-colors uppercase"
@@ -1113,13 +1132,19 @@ export const AttenuatorInputPanel: React.FC<AttenuatorInputPanelProps> = ({
                 value={attenuationDisplayMode}
                 onChange={setAttenuationDisplayMode}
                 options={[
-                  { value: 'absolute', label: t('attenuator.referenceMode.absolute') || 'Absolute' },
-                  { value: 'relative', label: t('attenuator.referenceMode.relative') || 'Relative' },
+                  {
+                    value: 'absolute',
+                    label: t('attenuator.referenceMode.absolute') || 'Absolute',
+                  },
+                  {
+                    value: 'relative',
+                    label: t('attenuator.referenceMode.relative') || 'Relative',
+                  },
                 ]}
               />
               <span className="text-[10px] text-dusty-400 dark:text-midnight-400 italic">
-                {attenuationDisplayMode === 'absolute' 
-                  ? t('attenuator.referenceMode.absoluteHint') || '0 dB = theoretical input (100%)' 
+                {attenuationDisplayMode === 'absolute'
+                  ? t('attenuator.referenceMode.absoluteHint') || '0 dB = theoretical input (100%)'
                   : t('attenuator.referenceMode.relativeHint') || '0 dB = maximum at α = 0°'}
               </span>
             </div>

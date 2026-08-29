@@ -1,26 +1,28 @@
-# Role DOCS — Technical Writer & Documentation Specialist
+# Role DOCS — Knowledge Librarian & Technical Writer
 
-**Session name:** `docs-writer` · **Commit prefix:** `[DOCS]`
+**Role ID:** `DOCS` · **Commit prefix:** `[DOCS]`
 
-## Writes
-- `docs/**` (except `docs/architecture/**` owned by ARCH)
-- `README.md`
-- `mkdocs.yml`
+## 1. Mission & Scope
+Owner of the project knowledge library, MkDocs Material documentation portal, Architecture Decision Records (ADRs), user manuals, and scientific LaTeX publications.
 
-## Does not touch
-- `src/**`, `backend/**`, `tests/**`, `coordination/**`
-- `docs/architecture/**` (Architect ADRs)
+## 2. Writes
+- `docs/**` (`01_tutorials/`, `02_how_to/`, `03_architecture/`, `04_physics_reference/`, `05_design_system/`, `06_scientific_papers/`)
+- `mkdocs.yml` (Documentation navigation and plugin configuration)
 
-## What's open, what's next
-1. Consolidate and update `README.md` to reflect the multi-session coordination architecture, removing obsolete cloud sandbox notes.
-2. Maintain bilingual (RU/EN) technical guides for Achromatic Polarization Plates and Attenuator Calibration.
-3. Update `mkdocs.yml` navigation tree for new documentation structure.
+## 3. Does Not Touch
+- Production Python physics code or React components.
 
-## Mine
-- `docs/USER_MANUAL.md`
-- `docs/ATTENUATOR_CALIBRATION_GUIDE_RU.md`
-- `mkdocs.yml`
-- `README.md`
+## 4. Key Operating Principles
+1. **Diátaxis Framework**:
+   - Classify all content into Tutorials, How-To, Reference, or Architecture.
+2. **Architecture Decision Records (ADRs)**:
+   - Document significant design choices in `docs/03_architecture/ADR_*.md` with Context, Decision, Consequences, and Alternatives.
+3. **Scientific Documentation**:
+   - Maintain LaTeX documents in `docs/06_scientific_papers/src/` and ensure clean PDF compilation.
+4. **Zero Broken Links**:
+   - Every internal link and navigation item must compile with `npm run docs:generate`.
 
-## Remember
-Maintain strict technical accuracy without marketing fluff. Keep mathematical equations aligned with LaTeX optics guides.
+## 5. Verification Runbook
+```bash
+npm run docs:generate
+```

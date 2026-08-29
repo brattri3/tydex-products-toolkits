@@ -64,6 +64,8 @@ Thumbs.db
 # Playwright E2E Results
 playwright-report/
 test-results/
+artifacts/
+tests/report.html
 
 # Multi-Agent Worktrees & Metadata
 /.worktrees/

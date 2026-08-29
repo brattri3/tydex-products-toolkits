@@ -1,5 +1,4 @@
 import numpy as np
-
 from polarization_engine.stokes import (
     create_jones_vector,
     get_params_from_stokes,

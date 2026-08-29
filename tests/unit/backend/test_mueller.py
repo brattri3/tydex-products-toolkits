@@ -119,14 +119,17 @@ def test_mueller_retarder_vectorization():
     m_scalar_delta = get_mueller_retarder(np.pi / 2, thetas)
     assert m_scalar_delta.shape == (3, 4, 4)
     for i in range(3):
-        np.testing.assert_allclose(m_scalar_delta[i], get_mueller_retarder(np.pi / 2, thetas[i]), atol=1e-14)
+        np.testing.assert_allclose(
+            m_scalar_delta[i], get_mueller_retarder(np.pi / 2, thetas[i]), atol=1e-14
+        )
 
     # Test broadcasting when theta is scalar and delta is array
     m_scalar_theta = get_mueller_retarder(deltas, np.pi / 4)
     assert m_scalar_theta.shape == (3, 4, 4)
     for i in range(3):
-        np.testing.assert_allclose(m_scalar_theta[i], get_mueller_retarder(deltas[i], np.pi / 4), atol=1e-14)
-
+        np.testing.assert_allclose(
+            m_scalar_theta[i], get_mueller_retarder(deltas[i], np.pi / 4), atol=1e-14
+        )
 
 
 def test_mueller_retarder_rotator_equivalence():
@@ -303,11 +306,23 @@ def test_stokes_transform_equivalence():
     # Test elements: QWP at 0, QWP at 45, HWP at 22.5, Polarizer at 30
     test_elements = [
         ("QWP_0", get_jones_matrix(np.pi / 2, 0.0), get_mueller_retarder(np.pi / 2, 0.0)),
-        ("QWP_45", get_jones_matrix(np.pi / 2, np.pi / 4), get_mueller_retarder(np.pi / 2, np.pi / 4)),
+        (
+            "QWP_45",
+            get_jones_matrix(np.pi / 2, np.pi / 4),
+            get_mueller_retarder(np.pi / 2, np.pi / 4),
+        ),
         ("HWP_22.5", get_jones_matrix(np.pi, np.pi / 8), get_mueller_retarder(np.pi, np.pi / 8)),
-        ("POL_30", np.array([[np.cos(np.pi / 6) ** 2, np.cos(np.pi / 6) * np.sin(np.pi / 6)],
-                             [np.cos(np.pi / 6) * np.sin(np.pi / 6), np.sin(np.pi / 6) ** 2]], dtype=np.complex128),
-         get_mueller_polarizer(np.pi / 6, tp=1.0, ts=0.0)),
+        (
+            "POL_30",
+            np.array(
+                [
+                    [np.cos(np.pi / 6) ** 2, np.cos(np.pi / 6) * np.sin(np.pi / 6)],
+                    [np.cos(np.pi / 6) * np.sin(np.pi / 6), np.sin(np.pi / 6) ** 2],
+                ],
+                dtype=np.complex128,
+            ),
+            get_mueller_polarizer(np.pi / 6, tp=1.0, ts=0.0),
+        ),
     ]
 
     for state_az, state_ell in test_states:
@@ -319,12 +334,14 @@ def test_stokes_transform_equivalence():
             v_out = j_elem @ v_in
             s_out_expected_3 = jones_to_stokes(v_out)
             s0_expected = np.sum(np.abs(v_out) ** 2)
-            s_out_expected_4 = np.array([
-                s0_expected,
-                s_out_expected_3[0] * s0_expected,
-                s_out_expected_3[1] * s0_expected,
-                s_out_expected_3[2] * s0_expected,
-            ])
+            s_out_expected_4 = np.array(
+                [
+                    s0_expected,
+                    s_out_expected_3[0] * s0_expected,
+                    s_out_expected_3[1] * s0_expected,
+                    s_out_expected_3[2] * s0_expected,
+                ]
+            )
 
             s_out_mueller = stokes_transform(m_elem, s_in_4)
             np.testing.assert_allclose(s_out_mueller, s_out_expected_4, atol=1e-12)

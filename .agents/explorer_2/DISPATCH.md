@@ -1,17 +1,15 @@
-## 2026-08-27T10:37:04Z
-You are Explorer 2 (teamwork_preview_explorer).
-Your working directory: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_2
-Orchestrator conversation ID: 7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3
-Required Reading:
-1. ORIGINAL_REQUEST: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md
-2. PROJECT.md: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\orchestrator_2\PROJECT.md
+## 2026-08-29T13:24:09Z
+You are Explorer 2 (Domain: R1 Physics Engine & R2 REST Backend).
+Your working directory is: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_2
 
-Task:
-1. Deeply analyze the parsing and mutation requirements for parser.py and mutator.py for BOARD.md, QUESTIONS.md, HANDOFFS.md, INDEX.md.
-2. Formulate the exact algorithmic design for:
-   - Line-preserving table parsing and mutation (preserving markdown headers, comments, blank lines, column padding/alignment, escaped pipes `\|`).
-   - Line-preserving block/section mutation for HANDOFFS.md (headers, bullet points, status transitions).
-   - CRLF and LF newline handling, and UTF-8 encoding (including Cyrillic and unicode characters).
-3. Outline test scenarios and edge cases needed for safe mutation.
-4. Write your detailed findings and handoff to C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_2\handoff.md.
-5. Send a completion message back to the orchestrator with your report path.
+1. Read the authoritative user request at: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\ORIGINAL_REQUEST.md
+2. Read C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\PROJECT.md and C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\AGENTS.md
+3. Investigate `core/polarization_engine/`:
+   - Pure physics engine, optical calculus, Jones matrices, Mueller calculus, Stokes vectors, Attenuator models, optimization objectives.
+   - Vectorization, mathematical accuracy, edge cases (singularity, division by zero, non-physical parameters, boundary wavelengths).
+4. Investigate `core/api/`:
+   - FastAPI endpoints, Pydantic V2 schemas, route handlers, error models.
+   - Strict context & domain separation between UI/API and pure physics.
+   - Backend unit tests in `tests/unit/backend/`.
+5. Produce a structured diagnostic report for R1 (Physics) and R2 (Backend) with detected warnings, edge cases, and prioritized recommendations in `report_r1_r2.md` and `handoff.md` in your working directory.
+6. Message the orchestrator with your results when complete.

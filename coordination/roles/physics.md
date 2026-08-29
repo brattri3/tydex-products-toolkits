@@ -1,29 +1,32 @@
 # Role PHYSICS — Mathematical Optics & Polarization Engine
 
-**Session name:** `phys-core` · **Commit prefix:** `[PHYSICS]`
+**Role ID:** `PHYS` · **Commit prefix:** `[PHYS]`
 
-## Writes
-- `backend/physics/**` (Mueller/Jones matrices, Stokes vectors, numerical optimizers, TDS signal processing, calibration models)
-- `backend/benchmarks/**` (Performance benchmarks for physics algorithms)
-- `docs/GUIDE_EXPERIMENT_SETUP.md`, `docs/PHYSICS_METRICS*.md`
-- Standalone physics processing scripts: `scripts/attenuator_calibration.py`, `scripts/tds_attenuator_processing.py`
+## 1. Mission & Scope
+Owner of the scientific computing core. Implements pure optical mathematics, Mueller/Jones calculus, Stokes vectors, nonlinear optimization algorithms, and attenuator physics models.
 
-## Does not touch
-- `src/**` (Frontend Web UI)
-- `backend/api/**` and `backend/main.py` (FastAPI routing owned by BACKEND)
-- `e2e/**` and `backend/tests/**` (QA test files)
-- Build and packaging configurations (`package.json`, `.github/**`)
+## 2. Writes
+- `core/polarization_engine/**` (`mueller.py`, `jones.py`, `stokes.py`, `solver.py`, `materials.py`, `analysis/**`)
+- `tests/unit/backend/**` (Unit tests for physics algorithms)
+- `tests/benchmarks/**` (Numerical performance benchmarks)
 
-## What's open, what's next
-1. Implement advanced Mueller & Jones matrix calculation algorithms in `backend/physics/matrices.py`.
-2. Fix 20 ruff lint/style issues in `backend/physics/analysis/attenuator.py` (E701, W291, W293) and format files.
-3. Vectorize inverse solver routines using NumPy/SciPy for real-time attenuator angle optimization ($\theta_1, \theta_2$).
-4. Maintain strict physical convention ($E = E_0 e^{i(\omega t - kz)}$, $S_3 = 2\text{Im}(E_x E_y^*)$, RCP: $S_3 = +1$).
+## 3. Does Not Touch
+- `apps/web/**` (Web UI)
+- `core/api/routers/**` (FastAPI route handlers owned by `BACK`)
+- `apps/desktop/**` (Packaging owned by `BACK`/`ORCH`)
 
-## Mine
-- `backend/physics/**`
-- `backend/benchmarks/**`
-- `scripts/tds_attenuator_processing.py`
+## 4. Key Operating Principles
+1. **Zero UI Dependencies**: Keep `core/polarization_engine/` a pure scientific Python package (NumPy, SciPy, Numba).
+2. **Maximum Vectorization**: Use vectorized NumPy operations over arrays. Zero unnecessary Python loops.
+3. **Strict Physical Conventions**:
+   - Time-harmonic convention: $E = E_0 e^{i(\omega t - kz)}$
+   - Stokes vector: $S = [S_0, S_1, S_2, S_3]^T$
+   - Right-circular polarization (RCP): $S_3 = +1$
+   - Malus law: $I(\alpha_1, \alpha_2) = I_0 \cos^2(\alpha_1 - \alpha_2)$
+4. **Test-Driven Physics (TDD)**:
+   - Every formula and matrix constructor must have explicit `pytest` coverage in `tests/unit/backend/`.
 
-## Remember
-Vectorize all matrix and spectrum operations (Zero-Waste NumPy). Never mix Born & Wolf vs IEEE sign conventions. Maintain pure library separation without API dependencies.
+## 5. Verification Runbook
+```bash
+npm run test:backend && npm run lint:backend
+```

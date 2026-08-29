@@ -21,13 +21,20 @@ interface PolarizationPlaneProps {
   wlStart: number;
   wlEnd: number;
   displayUnit: 'um' | 'thz';
+  azimuthUnit?: 'deg' | 'rad';
+  ellipticityUnit?: 'a/b' | 'deg';
 }
 
-function getReImGamma(azDeg: number, ell: number) {
-  const chi = Math.atan(ell);
-  const psi = (azDeg * Math.PI) / 180;
+function getReImGamma(
+  az: number,
+  ell: number,
+  azUnit: 'deg' | 'rad' = 'deg',
+  ellUnit: 'a/b' | 'deg' = 'a/b'
+) {
+  const chi = ellUnit === 'deg' ? (ell * Math.PI) / 180 : Math.atan(ell);
+  const psi = azUnit === 'rad' ? az : (az * Math.PI) / 180;
   const denominator = 1 + Math.cos(2 * chi) * Math.cos(2 * psi);
-  if (denominator < 1e-6) return [0, 0];
+  if (Math.abs(denominator) < 1e-6) return [0, 0];
   const re = (Math.cos(2 * chi) * Math.sin(2 * psi)) / denominator;
   const im = Math.sin(2 * chi) / denominator;
   return [re, im];
@@ -45,6 +52,8 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
     wlStart,
     wlEnd,
     displayUnit,
+    azimuthUnit = 'deg',
+    ellipticityUnit = 'a/b',
   }) => {
     const { t } = useTranslation();
     const [isDark, setIsDark] = useState(false);
@@ -62,6 +71,9 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
     }, []);
 
     const dataLayout = useMemo(() => {
+      const azSuffix = azimuthUnit === 'rad' ? ' rad' : '°';
+      const ellSuffix = ellipticityUnit === 'deg' ? '°' : '';
+      const ellFormat = ellipticityUnit === 'deg' ? '1f' : '3f';
       const traces: any[] = [];
       const shapes: any[] = [];
       const annotations: any[] = [];
@@ -127,7 +139,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
       });
 
       // Initial input point
-      const [s0Re, s0Im] = getReImGamma(input.az, input.ell);
+      const [s0Re, s0Im] = getReImGamma(input.az, input.ell, azimuthUnit, ellipticityUnit);
 
       // Reachability Cloud
       if (reachabilityPoints && reachabilityPoints.length > 0) {
@@ -156,7 +168,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
       if (spectralData && spectralData.wavelengths.length > 0) {
         const c = 299.792458;
         const displayVals = isThz
-          ? spectralData.wavelengths.map((w) => c / w)
+          ? spectralData.wavelengths.map((w: number) => c / w)
           : spectralData.wavelengths;
 
         let minVal = Math.min(wlStart, wlEnd);
@@ -226,7 +238,12 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
             const v = displayVals[i];
             if (v < minVal || v > maxVal) continue;
             if (i === centerIdx) continue;
-            const [re, im] = getReImGamma(spectralData.azimuth[i], spectralData.ellipticity[i]);
+            const [re, im] = getReImGamma(
+              spectralData.azimuth[i],
+              spectralData.ellipticity[i],
+              azimuthUnit,
+              ellipticityUnit
+            );
             ax.push(re);
             ay.push(im);
             ap_colors.push(getTriadColor(v, minVal, maxVal, isDark));
@@ -241,13 +258,15 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
             y: ay,
             marker: { size: 4, color: ap_colors, opacity: 0.7 },
             customdata: ap_custom,
-            hovertemplate: `${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${t('chart_az') || 'Azimuth'}: %{customdata[1]:.1f}°<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[2]:.3f}<extra></extra>`,
+            hovertemplate: `${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${t('chart_az') || 'Azimuth'}: %{customdata[1]:.1f}${azSuffix}<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[2]:.${ellFormat}}${ellSuffix}<extra></extra>`,
           });
 
           // Center
           const [cre, cim] = getReImGamma(
             spectralData.azimuth[centerIdx],
-            spectralData.ellipticity[centerIdx]
+            spectralData.ellipticity[centerIdx],
+            azimuthUnit,
+            ellipticityUnit
           );
           // Spectral Trajectory curve connecting all wavelengths sequentially
           const lineRx: number[] = [];
@@ -256,7 +275,12 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
           for (let i = 0; i < displayVals.length; i++) {
             const v = displayVals[i];
             if (v < minVal || v > maxVal) continue;
-            const [re, im] = getReImGamma(spectralData.azimuth[i], spectralData.ellipticity[i]);
+            const [re, im] = getReImGamma(
+              spectralData.azimuth[i],
+              spectralData.ellipticity[i],
+              azimuthUnit,
+              ellipticityUnit
+            );
             lineRx.push(re);
             lineRy.push(im);
             lineCustom.push([v, spectralData.azimuth[i], spectralData.ellipticity[i], i]);
@@ -282,7 +306,12 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
           for (let i = 0; i < displayVals.length; i += rayStep) {
             const v = displayVals[i];
             if (v < minVal || v > maxVal) continue;
-            const [re, im] = getReImGamma(spectralData.azimuth[i], spectralData.ellipticity[i]);
+            const [re, im] = getReImGamma(
+              spectralData.azimuth[i],
+              spectralData.ellipticity[i],
+              azimuthUnit,
+              ellipticityUnit
+            );
             raysRx.push(s0Re, re, null);
             raysRy.push(s0Im, im, null);
           }
@@ -319,11 +348,16 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
                 centerIdx,
               ],
             ],
-            hovertemplate: `<b>${t('lbl_center') || 'Center'}</b><br>${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${t('chart_az') || 'Azimuth'}: %{customdata[1]:.1f}°<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[2]:.3f}<extra></extra>`,
+            hovertemplate: `<b>${t('lbl_center') || 'Center'}</b><br>${isThz ? 'ν' : 'λ'}: %{customdata[0]:.2f}<br>${t('chart_az') || 'Azimuth'}: %{customdata[1]:.1f}${azSuffix}<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[2]:.${ellFormat}}${ellSuffix}<extra></extra>`,
           });
         } else {
           // Mono mode
-          const [re, im] = getReImGamma(spectralData.azimuth[0], spectralData.ellipticity[0]);
+          const [re, im] = getReImGamma(
+            spectralData.azimuth[0],
+            spectralData.ellipticity[0],
+            azimuthUnit,
+            ellipticityUnit
+          );
           traces.push({
             type: 'scatter',
             mode: 'markers',
@@ -337,7 +371,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
               line: { color: 'white', width: 1 },
             },
             customdata: [[spectralData.azimuth[0], spectralData.ellipticity[0]]],
-            hovertemplate: `<b>${t('lbl_result') || 'Result'}</b><br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}°<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.3f}<extra></extra>`,
+            hovertemplate: `<b>${t('lbl_result') || 'Result'}</b><br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}${azSuffix}<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.${ellFormat}}${ellSuffix}<extra></extra>`,
           });
         }
       }
@@ -350,11 +384,11 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
         y: [s0Im],
         marker: { color: '#3b82f6', size: 10, line: { color: 'white', width: 1 } },
         customdata: [[input.az, input.ell]],
-        hovertemplate: `${t('tt_initial_state') || 'Initial State'}<br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}°<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.3f}<extra></extra>`,
+        hovertemplate: `${t('tt_initial_state') || 'Initial State'}<br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}${azSuffix}<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.${ellFormat}}${ellSuffix}<extra></extra>`,
       });
 
       // Target point
-      const [tRe, tIm] = getReImGamma(target.az, target.ell);
+      const [tRe, tIm] = getReImGamma(target.az, target.ell, azimuthUnit, ellipticityUnit);
       traces.push({
         type: 'scatter',
         mode: 'markers',
@@ -363,7 +397,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
         y: [tIm],
         marker: { color: '#a855f7', size: 10, line: { color: 'white', width: 1 } },
         customdata: [[target.az, target.ell, targetTolerance.az, targetTolerance.ell]],
-        hovertemplate: `${t('tt_target_state') || 'Target State'}<br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}° ±%{customdata[2]:.1f}°<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.3f} ±%{customdata[3]:.3f}<extra></extra>`,
+        hovertemplate: `${t('tt_target_state') || 'Target State'}<br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}${azSuffix} ±%{customdata[2]:.1f}${azSuffix}<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.${ellFormat}}${ellSuffix} ±%{customdata[3]:.${ellFormat}}${ellSuffix}<extra></extra>`,
       });
 
       // Tolerance Polygon
@@ -383,7 +417,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
         const el =
           Math.max(-1, target.ell - tolEll) +
           ((Math.min(1, target.ell + tolEll) - Math.max(-1, target.ell - tolEll)) * i) / steps_tol;
-        const [re, im] = getReImGamma(target.az + tolAz, el);
+        const [re, im] = getReImGamma(target.az + tolAz, el, azimuthUnit, ellipticityUnit);
         tolX.push(re);
         tolY.push(im);
       }
@@ -397,7 +431,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
         const el =
           Math.min(1, target.ell + tolEll) -
           ((Math.min(1, target.ell + tolEll) - Math.max(-1, target.ell - tolEll)) * i) / steps_tol;
-        const [re, im] = getReImGamma(target.az - tolAz, el);
+        const [re, im] = getReImGamma(target.az - tolAz, el, azimuthUnit, ellipticityUnit);
         tolX.push(re);
         tolY.push(im);
       }
@@ -426,7 +460,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
 
       for (let i = 0; i < validTrack.length; i++) {
         const pt = validTrack[i];
-        const [re, im] = getReImGamma(pt.az, pt.ell);
+        const [re, im] = getReImGamma(pt.az, pt.ell, azimuthUnit, ellipticityUnit);
         tx.push(re);
         ty.push(im);
         if (pt.type === 'boundary') {
@@ -454,7 +488,7 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
         y: by,
         marker: { color: '#f97316', size: 6, line: { color: 'white', width: 1 } },
         customdata: customB,
-        hovertemplate: `${t('lbl_plate_boundary') || 'Plate Boundary'}<br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}°<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.3f}<extra></extra>`,
+        hovertemplate: `${t('lbl_plate_boundary') || 'Plate Boundary'}<br>${t('chart_az') || 'Azimuth'}: %{customdata[0]:.1f}${azSuffix}<br>${t('chart_ell') || 'Ellipticity'}: %{customdata[1]:.${ellFormat}}${ellSuffix}<extra></extra>`,
       });
 
       return { traces, shapes, annotations };
@@ -471,6 +505,8 @@ export const PolarizationPlane = React.memo<PolarizationPlaneProps>(
       displayUnit,
       isDark,
       t,
+      azimuthUnit,
+      ellipticityUnit,
     ]);
 
     return (

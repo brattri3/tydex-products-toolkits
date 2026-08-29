@@ -37,14 +37,15 @@ class TDSSignalProcessor:
 
 
 # --- Blanco Model Constants and Functions ---
-P_EFF_DEFAULT = 15.50e-6      # 15.50 um in meters
-D_EFF_DEFAULT = 5.67e-6       # 5.67 um in meters
-LOSS_FACTOR_DEFAULT = 0.255   # dB / THz^1.58
+P_EFF_DEFAULT = 15.50e-6  # 15.50 um in meters
+D_EFF_DEFAULT = 5.67e-6  # 5.67 um in meters
+LOSS_FACTOR_DEFAULT = 0.255  # dB / THz^1.58
 LOSS_EXPONENT_DEFAULT = 1.58
 ANGLE_OFFSET_DEFAULT = -0.45  # degrees
-NOISE_DB_DEFAULT = -45.0      # dB
+NOISE_DB_DEFAULT = -45.0  # dB
 
 EPS = 1e-12
+
 
 def compute_C(m: int, p_over_lambda: float) -> complex:
     """
@@ -54,33 +55,37 @@ def compute_C(m: int, p_over_lambda: float) -> complex:
     val = m**2 - p_over_lambda**2
     return np.sqrt(val + 1j * 1e-9)
 
+
 def safe_log(x: float) -> float:
     return np.log(max(x, EPS))
+
 
 def compute_A1(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     if d_over_p <= 0 or d_over_p >= 1:
         return 1.0
     pi_d_over_lambda = np.pi * d_over_p * p_over_lambda
     log_arg = 1.0 / (np.pi * d_over_p)
-    term2 = 0.5 * (pi_d_over_lambda)**2 * (safe_log(log_arg) + 0.75)
+    term2 = 0.5 * (pi_d_over_lambda) ** 2 * (safe_log(log_arg) + 0.75)
     sum_m = 0.0
     for m in range(1, N + 1):
-        sum_m += (1.0 / compute_C(m, p_over_lambda) - 1.0 / m)
-    term3 = 0.5 * (pi_d_over_lambda)**2 * sum_m
+        sum_m += 1.0 / compute_C(m, p_over_lambda) - 1.0 / m
+    term3 = 0.5 * (pi_d_over_lambda) ** 2 * sum_m
     return 1.0 + term2 + term3
+
 
 def compute_A2(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     if d_over_p <= 0 or d_over_p >= 1:
         return 1.0
     pi_d_over_lambda = np.pi * d_over_p * p_over_lambda
     log_arg = 1.0 / (np.pi * d_over_p)
-    term2 = 0.5 * (pi_d_over_lambda)**2 * (11.0 / 4.0 - safe_log(log_arg))
-    term3 = (1.0 / 24.0) * (pi_d_over_lambda)**2
+    term2 = 0.5 * (pi_d_over_lambda) ** 2 * (11.0 / 4.0 - safe_log(log_arg))
+    term3 = (1.0 / 24.0) * (pi_d_over_lambda) ** 2
     sum_m = 0.0
     for m in range(1, N + 1):
-        sum_m += (m - 0.5 / m * (p_over_lambda)**2 - compute_C(m, p_over_lambda))
-    term4 = - (pi_d_over_lambda)**2 * sum_m
+        sum_m += m - 0.5 / m * (p_over_lambda) ** 2 - compute_C(m, p_over_lambda)
+    term4 = -((pi_d_over_lambda) ** 2) * sum_m
     return 1.0 + term2 + term3 + term4
+
 
 def compute_fa(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     if d_over_p <= 0 or d_over_p >= 1:
@@ -88,7 +93,8 @@ def compute_fa(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     A2 = compute_A2(p_over_lambda, d_over_p, N)
     if abs(A2) < EPS:
         return 1e6
-    return 0.5 * p_over_lambda * (np.pi * d_over_p)**2 / A2
+    return 0.5 * p_over_lambda * (np.pi * d_over_p) ** 2 / A2
+
 
 def compute_fb(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     if d_over_p <= 0 or d_over_p >= 1:
@@ -97,36 +103,40 @@ def compute_fb(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     A2 = compute_A2(p_over_lambda, d_over_p, N)
     if abs(A2) < EPS or abs(p_over_lambda) < EPS:
         return -1e6
-    term1 = 2.0 / p_over_lambda * (1.0 / (np.pi * d_over_p))**2 * A1
-    term2 = - p_over_lambda / 4.0 * (np.pi * d_over_p)**2 / A2
+    term1 = 2.0 / p_over_lambda * (1.0 / (np.pi * d_over_p)) ** 2 * A1
+    term2 = -p_over_lambda / 4.0 * (np.pi * d_over_p) ** 2 / A2
     return term1 + term2
+
 
 def compute_fc(p_over_lambda: float, d_over_p: float, N: int = 15) -> float:
     if d_over_p <= 0 or d_over_p >= 1:
         return 0.0
     sum_m = 0.0
     for m in range(1, N + 1):
-        sum_m += (1.0 / compute_C(m, p_over_lambda) - 1.0 / m)
+        sum_m += 1.0 / compute_C(m, p_over_lambda) - 1.0 / m
     log_arg = 1.0 / (np.pi * d_over_p)
     return p_over_lambda * (safe_log(log_arg) + sum_m)
+
 
 def compute_fd(p_over_lambda: float, d_over_p: float) -> float:
     if d_over_p <= 0 or d_over_p >= 1:
         return 0.0
-    return p_over_lambda * (np.pi * d_over_p)**2
+    return p_over_lambda * (np.pi * d_over_p) ** 2
+
 
 def compute_t_perp(p_over_lambda: float, d_over_p: float, N: int = 15) -> complex:
     fa = compute_fa(p_over_lambda, d_over_p, N)
     fb = compute_fb(p_over_lambda, d_over_p, N)
     Za = -1j / fa if abs(fa) > EPS else -1e9j
     Zb = -1j / fb if abs(fb) > EPS else -1e9j
-    num1 = Za**2 + Za*Zb + (Za**2)*Zb
-    den1 = 2.0*Za + Za**2 + Zb + Za*Zb
+    num1 = Za**2 + Za * Zb + (Za**2) * Zb
+    den1 = 2.0 * Za + Za**2 + Zb + Za * Zb
     Z1 = num1 / den1 if abs(den1) > EPS else 0j
     Z2 = Za / (1.0 + Za) if abs(1.0 + Za) > EPS else 1.0 + 0j
     num_t = 2.0 * Z1 * Z2
     den_t = (1.0 + Z1) * (Zb + Z2)
     return num_t / den_t if abs(den_t) > EPS else 0j
+
 
 def compute_t_par(p_over_lambda: float, d_over_p: float, N: int = 15) -> complex:
     fc = compute_fc(p_over_lambda, d_over_p, N)
@@ -136,37 +146,51 @@ def compute_t_par(p_over_lambda: float, d_over_p: float, N: int = 15) -> complex
     den34 = 1.0 + Zc + Zd
     if abs(den34) < EPS:
         return 0.0
-    Z3 = (Zd + 2.0*Zc*Zd + Zd**2 + Zc) / den34
-    Z4 = (Zc + Zc*Zd) / den34
+    Z3 = (Zd + 2.0 * Zc * Zd + Zd**2 + Zc) / den34
+    Z4 = (Zc + Zc * Zd) / den34
     num_t = 2.0 * Z3 * Z4
     den_t = (1.0 + Z3) * (Zd + Z4) * (1.0 + Zd)
     return num_t / den_t if abs(den_t) > EPS else 0j
 
-def get_blanco_tp_ts(freq_THz: float, p: float = P_EFF_DEFAULT, d: float = D_EFF_DEFAULT, 
-                     loss_factor: float = LOSS_FACTOR_DEFAULT, loss_exponent: float = LOSS_EXPONENT_DEFAULT) -> tuple[float, float]:
+
+def get_blanco_tp_ts(
+    freq_THz: float,
+    p: float = P_EFF_DEFAULT,
+    d: float = D_EFF_DEFAULT,
+    loss_factor: float = LOSS_FACTOR_DEFAULT,
+    loss_exponent: float = LOSS_EXPONENT_DEFAULT,
+) -> tuple[float, float]:
     if freq_THz <= 0:
         return 0.0, 0.0
     c_light = 3e8
     lambda_m = c_light / (freq_THz * 1e12)
     p_over_lambda = p / lambda_m
     d_over_p = d / p
-    
+
     t_perp = compute_t_perp(p_over_lambda, d_over_p)
     t_par = compute_t_par(p_over_lambda, d_over_p)
-    
+
     loss_factor_np = loss_factor / 4.343
-    exp_loss = np.exp(-0.5 * loss_factor_np * (freq_THz ** loss_exponent))
-    
+    exp_loss = np.exp(-0.5 * loss_factor_np * (freq_THz**loss_exponent))
+
     t_perp_eff = t_perp * exp_loss
     t_par_eff = t_par * exp_loss
-    
-    return float(np.abs(t_perp_eff)**2), float(np.abs(t_par_eff)**2)
+
+    return float(np.abs(t_perp_eff) ** 2), float(np.abs(t_par_eff) ** 2)
 
 
 class MuellerAttenuatorModel:
-    def __init__(self, Tp=None, Ts=None, freq_THz=None, p=P_EFF_DEFAULT, d=D_EFF_DEFAULT, 
-                 loss_factor=LOSS_FACTOR_DEFAULT, loss_exponent=LOSS_EXPONENT_DEFAULT,
-                 angle_offset=0.0):
+    def __init__(
+        self,
+        Tp=None,
+        Ts=None,
+        freq_THz=None,
+        p=P_EFF_DEFAULT,
+        d=D_EFF_DEFAULT,
+        loss_factor=LOSS_FACTOR_DEFAULT,
+        loss_exponent=LOSS_EXPONENT_DEFAULT,
+        angle_offset=0.0,
+    ):
         self.angle_offset = angle_offset
         if freq_THz is not None:
             tp_calc, ts_calc = get_blanco_tp_ts(freq_THz, p, d, loss_factor, loss_exponent)
@@ -454,13 +478,13 @@ class THzAttenuatorCalibrator:
             freqs = np.linspace(0.1, 2.5, 100)
             angles_to_plot = [0, 20, 30, 40, 50, 60, 70, 80, 90]
             spectra = {}
-            
+
             p = getattr(self, "calibrated_p", P_EFF_DEFAULT)
             d = getattr(self, "calibrated_d", D_EFF_DEFAULT)
             loss_factor = getattr(self, "calibrated_loss", LOSS_FACTOR_DEFAULT)
             angle_offset = getattr(self, "calibrated_offset", ANGLE_OFFSET_DEFAULT)
             t_noise = 10 ** (NOISE_DB_DEFAULT / 10)
-            
+
             for a in angles_to_plot:
                 angle_rad = np.radians(a - angle_offset)
                 spec_db = []
@@ -468,7 +492,9 @@ class THzAttenuatorCalibrator:
                     tp_f, ts_f = get_blanco_tp_ts(f, p, d, loss_factor, LOSS_EXPONENT_DEFAULT)
                     t_perp_eff = np.sqrt(tp_f)
                     t_par_eff = np.sqrt(ts_f)
-                    T = (t_perp_eff * (np.cos(angle_rad) ** 2) + t_par_eff * (np.sin(angle_rad) ** 2)) ** 2
+                    T = (
+                        t_perp_eff * (np.cos(angle_rad) ** 2) + t_par_eff * (np.sin(angle_rad) ** 2)
+                    ) ** 2
                     T_with_noise = np.clip(T + t_noise, 1e-12, 1.0)
                     spec_db.append(float(10 * np.log10(T_with_noise)))
                 spectra[str(a)] = spec_db
@@ -488,36 +514,50 @@ class THzAttenuatorCalibrator:
             self.calibrated_d = D_EFF_DEFAULT
             self.calibrated_loss = LOSS_FACTOR_DEFAULT
             self.calibrated_offset = ANGLE_OFFSET_DEFAULT
-            
-            Tp_opt, Ts_opt = get_blanco_tp_ts(freq_target, P_EFF_DEFAULT, D_EFF_DEFAULT, LOSS_FACTOR_DEFAULT, LOSS_EXPONENT_DEFAULT)
+
+            Tp_opt, Ts_opt = get_blanco_tp_ts(
+                freq_target,
+                P_EFF_DEFAULT,
+                D_EFF_DEFAULT,
+                LOSS_FACTOR_DEFAULT,
+                LOSS_EXPONENT_DEFAULT,
+            )
             return Tp_opt, Ts_opt, ANGLE_OFFSET_DEFAULT
 
         def error_params(params):
             p_um, d_um, loss_val, alpha0 = params[0], params[1], params[2], params[3]
-            if p_um < 5.0 or p_um > 30.0: return 1e8
-            if d_um < 1.0 or d_um > p_um: return 1e8
-            if loss_val < 0.0 or loss_val > 2.0: return 1e8
-            if abs(alpha0) > 10.0: return 1e8
-            
+            if p_um < 5.0 or p_um > 30.0:
+                return 1e8
+            if d_um < 1.0 or d_um > p_um:
+                return 1e8
+            if loss_val < 0.0 or loss_val > 2.0:
+                return 1e8
+            if abs(alpha0) > 10.0:
+                return 1e8
+
             p_m = p_um * 1e-6
             d_m = d_um * 1e-6
-            
-            tp_blanco, ts_blanco = get_blanco_tp_ts(freq_target, p_m, d_m, loss_val, LOSS_EXPONENT_DEFAULT)
+
+            tp_blanco, ts_blanco = get_blanco_tp_ts(
+                freq_target, p_m, d_m, loss_val, LOSS_EXPONENT_DEFAULT
+            )
             t_perp_val = np.sqrt(tp_blanco)
             t_par_val = np.sqrt(ts_blanco)
-            
+
             err = 0.0
             for i, a_rotated in enumerate(angles):
                 rad = np.deg2rad(a_rotated - alpha0)
                 # Scenario A
-                T_model = (t_perp_val * (np.cos(rad) ** 2) + t_par_val * (np.sin(rad) ** 2)) ** 2 + t_noise
-                
+                T_model = (
+                    t_perp_val * (np.cos(rad) ** 2) + t_par_val * (np.sin(rad) ** 2)
+                ) ** 2 + t_noise
+
                 weight = 1.0 / (transmissions[i] + 0.002)
                 if abs(a_rotated - 90.0) < 1.0:
                     weight *= 120.0
                 elif abs(a_rotated - 0.0) < 1.0:
                     weight *= 10.0
-                    
+
                 err += weight * (T_model - transmissions[i]) ** 2
             return err
 
@@ -529,5 +569,11 @@ class THzAttenuatorCalibrator:
         self.calibrated_loss = res.x[2]
         self.calibrated_offset = res.x[3]
 
-        Tp_opt, Ts_opt = get_blanco_tp_ts(freq_target, self.calibrated_p, self.calibrated_d, self.calibrated_loss, LOSS_EXPONENT_DEFAULT)
+        Tp_opt, Ts_opt = get_blanco_tp_ts(
+            freq_target,
+            self.calibrated_p,
+            self.calibrated_d,
+            self.calibrated_loss,
+            LOSS_EXPONENT_DEFAULT,
+        )
         return Tp_opt, Ts_opt, self.calibrated_offset

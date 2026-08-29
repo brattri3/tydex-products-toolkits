@@ -1,6 +1,7 @@
 import traceback
 
 from fastapi import APIRouter, Depends, HTTPException
+from polarization_engine.logger import logger
 
 from api.dependencies import get_attenuator_service
 from api.models import (
@@ -11,7 +12,6 @@ from api.models import (
     AttenuatorDirectRequest,
 )
 from api.services.attenuator import AttenuatorService
-from polarization_engine.logger import logger
 
 router = APIRouter(prefix="/attenuator", tags=["Attenuator"])
 

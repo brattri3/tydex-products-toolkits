@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-
 from polarization_engine.config import AppConfig
 from polarization_engine.engine import PolarizationEngine
 

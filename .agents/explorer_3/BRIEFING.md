@@ -1,40 +1,43 @@
-# BRIEFING — 2026-08-27T10:40:00Z
+# BRIEFING — 2026-08-29T13:30:50Z
 
 ## Mission
-Analyze requirements and architecture for git_service.py, Streamlit UI (dashboard.py, components.py), and pytest test harness design for the Multi-Agent Coordination Dashboard.
+Investigate R3 (Frontend: React 18, Vite, UI component integrity, 4-state support, theme support) and R5 (Lab Toolkits: OPUS macros, calibration fitters, TDS/FTIR data handling, desktop app packaging) in tydex-products-toolkits.
 
 ## 🔒 My Identity
-- Archetype: explorer
-- Roles: [investigator, architect, test-designer]
+- Archetype: Teamwork explorer
+- Roles: Read-only investigation: analyze problems, synthesize findings, produce structured reports
 - Working directory: C:\Users\pop\.gemini\antigravity\worktrees\tydex-products-toolkits\pull-latest-git-changes\.agents\explorer_3
-- Original parent: 7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3
-- Milestone: exploration_git_ui_test_harness
+- Original parent: f9f393c3-4119-4a74-a4bd-2e80832a8b80
+- Milestone: Diagnostic and Investigation Phase
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement
-- Produce 5-component handoff report (handoff.md)
-- All findings must be backed by concrete observations and code/architecture specifications
-- Communication via send_message to parent (7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3)
+- Read-only investigation — do NOT implement / modify source code outside .agents/explorer_3
+- Domain separation: R3 Frontend & R5 Lab Toolkits
+- Rigorous evidence chains (file paths, line numbers, exact observations)
 
 ## Current Parent
-- Conversation ID: 7bf3b3b4-14e2-4a84-8d2c-6cd663c2fad3
-- Updated: not yet
+- Conversation ID: f9f393c3-4119-4a74-a4bd-2e80832a8b80
+- Updated: 2026-08-29T13:30:50Z
 
 ## Investigation State
-- **Explored paths**: `assets/coordination/tools/`, `CHARTER.md`, git porcelain command outputs, isolation behavior, trailer parsing with `git interpret-trailers`, `uv run --with pytest`, Streamlit layout patterns.
+- **Explored paths**:
+  - `apps/web/` (React 18, TypeScript, Vite, Tailwind, Recharts, Plotly, UI components in `src/components/ui/`, pages `App.tsx`, `Constructor.tsx`, `Attenuator.tsx`, `HomePage.tsx`)
+  - `toolkits/` (`calibration/attenuator_calibration.py`, `calibration/tds_attenuator_processing.py`, `laboratory/opus_macros/auto_polarization_measure.mac`, `utils/find_formulas.py`, `utils/read_pdf.py`)
+  - `data/calibrations/` (`demo/`, `TGC-W10-001/` TDS dataset waveforms)
+  - `apps/desktop/` (`build_app.py` PyInstaller builder)
 - **Key findings**:
-  - `git commit --only <file>` safely commits isolated file leaving other dirty/staged files intact in index.
-  - `git interpret-trailers` successfully parses `--trailer` trailers when preceded by blank line.
-  - `git worktree list --porcelain` provides robust structured blocks for worktree discovery.
-  - Streamlit 5-tab reactive architecture with top KPI cards and immediate rerun cycle provides real-time state sync.
-  - Pytest test harness using `tmp_path` and `git init` enables full integration testing without touching the active repo.
-- **Unexplored areas**: None for this exploratory phase.
+  - `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`, `npm run docs:generate` all pass with code 0.
+  - R3 UI components (`AppInput`, `AppDualInput`, `AppButton`, `AppToggle`, `AppTooltip`) adhere to 4-state model and dark/light themes.
+  - `AppTabs`, `AppStatCard`, and `AppCard` lack `dark:` classes (use static slate classes).
+  - `apps/desktop/build_app.py:20` checks `dist` at root instead of `apps/web/dist`.
+- **Unexplored areas**: None within R3/R5 scope.
 
 ## Key Decisions Made
-- Finalized complete design and code specifications for `git_service.py`, `dashboard.py`, `components.py`, and test harness.
+- Completed full dry-run audit for R3 and R5, verified all acceptance criteria, documented warnings and prioritized fixes in `report_r3_r5.md` and `handoff.md`.
 
 ## Artifact Index
-- `DISPATCH.md` — Inbound instructions log
-- `progress.md` — Heartbeat and step tracking
-- `BRIEFING.md` — Working memory and status
-- `handoff.md` — Comprehensive handoff report
+- DISPATCH.md — Initial dispatch instructions
+- BRIEFING.md — Persistent working memory
+- progress.md — Liveness heartbeat
+- report_r3_r5.md — Comprehensive diagnostic report for R3 and R5
+- handoff.md — Standard 5-component handoff report

@@ -11,9 +11,10 @@ export const useTouchDevice = () => {
     const checkTouch = () => {
       // Primary check: window.matchMedia for pointer: coarse
       // (coarse means at least one pointer device is coarse, like a finger)
-      const isCoarse = (typeof window !== 'undefined' && window.matchMedia)
-        ? window.matchMedia('(pointer: coarse)').matches
-        : false;
+      const isCoarse =
+        typeof window !== 'undefined' && window.matchMedia
+          ? window.matchMedia('(pointer: coarse)').matches
+          : false;
 
       // Secondary check: direct touch capability
       const hasTouchSupport = 'ontouchstart' in window || navigator.maxTouchPoints > 0;

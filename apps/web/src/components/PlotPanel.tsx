@@ -466,11 +466,33 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
         d.exp_transmission = null;
       }
 
+      if (state.ellipticityUnit === 'deg') {
+        const toDeg = (val: number | null | undefined) =>
+          val != null ? (Math.atan(val) * 180) / Math.PI : val;
+        d.ell = toDeg(d.ell);
+        if (d.ell_min != null) d.ell_min = toDeg(d.ell_min);
+        if (d.ell_max != null) d.ell_max = toDeg(d.ell_max);
+        if (d.ell_range) d.ell_range = [d.ell_min, d.ell_max];
+        d.exp_ell = toDeg(d.exp_ell);
+      }
+
+      if (state.azimuthUnit === 'rad') {
+        const toRad = (val: number | null | undefined) =>
+          val != null ? (val * Math.PI) / 180 : val;
+        d.az = toRad(d.az);
+        if (d.az_min != null) d.az_min = toRad(d.az_min);
+        if (d.az_max != null) d.az_max = toRad(d.az_max);
+        if (d.az_range) d.az_range = [d.az_min, d.az_max];
+        d.exp_az = toRad(d.exp_az);
+      }
+
       return d;
     });
   }, [
     result,
     state.displayUnit,
+    state.azimuthUnit,
+    state.ellipticityUnit,
     azRangeMode,
     eoaRangeMode,
     state.showExperimentalOverlay,
@@ -551,10 +573,10 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
     return (
       <div
         className="w-full h-full relative"
-        style={{ minHeight: '220px', height: '100%', minWidth: '0' }}
+        style={{ minHeight: '230px', height: '100%', minWidth: '0' }}
       >
         <ResponsiveContainer width="100%" height="100%" debounce={150}>
-          <ComposedChart data={chartData} margin={{ top: 15, right: 15, left: 10, bottom: 5 }}>
+          <ComposedChart data={chartData} margin={{ top: 15, right: 15, left: 10, bottom: 12 }}>
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="currentColor"
@@ -940,9 +962,9 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
   };
 
   return (
-    <div className="flex flex-col bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm overflow-hidden transition-colors duration-300">
+    <div className="flex flex-col shrink-0 bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-xl shadow-sm overflow-hidden transition-colors duration-300">
       {/* Header controls */}
-      <div className="px-4 py-3 border-b border-dusty-600 dark:border-midnight-600 flex items-center justify-between bg-dusty-900/80 dark:bg-midnight-900/80 min-h-[56px] transition-colors duration-300">
+      <div className="px-4 py-3 border-b border-dusty-600 dark:border-midnight-600 flex flex-wrap items-center justify-between gap-2 bg-dusty-900/80 dark:bg-midnight-900/80 min-h-[56px] transition-colors duration-300">
         <div className="flex items-center flex-wrap gap-1 bg-dusty-700/50 dark:bg-midnight-700/50 p-1 rounded-lg">
           {tabs.map((tab) => (
             <button
@@ -1044,10 +1066,19 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
               className="flex flex-col gap-2"
             >
               {/* Ellipticity Chart */}
-              <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-lg flex flex-col pt-1 pb-0 px-2 h-[260px] transition-colors duration-300">
-                <PlotHeader title={t('chart_ell')} range="[-1, 1]" />
+              <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-lg flex flex-col pt-1 pb-1 px-2 h-[270px] transition-colors duration-300">
+                <PlotHeader
+                  title={t('chart_ell')}
+                  range={state.ellipticityUnit === 'deg' ? '[-45°, 45°]' : '[-1, 1]'}
+                />
                 <div className="flex-1 min-h-0">
-                  {renderChart('ell', t('chart_ell'), '#2563eb', [-1, 1], state.targetEllipticity)}
+                  {renderChart(
+                    'ell',
+                    t('chart_ell') + (state.ellipticityUnit === 'deg' ? ' (°)' : ''),
+                    '#2563eb',
+                    state.ellipticityUnit === 'deg' ? [-45, 45] : [-1, 1],
+                    state.targetEllipticity
+                  )}
                 </div>
               </div>
 
@@ -1073,7 +1104,7 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
               )}
 
               {/* Azimuth Chart */}
-              <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-lg flex flex-col pt-1 pb-0 px-2 h-[260px] transition-colors duration-300">
+              <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-lg flex flex-col pt-1 pb-1 px-2 h-[270px] transition-colors duration-300">
                 <PlotHeader
                   title={t('chart_az')}
                   rightElement={<RangeToggle mode={azRangeMode} onChange={setAzRangeMode} />}
@@ -1081,9 +1112,15 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
                 <div className="flex-1 min-h-0">
                   {renderChart(
                     'az',
-                    t('chart_az'),
+                    t('chart_az') + (state.azimuthUnit === 'rad' ? ' (rad)' : ' (°)'),
                     '#059669',
-                    azRangeMode === '-90_90' ? [-90, 90] : [0, 180],
+                    state.azimuthUnit === 'rad'
+                      ? azRangeMode === '-90_90'
+                        ? [-Math.PI / 2, Math.PI / 2]
+                        : [0, Math.PI]
+                      : azRangeMode === '-90_90'
+                        ? [-90, 90]
+                        : [0, 180],
                     wrapAngle(state.targetAzimuth, azRangeMode) as number
                   )}
                 </div>
@@ -1225,6 +1262,8 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
                         wlStart={state.wlStart}
                         wlEnd={state.wlEnd}
                         displayUnit={state.displayUnit}
+                        azimuthUnit={state.azimuthUnit}
+                        ellipticityUnit={state.ellipticityUnit}
                       />
                     ) : (
                       <PolarizationPlane
@@ -1241,6 +1280,8 @@ export const PlotPanel = React.memo<PlotPanelProps>(({ state, result, resetZoomT
                         wlStart={state.wlStart}
                         wlEnd={state.wlEnd}
                         displayUnit={state.displayUnit}
+                        azimuthUnit={state.azimuthUnit}
+                        ellipticityUnit={state.ellipticityUnit}
                       />
                     )}
                   </React.Suspense>

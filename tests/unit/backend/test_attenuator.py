@@ -2,9 +2,8 @@ import os
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
-
 from api.main import app
+from fastapi.testclient import TestClient
 from polarization_engine.analysis.attenuator import MuellerAttenuatorModel, THzAttenuatorCalibrator
 
 client = TestClient(app)
@@ -94,7 +93,7 @@ def test_mueller_inverse_advanced_relative():
     assert np.isclose(I_base, 0.8845, atol=1e-3)
     assert np.isclose(goal_intensity, 0.4422, atol=1e-3)
     assert np.isclose(alpha2, 0.0)
-    
+
     # Check that alpha1 is around 32.81 degrees
     assert np.isclose(np.abs(alpha1), 32.81, atol=0.1)
 
@@ -128,7 +127,9 @@ def test_api_apply_negative_params():
 
 
 def test_calibrator_with_demo_data():
-    demo_folder = os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "calibrations", "demo")
+    demo_folder = os.path.join(
+        os.path.dirname(__file__), "..", "..", "..", "data", "calibrations", "demo"
+    )
     if not os.path.exists(demo_folder):
         pytest.skip(f"Demo directory {demo_folder} not found.")
 

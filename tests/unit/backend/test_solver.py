@@ -1,5 +1,4 @@
 import numpy as np
-
 from polarization_engine.models import OptimizationTask, SolverConfig
 from polarization_engine.solver import PolarizationSolver
 

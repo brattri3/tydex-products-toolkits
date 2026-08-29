@@ -1,5 +1,4 @@
 import numpy as np
-
 from polarization_engine.materials import get_birefringence
 
 

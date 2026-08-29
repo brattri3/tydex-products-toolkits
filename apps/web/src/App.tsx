@@ -696,19 +696,24 @@ function App() {
             activeTab === 'inputs' && 'hidden lg:flex'
           )}
         >
-          {/* Metrics Area */}
-          <div className={clsx('order-1 lg:order-2', activeTab === 'logs' && 'hidden lg:block')}>
-            <MetricsPanel metrics={metrics} thresholds={METRIC_THRESHOLDS} />
-          </div>
-
           {/* Plot Area */}
           <div
             className={clsx(
-              'flex-1 flex flex-col order-2 lg:order-1 min-h-[300px] min-w-0',
+              'flex flex-col order-2 lg:order-1 min-w-0 shrink-0',
               activeTab === 'logs' && 'hidden lg:flex'
             )}
           >
             <PlotPanel state={appState} result={calcResult} resetZoomTrigger={resetZoomTrigger} />
+          </div>
+
+          {/* Metrics Area */}
+          <div
+            className={clsx(
+              'order-1 lg:order-2 shrink-0',
+              activeTab === 'logs' && 'hidden lg:block'
+            )}
+          >
+            <MetricsPanel metrics={metrics} thresholds={METRIC_THRESHOLDS} />
           </div>
 
           {/* Log Console */}

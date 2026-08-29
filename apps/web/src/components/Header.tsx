@@ -67,24 +67,24 @@ export const Header: React.FC<HeaderProps> = ({
           />
         </Link>
         <div className="h-5 w-px bg-dusty-600 dark:bg-midnight-600"></div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {location.pathname === '/broadband' && (
-            <span className="text-black dark:text-midnight-400 font-bold text-sm lg:text-base tracking-tight">
+            <span className="text-dusty-100 dark:text-white font-bold text-xs sm:text-sm lg:text-base tracking-tight truncate">
               Broadband Studio
             </span>
           )}
           {location.pathname === '/attenuator' && (
-            <span className="text-black dark:text-midnight-400 font-bold text-sm lg:text-base tracking-tight">
+            <span className="text-dusty-100 dark:text-white font-bold text-xs sm:text-sm lg:text-base tracking-tight truncate">
               Attenuator Studio
             </span>
           )}
           {location.pathname === '/constructor' && (
-            <span className="text-black dark:text-midnight-400 font-bold text-sm lg:text-base tracking-tight">
+            <span className="text-dusty-100 dark:text-white font-bold text-xs sm:text-sm lg:text-base tracking-tight truncate">
               Constructor
             </span>
           )}
           {location.pathname === '/' && (
-            <span className="text-black dark:text-midnight-400 font-bold text-sm lg:text-base tracking-tight">
+            <span className="text-dusty-100 dark:text-white font-bold text-xs sm:text-sm lg:text-base tracking-tight truncate">
               Command Center
             </span>
           )}

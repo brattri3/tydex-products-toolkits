@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-
 from polarization_engine.jones import get_jones_matrix
 from polarization_engine.objectives import (
     ComponentEOAObjective,
