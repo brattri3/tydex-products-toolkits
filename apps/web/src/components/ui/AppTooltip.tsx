@@ -50,15 +50,26 @@ export const AppTooltip: React.FC<AppTooltipProps> = ({ text }) => {
   return (
     <div
       ref={triggerRef}
-      className="inline-flex items-center justify-center cursor-help"
+      role="button"
+      tabIndex={0}
+      aria-label="More information"
+      className="inline-flex items-center justify-center cursor-help rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
       onMouseEnter={() => setShow(true)}
       onMouseLeave={() => setShow(false)}
+      onFocus={() => setShow(true)}
+      onBlur={() => setShow(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setShow(!show);
+        }
+      }}
       onClick={(e) => {
         e.stopPropagation();
         setShow(!show);
       }}
     >
-      <HelpCircle className="w-3.5 h-3.5 text-dusty-400 hover:text-dusty-200 transition-colors" />
+      <HelpCircle className="w-3.5 h-3.5 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal-text-dark transition-colors" />
       {mounted &&
         createPortal(
           <div
@@ -78,10 +89,10 @@ export const AppTooltip: React.FC<AppTooltipProps> = ({ text }) => {
                   exit={{ opacity: 0, scale: 0.95, y: 0, x: '-50%' }}
                   transition={{ duration: 0.15, ease: 'easeOut' }}
                   style={{ transformOrigin: 'bottom center' }}
-                  className="absolute bottom-0 w-max max-w-[220px] md:max-w-xs p-2 bg-midnight-700 border border-dusty-600 dark:border-midnight-600 text-white text-[11px] leading-tight rounded-md shadow-2xl text-center whitespace-pre-line text-balance left-1/2"
+                  className="absolute bottom-0 w-max max-w-[220px] md:max-w-xs p-2.5 bg-midnight-900 border border-midnight-600 text-midnight-100 text-[11px] leading-tight rounded-md shadow-2xl text-left whitespace-pre-line text-balance left-1/2"
                 >
                   <div className="relative text-left">{text}</div>
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-t-midnight-700" />
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-t-midnight-900" />
                 </motion.div>
               )}
             </AnimatePresence>

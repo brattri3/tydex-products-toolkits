@@ -1,109 +1,96 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
-import { Zap, Construction, Activity, ArrowRight } from 'lucide-react';
 import { Header } from './Header';
+import { BentoBroadbandCard } from './home/BentoBroadbandCard';
+import { BentoAttenuatorCard } from './home/BentoAttenuatorCard';
+import { BentoConstructorCard } from './home/BentoConstructorCard';
+import { BentoPlatformStrip } from './home/BentoPlatformStrip';
+import { BentoAccessTiersSection } from './home/BentoAccessTiersSection';
 
 export const HomePage: React.FC = () => {
-  const navigate = useNavigate();
-
-  const tools = [
-    {
-      id: 'broadband',
-      title: 'Broadband Studio',
-      description:
-        'Wideband polarization simulation and optimization tool for multi-plate rotators.',
-      icon: <Activity className="text-teal" size={32} />,
-      path: '/broadband',
-      color: 'from-teal/20 to-blue-500/10',
-    },
-    {
-      id: 'attenuator',
-      title: 'Attenuator Studio',
-      description: 'Precision THz attenuator control, calibration, and inverse problem solver.',
-      icon: <Zap className="text-amber-500" size={32} />,
-      path: '/attenuator',
-      color: 'from-amber-500/20 to-orange-500/10',
-    },
-    {
-      id: 'constructor',
-      title: 'Constructor',
-      description:
-        'Hardware setup builder and specification designer for industrial optical systems.',
-      icon: <Construction className="text-blue-500" size={32} />,
-      path: '/constructor',
-      color: 'from-blue-500/20 to-indigo-500/10',
-    },
-  ];
+  const { t } = useTranslation();
 
   return (
     <div className="flex flex-col min-h-screen bg-dusty-900 dark:bg-midnight-900 transition-colors duration-300">
       <Header />
 
-      <main className="flex-1 flex flex-col items-center justify-center p-6 max-w-6xl mx-auto w-full">
+      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12 max-w-7xl mx-auto w-full">
+        {/* Top Hero Branding Zone */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12 sm:mb-16"
+          transition={{ duration: 0.4 }}
+          className="text-center mb-8 sm:mb-12 max-w-3xl"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal/10 border border-teal/20 text-teal text-xs font-bold uppercase tracking-widest mb-4">
-            Industrial Polarization Suite
+          {/* Hero Branding Badge */}
+          <div
+            data-testid="hero-badge"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal/10 border border-teal/20 text-teal-text dark:text-teal text-xs font-bold uppercase tracking-widest mb-4"
+          >
+            <span className="w-2 h-2 rounded-full bg-teal animate-pulse" />
+            {t('home_hero_badge', 'Industrial Polarization Suite • 2026 Edition')}
           </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-dusty-100 dark:text-white mb-6 tracking-tight">
-            Precision <span className="text-teal">THz Optics</span> Control
+
+          {/* Hero Title */}
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-dusty-100 dark:text-white mb-4 sm:mb-6 tracking-tight">
+            {t('home_hero_title', 'Precision THz Optics & Polarization Hub')}
           </h1>
-          <p className="text-lg text-dusty-400 dark:text-midnight-400 max-w-2xl mx-auto leading-relaxed">
-            A comprehensive suite of high-precision tools for simulation, control, and
-            characterization of TYDEX polarization components.
+
+          {/* Hero Subtitle */}
+          <p
+            data-testid="hero-subtitle"
+            className="text-base sm:text-lg text-dusty-400 dark:text-midnight-400 max-w-2xl mx-auto leading-relaxed"
+          >
+            {t(
+              'home_hero_subtitle',
+              'A high-precision scientific engineering platform for simulation, inverse optimization, and hardware calibration of TYDEX multi-plate polarization devices.'
+            )}
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-          {tools.map((tool, index) => (
-            <motion.div
-              key={tool.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * (index + 1) }}
-              onClick={() => navigate(tool.path)}
-              className="group cursor-pointer relative overflow-hidden bg-dusty-800 dark:bg-midnight-800 border border-dusty-700 dark:border-midnight-700 rounded-3xl p-8 hover:border-teal/50 transition-all duration-300 hover:shadow-2xl hover:shadow-teal/10 active:scale-[0.98]"
-            >
-              {/* Background Glow */}
-              <div
-                className={`absolute inset-0 bg-gradient-to-br ${tool.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
-              />
-
-              <div className="relative z-10">
-                <div className="bg-dusty-900/50 dark:bg-black/20 w-16 h-16 rounded-2xl flex items-center justify-center mb-8 border border-dusty-600 dark:border-midnight-600 group-hover:border-teal/30 group-hover:scale-110 transition-all duration-300">
-                  {tool.icon}
-                </div>
-
-                <h2 className="text-2xl font-bold text-dusty-100 dark:text-white mb-4 group-hover:text-teal transition-colors">
-                  {tool.title}
-                </h2>
-
-                <p className="text-dusty-400 dark:text-midnight-400 text-sm leading-relaxed mb-8 h-12 overflow-hidden">
-                  {tool.description}
-                </p>
-
-                <div className="flex items-center gap-2 text-teal font-bold text-sm tracking-tight group-hover:gap-4 transition-all">
-                  Launch Tool <ArrowRight size={18} />
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
+        {/* 4-Cell Bento Grid Topology */}
         <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 w-full"
+        >
+          {/* Cell 1: Featured Hero Card (Broadband Studio) */}
+          <BentoBroadbandCard />
+
+          {/* Cell 2: Hardware-Calibrated Card (Attenuator Studio) */}
+          <BentoAttenuatorCard />
+
+          {/* Cell 3: Optical CAD Card (Constructor Studio) */}
+          <BentoConstructorCard />
+
+          {/* Cell 4: Platform Engineering Specifications Strip */}
+          <BentoPlatformStrip />
+        </motion.div>
+
+        {/* Evaluation Demo Mode & Industrial Access Tiers */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="w-full"
+        >
+          <BentoAccessTiersSection />
+        </motion.div>
+
+        {/* Footer Metadata */}
+        <motion.footer
+          data-testid="landing-footer"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="mt-16 text-center"
+          transition={{ duration: 0.5, delay: 0.3 }}
+          className="mt-12 sm:mt-16 text-center"
         >
-          <p className="text-xs text-dusty-500 dark:text-midnight-500 font-medium uppercase tracking-widest">
-            Developed for TYDEX Optics &bull; 2026 Edition
+          <p className="text-xs text-dusty-400 dark:text-midnight-400 font-medium uppercase tracking-widest">
+            {t('home_footer_copyright', 'TYDEX Optics & Spectroscopy • Terahertz Platform 2026')}
           </p>
-        </motion.div>
+        </motion.footer>
       </main>
     </div>
   );

@@ -21,20 +21,20 @@ export const AppCard = ({
   return (
     <div
       className={cn(
-        'bg-white dark:bg-midnight-800/80 border border-slate-200 dark:border-midnight-700/60 rounded-[6px] shadow-[0_1px_3px_0_rgba(0,0,0,0.02)] dark:shadow-[0_1px_3px_0_rgba(0,0,0,0.2)] flex flex-col',
+        'bg-surface-panel dark:bg-midnight-800/80 border border-surface-border dark:border-midnight-700/60 rounded-lg shadow-sm flex flex-col',
         className
       )}
     >
       {(title || headerAction) && (
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-midnight-700/50 flex justify-between items-center">
+        <div className="px-4 py-3 border-b border-surface-border/60 dark:border-midnight-700/50 flex justify-between items-center">
           <div>
             {title && (
-              <h3 className="text-xs font-bold text-slate-900 dark:text-midnight-100 uppercase tracking-tight">
+              <h3 className="text-xs font-bold text-dusty-100 dark:text-midnight-100 uppercase tracking-tight">
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-[10px] text-slate-500 dark:text-midnight-400 font-medium">
+              <p className="text-[10px] text-dusty-400 dark:text-midnight-400 font-medium">
                 {subtitle}
               </p>
             )}

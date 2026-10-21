@@ -192,7 +192,7 @@ export const AppDualInput = ({
           <button
             type="button"
             onClick={() => setShowSlider(!showSlider)}
-            className="text-dusty-500 dark:text-midnight-400 hover:text-teal transition-colors"
+            className="text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal-text-dark transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal rounded"
             title="Toggle Sliders/Input"
           >
             {showSlider ? <Hash size={14} /> : <SlidersHorizontal size={14} />}
@@ -203,23 +203,23 @@ export const AppDualInput = ({
       <div
         ref={containerRef}
         className={cn(
-          'group relative flex items-center bg-dusty-900 dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm w-full h-8 overflow-hidden',
+          'group relative flex items-center bg-surface-panel dark:bg-midnight-700 border rounded-md transition-all duration-200 shadow-sm w-full h-8 overflow-hidden',
           isFocused
-            ? 'border-teal ring-1 ring-teal/20'
-            : 'border-dusty-600 dark:border-midnight-600',
-          isLocked && 'bg-dusty-950/50 dark:bg-midnight-950/50'
+            ? 'border-teal ring-2 ring-teal/20 dark:ring-teal/30'
+            : 'border-surface-border dark:border-midnight-600 hover:border-surface-border-focus dark:hover:border-surface-border-focus',
+          isLocked && 'bg-dusty-950/40 dark:bg-midnight-950/60 cursor-not-allowed opacity-75'
         )}
       >
         {/* Left Controls (Value) */}
         {!isLocked && !isTouch && (
-          <div className="flex flex-col border-r border-dusty-600 dark:border-midnight-600 first:rounded-l-md overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
+          <div className="flex flex-col border-r border-surface-border dark:border-midnight-600 first:rounded-l-md overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
             <button
               type="button"
               onMouseDown={(e) => {
                 e.preventDefault();
                 handleValueUpdate(value + (e.ctrlKey ? curStep * 10 : curStep));
               }}
-              className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center border-b border-dusty-200 dark:border-midnight-600/50"
+              className="px-0.5 h-[16px] hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal-text-dark flex items-center justify-center border-b border-surface-border/60 dark:border-midnight-600/50 transition-colors"
             >
               <ChevronUp size={10} strokeWidth={2} />
             </button>
@@ -229,7 +229,7 @@ export const AppDualInput = ({
                 e.preventDefault();
                 handleValueUpdate(value - (e.ctrlKey ? curStep * 10 : curStep));
               }}
-              className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center"
+              className="px-0.5 h-[16px] hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal-text-dark flex items-center justify-center transition-colors"
             >
               <ChevronDown size={10} strokeWidth={2} />
             </button>
@@ -238,14 +238,14 @@ export const AppDualInput = ({
 
         {/* Left Controls (Touch Value) */}
         {!isLocked && isTouch && (
-          <div className="flex border-r border-dusty-600 dark:border-midnight-600 h-full">
+          <div className="flex border-r border-surface-border dark:border-midnight-600 h-full">
             <button
               type="button"
               onMouseDown={(e) => {
                 e.preventDefault();
                 handleValueUpdate(value - curStep);
               }}
-              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center border-r border-dusty-600 dark:border-midnight-600"
+              className="w-6 h-full hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-teal flex items-center justify-center border-r border-surface-border dark:border-midnight-600 transition-colors"
             >
               <Minus size={12} strokeWidth={3} />
             </button>
@@ -255,7 +255,7 @@ export const AppDualInput = ({
                 e.preventDefault();
                 handleValueUpdate(value + curStep);
               }}
-              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center"
+              className="w-6 h-full hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-teal flex items-center justify-center transition-colors"
             >
               <Plus size={12} strokeWidth={3} />
             </button>
@@ -263,7 +263,7 @@ export const AppDualInput = ({
         )}
 
         {isLocked && (
-          <div className="absolute left-2 text-dusty-500 dark:text-midnight-500">
+          <div className="absolute left-2 text-dusty-400 dark:text-midnight-500">
             <Lock size={12} />
           </div>
         )}
@@ -279,13 +279,13 @@ export const AppDualInput = ({
             onChange={(e) => setLocalVal(e.target.value.replace(',', '.'))}
             onKeyDown={(e) => onKeyDown(e, 'value')}
             className={cn(
-              'w-full h-full bg-transparent pl-2 pr-0.5 text-sm font-mono text-dusty-100 dark:text-midnight-100 text-right focus:outline-none',
-              isLocked && 'pl-7 text-dusty-500 dark:text-midnight-500 cursor-not-allowed'
+              'w-full h-full bg-transparent pl-2 pr-0.5 text-sm font-mono tabular-nums tracking-normal text-dusty-100 dark:text-midnight-100 text-right focus:outline-none',
+              isLocked && 'pl-7 text-dusty-400 dark:text-midnight-500 cursor-not-allowed'
             )}
           />
         </div>
 
-        <div className="flex items-center text-dusty-500 dark:text-midnight-500 px-0 pointer-events-none select-none">
+        <div className="flex items-center text-dusty-400 dark:text-midnight-400 px-0 pointer-events-none select-none">
           <span className="text-[10px] font-bold">±</span>
         </div>
 
@@ -300,22 +300,22 @@ export const AppDualInput = ({
             onChange={(e) => setLocalTol(e.target.value.replace(',', '.'))}
             onKeyDown={(e) => onKeyDown(e, 'tolerance')}
             className={cn(
-              'w-full h-full bg-transparent pl-0.5 pr-2 text-sm font-mono text-dusty-100 dark:text-midnight-100 text-left focus:outline-none',
-              isLocked && 'text-dusty-500 dark:text-midnight-500 cursor-not-allowed'
+              'w-full h-full bg-transparent pl-0.5 pr-2 text-sm font-mono tabular-nums tracking-normal text-dusty-100 dark:text-midnight-100 text-left focus:outline-none',
+              isLocked && 'text-dusty-400 dark:text-midnight-500 cursor-not-allowed'
             )}
           />
         </div>
 
         {/* Right Controls (Tolerance) */}
         {!isLocked && !isTouch && (
-          <div className="flex flex-col border-l border-dusty-600 dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
+          <div className="flex flex-col border-l border-surface-border dark:border-midnight-600 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity h-full">
             <button
               type="button"
               onMouseDown={(e) => {
                 e.preventDefault();
                 handleTolUpdate(tolerance + (e.ctrlKey ? curTolStep * 10 : curTolStep));
               }}
-              className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center border-b border-dusty-200 dark:border-midnight-600/50"
+              className="px-0.5 h-[16px] hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal-text-dark flex items-center justify-center border-b border-surface-border/60 dark:border-midnight-600/50 transition-colors"
             >
               <ChevronUp size={10} strokeWidth={2} />
             </button>
@@ -325,7 +325,7 @@ export const AppDualInput = ({
                 e.preventDefault();
                 handleTolUpdate(tolerance - (e.ctrlKey ? curTolStep * 10 : curTolStep));
               }}
-              className="px-0.5 h-[16px] hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-500 dark:text-midnight-400 hover:text-white flex items-center justify-center"
+              className="px-0.5 h-[16px] hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 hover:text-teal dark:hover:text-teal-text-dark flex items-center justify-center transition-colors"
             >
               <ChevronDown size={10} strokeWidth={2} />
             </button>
@@ -334,14 +334,14 @@ export const AppDualInput = ({
 
         {/* Right Controls (Touch Tolerance) */}
         {!isLocked && isTouch && (
-          <div className="flex border-l border-dusty-600 dark:border-midnight-600 h-full">
+          <div className="flex border-l border-surface-border dark:border-midnight-600 h-full">
             <button
               type="button"
               onMouseDown={(e) => {
                 e.preventDefault();
                 handleTolUpdate(tolerance - curTolStep);
               }}
-              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center border-r border-dusty-600 dark:border-midnight-600"
+              className="w-6 h-full hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-teal flex items-center justify-center border-r border-surface-border dark:border-midnight-600 transition-colors"
             >
               <Minus size={12} strokeWidth={3} />
             </button>
@@ -351,7 +351,7 @@ export const AppDualInput = ({
                 e.preventDefault();
                 handleTolUpdate(tolerance + curTolStep);
               }}
-              className="w-6 h-full hover:bg-dusty-600 dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-white flex items-center justify-center"
+              className="w-6 h-full hover:bg-surface-elevated dark:hover:bg-midnight-600 text-dusty-400 dark:text-midnight-400 active:text-teal flex items-center justify-center transition-colors"
             >
               <Plus size={12} strokeWidth={3} />
             </button>
@@ -363,8 +363,9 @@ export const AppDualInput = ({
             onClick={onUnitChange}
             type="button"
             className={cn(
-              'px-1.5 h-full text-[10px] font-bold text-dusty-400 dark:text-midnight-400 border-l border-dusty-600 dark:border-midnight-600 bg-dusty-700/30 dark:bg-midnight-800/30 flex items-center justify-center flex-shrink-0 min-w-[50px] sm:min-w-[28px] whitespace-nowrap',
-              onUnitChange && 'cursor-pointer hover:text-teal transition-colors'
+              'px-1.5 h-full text-[10px] font-bold font-mono tabular-nums tracking-normal text-dusty-400 dark:text-midnight-400 border-l border-surface-border dark:border-midnight-600 bg-surface-elevated/50 dark:bg-midnight-800/50 flex items-center justify-center flex-shrink-0 min-w-[50px] sm:min-w-[28px] whitespace-nowrap',
+              onUnitChange &&
+                'cursor-pointer hover:text-teal dark:hover:text-teal-text-dark transition-colors'
             )}
           >
             {unit}
@@ -381,9 +382,9 @@ export const AppDualInput = ({
             exit={{ opacity: 0, height: 0, marginTop: 0 }}
             className="overflow-hidden"
           >
-            <div className="bg-dusty-800 dark:bg-midnight-800 border border-dusty-600 dark:border-midnight-600 rounded-md p-2 shadow-sm flex flex-col gap-3">
+            <div className="bg-surface-panel dark:bg-midnight-800 border border-surface-border dark:border-midnight-600 rounded-md p-2 shadow-sm flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-dusty-400 uppercase font-bold tracking-wider">
+                <span className="text-[10px] text-dusty-400 dark:text-midnight-400 uppercase font-bold tracking-wider">
                   Value
                 </span>
                 <input
@@ -393,11 +394,11 @@ export const AppDualInput = ({
                   step={curStep}
                   value={value}
                   onChange={(e) => handleValueUpdate(parseFloat(e.target.value))}
-                  className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
+                  className="w-full h-1.5 bg-surface-elevated dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-dusty-400 uppercase font-bold tracking-wider">
+                <span className="text-[10px] text-dusty-400 dark:text-midnight-400 uppercase font-bold tracking-wider">
                   Tolerance
                 </span>
                 <input
@@ -407,7 +408,7 @@ export const AppDualInput = ({
                   step={curTolStep}
                   value={tolerance}
                   onChange={(e) => handleTolUpdate(parseFloat(e.target.value))}
-                  className="w-full h-1.5 bg-dusty-700 dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
+                  className="w-full h-1.5 bg-surface-elevated dark:bg-midnight-600 rounded-lg appearance-none cursor-pointer accent-teal"
                 />
               </div>
             </div>

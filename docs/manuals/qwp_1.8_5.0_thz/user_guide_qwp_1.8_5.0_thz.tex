@@ -1,0 +1,117 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{top=12mm,bottom=12mm,left=15mm,right=15mm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!75!black,
+    urlcolor=blue!75!black
+}
+
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+
+\definecolor{tydexnavy}{RGB}{20,50,95}
+
+\title{\vspace{-2.2em}\textbf{\LARGE\color{tydexnavy} ПОЯСНИТЕЛЬНАЯ ЗАПИСКА}\\[0.25em]
+\textbf{\large Ориентация и спектральные характеристики ахроматической пластины $\boldsymbol{\lambda/4}$ (1.8--5.0~ТГц)}\\[0.15em]
+\normalsize Оптическая сборка «3 кварца», чертеж 00017-ДШ-005-СБ}
+\author{\textbf{ООО «ТИДЕКС»}}
+\date{}
+
+\begin{document}
+
+\maketitle
+\vspace{-2.6em}
+
+\section*{1. Правильная ориентация и юстировка в спектрометре}
+
+Правильная ориентация фазовой пластины в пучке и порядок ее установки в спектрометре с горизонтальной линейной поляризацией излучения $\vec{E}_{\mathrm{in}}$ показаны на \textbf{Рис.~\ref{fig:mounting_guide}}:
+
+\begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+    \item \textbf{Направление хода луча (Рис.~\ref{fig:mounting_guide}.2):} излучение падает на \textbf{лицевую сторону} (пластина поз.~1, толщина $0.94$~мм) и выходит через обратную сторону (тонкая пластина поз.~3, толщина $0.46$~мм).
+    \item \textbf{Идентификация лицевой стороны (Рис.~\ref{fig:mounting_guide}.1):} при взгляде навстречу лучу большая фаска $3\times 45^\circ$ расположена в \textbf{верхнем левом углу}, а \textbf{нижний левый угол --- строго прямой $90^\circ$}.
+    \item \textbf{Установка в ротатор:} пластина фиксируется в ротационной оправе так, чтобы нижняя базовая грань \textbf{Б} совпадала с нулевой отметкой шкалы ротатора ($0^\circ$).
+    \item \textbf{Режим правой круговой поляризации (RCP, $S_3 > 0$, Рис.~\ref{fig:mounting_guide}.3):} поворот оправы ротатора на \textbf{$\boldsymbol{+52^\circ}$} против часовой стрелки.
+    \item \textbf{Режим левой круговой поляризации (LCP, $S_3 < 0$, Рис.~\ref{fig:mounting_guide}.4):} поворот оправы ротатора на \textbf{$\boldsymbol{-38^\circ}$} по часовой стрелке.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\vspace{-0.4em}
+\includegraphics[height=116mm,keepaspectratio]{images/qwp_mounting_and_orientation_guide.png}
+\vspace{-0.3em}
+\caption{Схема идентификации сторон и ориентации пластины $\lambda/4$ в спектрометре:
+(1) Базис детали без поворота; (2) Вид сбоку со стрелкой входа луча; 
+(3) Режим правой круговой поляризации (RCP, поворот $+52^\circ$);
+(4) Режим левой круговой поляризации (LCP, поворот $-38^\circ$).}
+\label{fig:mounting_guide}
+\end{figure}
+
+\clearpage
+
+\section*{2. Спектральные характеристики эллиптичности (1.8--5.0~ТГц)}
+
+На \textbf{Рис.~\ref{fig:performance}} представлены спектральные характеристики выходящего излучения при падении горизонтально поляризованного терагерцового пучка:
+
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item \textbf{Эллиптичность $|b/a|$ (Рис.~\ref{fig:performance}, слева):} одинакова для обоих режимов (RCP и LCP). Средняя эллиптичность в рабочем диапазоне 1.8--5.0~ТГц составляет $\mathbf{0.934}$ (в полосе 2.0--4.5~ТГц: $|b/a| \ge 0.93$).
+    \item \textbf{Параметр Стокса $S_3$ (Рис.~\ref{fig:performance}, справа):} нормированная степень круговой поляризации составляет $|S_3| \ge 0.96$ ($96.2\% - 100\%$) во всем рабочем диапазоне (положительный знак для RCP, отрицательный для LCP).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\vspace{-0.2em}
+\includegraphics[width=0.96\textwidth]{images/qwp_1_8_5_thz_performance.png}
+\vspace{-0.3em}
+\caption{Спектральные характеристики пластины $\lambda/4$ в диапазоне 1.8--5.0~ТГц:
+(слева) Эллиптичность $|b/a|$ для режимов RCP и LCP;
+(справа) Параметр Стокса $S_3$ для режимов RCP (поворот $+52^\circ$) и LCP (поворот $-38^\circ$).}
+\label{fig:performance}
+\end{figure}
+
+\vspace{0.6em}
+\subsection*{Значения оптических параметров на реперных частотах}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{8pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ccccc}
+\toprule
+\textbf{\shortstack{Частота\\(ТГц)}} & 
+\textbf{\shortstack{Длина волны\\(мкм)}} & 
+\textbf{\shortstack{Эллиптичность\\$|b/a|$}} & 
+\textbf{\shortstack{Параметр Стокса\\$|S_3|$}} & 
+\textbf{\shortstack{Степень\\циркулярности}} \\
+\midrule
+1.80 & 166.6 & 0.829 & 0.982 & 98.2\% \\
+2.00 & 149.9 & 0.908 & 0.995 & 99.5\% \\
+2.30 & 130.3 & 0.977 & 0.999 & 99.9\% \\
+2.80 & 107.1 & 0.951 & 0.999 & 99.9\% \\
+3.50 & 85.7  & 0.968 & 0.999 & 99.9\% \\
+4.00 & 74.9  & 0.987 & 1.000 & 100.0\% \\
+4.50 & 66.6  & 0.912 & 0.996 & 99.6\% \\
+5.00 & 60.0  & 0.743 & 0.958 & 95.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vfill
+\begin{center}
+\footnotesize\color{gray}
+ООО «ТИДЕКС» \quad $\bullet$ \quad Санкт-Петербург \quad $\bullet$ \quad E-mail: optics@tydex.ru \quad $\bullet$ \quad Web: www.tydexoptics.com
+\end{center}
+
+\end{document}

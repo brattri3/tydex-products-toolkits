@@ -50,7 +50,7 @@ export const AppSelect = React.forwardRef<HTMLSelectElement, AppSelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="text-[11px] font-medium text-dusty-400 dark:text-midnight-400 uppercase tracking-wider flex items-center gap-2"
+            className="text-[11px] font-bold text-dusty-400 dark:text-midnight-400 uppercase tracking-wider flex items-center gap-2"
           >
             {label}
             {tooltipText && <AppTooltip text={tooltipText} />}
@@ -64,7 +64,7 @@ export const AppSelect = React.forwardRef<HTMLSelectElement, AppSelectProps>(
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
             className={cn(
-              'w-full h-8 px-3 pr-8 bg-dusty-900 dark:bg-midnight-700 border border-dusty-600 dark:border-midnight-600 hover:border-dusty-500 dark:hover:border-midnight-500 focus:ring-1 focus:ring-teal focus:border-teal outline-none rounded-md text-sm text-dusty-100 dark:text-midnight-100 transition-colors shadow-sm appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+              'w-full h-8 px-3 pr-8 bg-surface-panel dark:bg-midnight-700 border border-surface-border dark:border-midnight-600 hover:border-surface-border-focus dark:hover:border-surface-border-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:border-teal rounded-md text-sm text-dusty-100 dark:text-midnight-100 transition-colors shadow-sm appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
               selectClassName
             )}
             {...props}

@@ -1,6 +1,6 @@
 from typing import Dict, List, Literal, Optional
 
-from polarization_engine.materials import WL_MAX, WL_MIN
+from polarization_engine.materials import WL_MAX
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -25,9 +25,9 @@ class CalculationRequest(BaseModel):
     Модель запроса на расчет оптической конфигурации (прямая и обратная задача).
     """
 
-    wl_start: float = Field(default=160.0, ge=WL_MIN, le=WL_MAX)
-    wl_end: float = Field(default=200.0, ge=WL_MIN, le=WL_MAX)
-    az_in: float = Field(default=0.0, ge=0.0, le=180.0)
+    wl_start: float = Field(default=160.0, ge=10.0, le=WL_MAX)
+    wl_end: float = Field(default=200.0, ge=10.0, le=WL_MAX)
+    az_in: float = Field(default=0.0, ge=-180.0, le=180.0)
     ell_in: float = Field(default=0.0, ge=-1.0, le=1.0)
     target_az: Optional[float] = Field(default=0.0)
     target_ell: Optional[float] = Field(default=0.0)
@@ -53,8 +53,8 @@ class CalculationRequest(BaseModel):
         default=None, description="Number of sparse points for Bootstrap"
     )
     weights: Optional[Dict[str, float]] = Field(default=None)
-    plot_wl_start: Optional[float] = Field(default=None, ge=WL_MIN, le=WL_MAX)
-    plot_wl_end: Optional[float] = Field(default=None, ge=WL_MIN, le=WL_MAX)
+    plot_wl_start: Optional[float] = Field(default=None, ge=10.0, le=WL_MAX)
+    plot_wl_end: Optional[float] = Field(default=None, ge=10.0, le=WL_MAX)
     plot_wl_points: Optional[int] = Field(default=None, ge=10, le=2000)
     thicknesses: Optional[List[float]] = Field(
         default=None, description="Array of plate thicknesses in um"

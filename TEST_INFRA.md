@@ -1,24 +1,35 @@
-# E2E Test Infra: tydex-products-toolkits Restructuring Validation
+# E2E Test Infra: TYDEX Polarization Platform Visual Standards
 
 ## Test Philosophy
-- Multi-tier validation verifying structural integrity, type soundness, runtime correctness, and code coverage.
-- Opaque-box and white-box test verification matching all user acceptance criteria.
+- Opaque-box, requirement-driven. No dependency on implementation internals.
+- Methodology: Category-Partition + Boundary Value Analysis + Viewport Matrix + WCAG 2.2 AAA Contrast Verification.
 
-## Feature Inventory & Test Coverage Mapping
-| # | Feature | Verification Mechanism | Target Command | Acceptance Criteria |
-|---|---------|------------------------|----------------|---------------------|
-| 1 | Structural Relocation & Git Rename Tracking | Git porcelain status check | `git status --porcelain` | Shows `R  old -> new`, 0 deleted/untracked code files |
-| 2 | Artifact Hygiene & Cleanliness | Path check & git status | `Test-Path docs/*.aux`, `git status` | 0 intermediate LaTeX artifacts, redundant configs removed |
-| 3 | Frontend Compilation & Bundling | TypeScript compiler & Vite build | `npm --workspace=apps/web run build` or `cd apps/web && npm run build` | Exit code 0, bundle emitted in `apps/web/dist` |
-| 4 | Frontend Unit Tests | Vitest test runner | `cd apps/web && npm run test` | Exit code 0, 7/7 tests passed |
-| 5 | Backend Unit Tests | Pytest unit test suite | `pytest tests/unit/backend -v` | Exit code 0, 68/68 passed, >=80% coverage |
-| 6 | Backend Integration Tests | Pytest FastAPI integration | `pytest tests/integration -v` | Exit code 0, API integration tests pass |
-| 7 | Benchmark Performance | Pytest benchmarks | `pytest tests/benchmarks -v --no-cov` | Exit code 0, 4/4 benchmark tests pass |
-| 8 | Python Import & Package Discovery | Python runtime import assertion | `python -c "import sys; sys.path.insert(0, 'core'); import polarization_engine; import api"` | Exit code 0, successful imports |
-| 9 | Calibration Dataset Access | Python filesystem assertion | `python -c "import os; assert len(os.listdir('data/calibrations/demo')) == 27"` | Exit code 0, all files accessible |
-| 10 | Documentation Build | MkDocs site builder | `mkdocs build` | Exit code 0, clean build |
+## Feature Inventory
+| # | Feature | Source (Requirement) | Tier 1 | Tier 2 | Tier 3 |
+|---|---------|----------------------|:------:|:------:|:------:|
+| 1 | Surface Tokens & Contrast | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ |
+| 2 | Dual-Font & Tabular Numbers | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ |
+| 3 | 4-Cell Bento Grid Layout | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ |
+| 4 | Bento Micro-teasers & Badges | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ |
+| 5 | 4-State Interactivity & Focus Rings | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ |
+| 6 | RU/EN Internationalization | ORIGINAL_REQUEST §R3 | 5 | 5 | ✓ |
+
+## Test Architecture
+- Test Runner: Playwright (`npx playwright test tests/e2e/landing_visual_standards.spec.ts`)
+- Page Object Model: `tests/e2e/pages/HomePage.ts`
+- Pass/Fail Semantics: Exit code 0, 0 test failures, 100% assertions green.
+
+## Real-World Application Scenarios (Tier 4)
+| # | Scenario | Features Exercised | Complexity |
+|---|----------|--------------------|------------|
+| 1 | Mobile Safari / Chrome Responsive Layout Check | F3, F4, F5 across 375px & 390px viewports (zero horizontal overflow) | Medium |
+| 2 | High-Contrast Scientific Terminal Dark/Light Switch | F1, F2, F6 with dark/light mode toggling and mathematical contrast ratio calculation | High |
+| 3 | Accessible Keyboard Traversal & Focus Ring Visibility | F1, F5 (Tab navigation across all interactive Bento cards and buttons) | Medium |
+| 4 | Russian Optical Lab Locale Switch & Complete Translation | F4, F6 (switching to RU, verifying all headings, cards, badges, and specs) | Medium |
+| 5 | Ultra-wide 2K Deep-Tech Workstation Layout (2560x1440) | F2, F3, F4 (responsive container max-width centering, crisp SVG scaling) | Medium |
 
 ## Coverage Thresholds
-- Backend Unit Test Coverage: >= 80% (measured on `core/polarization_engine`)
-- Frontend TypeScript type check: 0 errors
-- Frontend ESLint check: 0 errors, 0 warnings
+- Tier 1 (Feature Coverage): >= 5 tests per feature (Bento cards, tags, metrics, badges, buttons).
+- Tier 2 (Boundary & Corner Cases): 8 responsive viewports (375px to 2560px), zero scroll overflow, extreme window resize.
+- Tier 3 (Cross-Feature Combinations): Theme toggle x Locale switch x Keyboard navigation combinations.
+- Tier 4 (Real-World Scenarios): 5 comprehensive end-to-end user workflows.

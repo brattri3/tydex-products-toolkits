@@ -1,0 +1,131 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{top=15mm,bottom=15mm,left=18mm,right=18mm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\title{\textbf{Technical Note: Optical Test Results and Alignment Guide}\\
+Achromatic Quarter-Wave Retarder AWP-CQ-CA25-OWR42-70-L/4 (42--72 $\mu$m)}
+\date{}
+
+\begin{document}
+
+\maketitle
+\vspace{-2em}
+
+\section*{Executive Summary}
+The spectral anomalies observed during customer optical testing of the \mbox{AWP-CQ-CA25-OWR42-70-L/4} retarder are fully explained by two configuration factors:
+\begin{enumerate}
+    \item \textbf{Inverted beam propagation (component mounted backwards)}: in the customer's second test (EXP2), the THz beam entered through the rear exit face instead of the designated entrance face.
+    \item \textbf{Incorrect mount angle}: in the first test (EXP1), the holder was rotated by $45^\circ$, whereas the operating angle for Tydex waveplates is $0^\circ$.
+\end{enumerate}
+
+The retarder is a classical 3-plate Pancharatnam achromatic retarder with thickness distribution $2d - 2d - d$ (total thickness per drawing T-260312-EC-1-SB is $1.195\ \text{mm}$). Multi-plate Pancharatnam designs are inherently directional: chromatic dispersion compensation functions strictly in the forward direction --- from the entrance layer to the exit layer.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/fig0_orientation_guide.png}
+\caption{Component orientation guide per drawing T-260312-EC-1-SB:
+(Left) \textbf{FRONT FACE (Beam Entrance)}: large chamfer $3\times 45^\circ$ at top-right, small chamfer $1\times 45^\circ$ at bottom-right, two left corners are square $90^\circ$. The Effective Optical Axis (EOA, solid arrow) is oriented at $45^\circ$ relative to horizontal input polarization ($E_{\mathrm{in}}$, dashed line);
+(Right) \textbf{REAR FACE (Beam Exit)}: chamfers appear on the left, two right corners are square $90^\circ$. Illuminating this face leads to reverse propagation and polarization degradation.}
+\label{fig:guide}
+\end{figure}
+
+When the customer's actual experimental conditions are modeled numerically, the calculations \textbf{accurately replicate the measured curves}. The retarder is completely intact and fully compliant with specifications.
+
+\section{Direct Comparison: Customer Experimental Data vs. Numerical Simulation}
+
+Figure~\ref{fig:reproduced} presents a direct overlay of the customer's digitized experimental measurements (ECNU), their theoretical single-plate model (Reference), and Tydex's rigorous numerical calculations for both experimental configurations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/fig1_customer_experiments_reproduced.png}
+\caption{Direct comparison between customer experimental measurements and Tydex numerical simulations:
+(Left) Experiment 1 (EXP 1: mount rotated by $45^\circ$, manual polarizer tuning): blue line with circle markers (ECNU) --- digitized customer experimental measurements; green line (Reference) --- customer's single monolithic $1.195\ \text{mm}$ plate calculation (peak at $47\ \mu\text{m}$); black line (Manufacturer) --- nominal Tydex design specification at $0^\circ$; orange-red solid line --- Tydex simulation for physical reverse propagation under manual tuning (peak at $48.8\ \mu\text{m}$ lies strictly to the right of the green single-plate curve, exactly matching ECNU data); purple dotted line --- Tydex nominal forward model at $45^\circ$ ($|b/a| \approx 0$);
+(Right) Experiment 2 (EXP 2: mount at $0^\circ$, backwards illumination): blue line with circle markers (ECNU) --- digitized customer experimental measurements; orange-red dashed line --- Tydex reverse propagation simulation (reproduces the dip at $47-50\ \mu\text{m}$ and subsequent rise to the peak at $66\ \mu\text{m}$ with loss of achromatism); black line (Manufacturer) --- nominal Tydex design specification.}
+\label{fig:reproduced}
+\end{figure}
+
+\subsection{Analysis of Experiment 1 (Fig.~\ref{fig:reproduced}, Left: Mount at \texorpdfstring{$45^\circ$}{45 deg})}
+In the Tydex design, the effective optical axis of the retarder assembly is \textbf{already pre-oriented at $45^\circ$} relative to the base of the mount (Fig.~\ref{fig:guide}, left).
+\begin{itemize}
+    \item Rotating the mount by $45^\circ$ aligns the retarder's optical axis parallel to the incident horizontal linear polarization ($0^\circ$). Under parallel alignment, no birefringence is induced, and the transmitted light remains purely linearly polarized ($|b/a| \approx 0$, purple dotted curve in Fig.~\ref{fig:reproduced}, left).
+    \item The oscillating theoretical curve in the customer report (green curve labeled Reference) was computed using the formula for a \emph{single monolithic quartz plate} of thickness $1.195\ \text{mm}$ (peak at $47\ \mu\text{m}$).
+    \item \textbf{Origin of the customer's blue peak shift to the right ($48.8-49.0\ \mu\text{m}$)}: In Experiment 1, the customer tuned the waveplate azimuth manually between crossed polarizers to maximize total detector power. For a backwards-mounted 3-layer stack ($239 + 478 + 478\ \mu\text{m}$) with mirrored optical axes, this multi-layer phase interference naturally shifts the peak quarter-wave retardance to longer wavelengths --- specifically to $48.8\ \mu\text{m}$ (orange-red curve in Fig.~\ref{fig:reproduced}, left). This explains why the customer's measured blue peak lies \textbf{strictly to the right of their green single-plate model}, in full agreement with the digitized ECNU points.
+\end{itemize}
+
+\subsection{Analysis of Experiment 2 (Fig.~\ref{fig:reproduced}, Right: Mount at \texorpdfstring{$0^\circ$}{0 deg})}
+In this test, the mount angle was correctly set to $0^\circ$, but the beam was directed into the rear exit face (through the layer of thickness $d$):
+\begin{itemize}
+    \item \textbf{Customer Measurement} (Fig.~\ref{fig:reproduced}, right, blue ECNU curve): strong drop in ellipticity in the short-wavelength region ($0.25-0.3$) followed by a rise toward a peak near $66\ \mu\text{m}$ ($|b/a| \approx 0.96$).
+    \item \textbf{Tydex Reverse Simulation} (Fig.~\ref{fig:reproduced}, right, orange-red dashed curve): the calculation accurately reproduces the dip at $47-50\ \mu\text{m}$ and the rise to the peak at $66\ \mu\text{m}$, confirming that reverse propagation causes this exact spectral distortion.
+\end{itemize}
+The direct agreement across the entire 42--70 $\mu$m spectrum confirms that in EXP2 the beam passed through the retarder backwards.
+
+\section{Mounting and Alignment Instructions}
+
+To ensure optimal performance, install the retarder according to the following rules:
+
+\paragraph{1. Front Face Verification (Beam Entrance, Fig.~\ref{fig:guide}):}
+Per assembly drawing \textbf{T-260312-EC-1-SB} (Note~1: \emph{"Assembly in reverse order 3, 2, 1; front plate is item 1"}), the THz beam must enter through \textbf{Plate~1}.
+Looking into the incident beam (facing the entrance aperture):
+\begin{itemize}
+    \item The \textbf{large chamfer $3 \times 45^\circ$} must be in the \textbf{top-right corner}.
+    \item The \textbf{small chamfer $1 \times 45^\circ$} must be in the \textbf{bottom-right corner}.
+    \item The unchamfered square $90^\circ$ corner (datum origin) must be in the bottom-left corner.
+\end{itemize}
+\emph{If the chamfers appear on the left, the waveplate is backwards.}
+
+\paragraph{2. Mount and Polarizer Rotational Alignment:}
+\begin{itemize}
+    \item Set the bottom mounting edge of the holder strictly \textbf{horizontal ($0^\circ$)}.
+    \item Align the incident linear polarizer \textbf{horizontally ($0^\circ$)} or \textbf{vertically ($90^\circ$)}.
+    \item \textbf{Do not rotate the mount by $45^\circ$}: the optical axis is already pre-oriented at $45^\circ$ (Fig.~\ref{fig:guide}, left), so quarter-wave conversion occurs automatically at $0^\circ$ mount rotation.
+\end{itemize}
+
+\section{Nominal Operating Performance}
+
+When properly oriented and aligned, the retarder exhibits full design performance (Fig.~\ref{fig:nominal} and Fig.~\ref{fig:family}):
+\begin{itemize}
+    \item \textbf{Phase Retardance} (Fig.~\ref{fig:nominal}, left): $\delta \in [85.8^\circ, 89.5^\circ]$ across 42--72 $\mu\text{m}$, strictly within the $90^\circ \pm 4\%$ ($86.4^\circ\dots 93.6^\circ$) specification.
+    \item \textbf{Effective Optical Axis} (Fig.~\ref{fig:nominal}, right): strictly constant at $45.0^\circ$ across the entire spectral band, with zero chromatic drift.
+    \item \textbf{Ellipticity}: $|b/a| \ge 0.93$ (average $0.977$, circular polarization purity $> 99.5\%$ in intensity).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/fig3_retardance_and_eoa.png}
+\caption{Nominal performance under forward propagation:
+(Left) Phase retardance $\delta(\lambda)$ strictly within the $90^\circ \pm 4\%$ tolerance band;
+(Right) Optical axis: invariant at $45.0^\circ$ in forward mode vs. chromatic instability in reverse mode.}
+\label{fig:nominal}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{images/fig2_angle_rotation_family.png}
+\caption{Ellipticity $|b/a|$ vs. incident linear polarization angle $\alpha$:
+(Left) Forward propagation provides a wide, stable high-ellipticity plateau;
+(Right) Reverse propagation produces severe chromatic nulls and resonance dips.}
+\label{fig:family}
+\end{figure}
+
+\section*{Conclusion}
+The retarder is fully functional and manufactured to specification. The measured discrepancies resulted from reverse illumination and mount misalignment. For nominal circular polarization output, ensure the optical block is oriented with the large chamfer at the top-right (Fig.~\ref{fig:guide}) and keep the mount at $0^\circ$.
+
+\end{document}

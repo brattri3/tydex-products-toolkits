@@ -5,9 +5,19 @@
 @layer base {
   :root {
     color-scheme: light;
+    --surface-base: #f8fafc;
+    --surface-panel: #ffffff;
+    --surface-elevated: #f1f5f9;
+    --surface-border: #cbd5e1;
+    --surface-border-focus: #009cd7;
   }
   .dark {
     color-scheme: dark;
+    --surface-base: #0b111e;
+    --surface-panel: #131b2b;
+    --surface-elevated: #1a2639;
+    --surface-border: #25344c;
+    --surface-border-focus: #38bdf8;
   }
   body {
     @apply bg-dusty-900 text-dusty-100 dark:bg-midnight-900 dark:text-midnight-100;
@@ -56,6 +66,6 @@
     transition: background-color 0.2s ease;
   }
   .styled-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #0d9488;
+    background-color: #009cd7;
   }
 }
